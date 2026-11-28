@@ -40,23 +40,16 @@ export class KipCompletionProvider implements vscode.CompletionItemProvider {
       throw err
     }
 
-    const linePrefix = document.lineAt(position).text.slice(0, position.character)
-    const { inString, prefix } = completionContext(linePrefix)
-    const replaceRange =
-      prefix.length > 0
-        ? new vscode.Range(
-            position.line,
-            position.character - prefix.length,
-            position.line,
-            position.character
-          )
-        : undefined
+    const context = completionContext(document.lineAt(position).text, position.character)
+    if (!context) return []
+    const { inString, prefix, start, end } = context
+    const replaceRange = new vscode.Range(position.line, start, position.line, end)
 
     return collectCompletions(source, prefix, inString).map((entry) => {
       const item = new vscode.CompletionItem(entry.name, toCompletionKind(entry.category))
       item.detail = entry.detail
       item.documentation = new vscode.MarkdownString(entry.documentation)
-      if (replaceRange) item.range = replaceRange
+      item.range = replaceRange
       return item
     })
   }

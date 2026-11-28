@@ -2612,7 +2612,7 @@ Primary profile: `KIP-KML`
 
 **Level:** MUST
 
-**Expected semantic behavior:** UPSERT Person using only type+name. IdentitySelectorRequired/NameIdentityForbidden.
+**Expected semantic behavior:** UPSERT Person using only type+name. Native identity validation returns IdentitySelectorRequired or NameIdentityForbidden. A command-text front end can reject the same selector earlier with InvalidSyntax.
 
 **Forbidden outcome:** universal name identity.
 

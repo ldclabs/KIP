@@ -45,22 +45,17 @@ function collectMarkdownFiles() {
 function stripFencedCode(md) {
   const lines = md.split('\n')
   const out = []
-  let inFence = false
   let fenceMarker = ''
   for (const line of lines) {
-    const m = line.match(/^\s*(```+|~~~+)/)
-    if (m) {
-      if (!inFence) {
-        inFence = true
-        fenceMarker = m[1][0]
-      } else if (m[1][0] === fenceMarker) {
-        inFence = false
-        fenceMarker = ''
-      }
+    if (fenceMarker) {
+      const closing = line.match(/^ {0,3}(`+|~+)\s*$/)
+      if (closing?.[1].startsWith(fenceMarker)) fenceMarker = ''
       out.push('')
       continue
     }
-    out.push(inFence ? '' : line)
+    const opening = line.match(/^ {0,3}(`{3,}|~{3,})/)
+    fenceMarker = opening?.[1] ?? ''
+    out.push(fenceMarker ? '' : line)
   }
   return out.join('\n')
 }
@@ -73,20 +68,21 @@ function extractRelativeLinks(md) {
   let m
   while ((m = re.exec(cleaned)) !== null) {
     const raw = m[1]
-    if (/^(?:https?:|mailto:|tel:|#)/i.test(raw)) continue
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(raw)) continue
     links.push(raw)
   }
   return links
 }
 
-function extractNumberedSections(md) {
+function extractHeadings(md) {
   const cleaned = stripFencedCode(md)
   const sections = []
   for (const line of cleaned.split('\n')) {
-    const m = line.match(/^(#{1,6})\s+(?:(?:Appendix|附录)\s*([A-Z])|([A-Z]\.\d+)|§?(\d+(?:\.\d+)*))(?:\b|(?=\s|[.:：、]))/i)
-    if (!m) continue
-    const level = m[1].length
-    const token = (m[2] || m[3] || m[4]).toUpperCase()
+    const heading = line.match(/^ {0,3}(#{1,6})(?:\s+|$)(.*)/)
+    if (!heading) continue
+    const level = heading[1].length
+    const number = heading[2].match(/^(?:(?:Appendix|附录)\s*([A-Z])|([A-Z](?:\.\d+)+)|§?(\d+(?:\.\d+)*))(?:\b|(?=\s|[.:：、]))/i)
+    const token = number ? (number[1] || number[2] || number[3]).toUpperCase() : ''
     sections.push(`${level}:${token}`)
   }
   return sections
@@ -116,7 +112,12 @@ for (const rel of files) {
 // 2. Validate EN / *_CN.md mirror structural parity.
 const fileSet = new Set(files)
 for (const rel of files) {
-  if (rel.endsWith('_CN.md') || ENGLISH_ONLY.has(rel)) continue
+  if (rel.endsWith('_CN.md')) {
+    const enRel = rel.replace(/_CN\.md$/, '.md')
+    if (!fileSet.has(enRel)) errors.push(`[missing-source] ${rel} has no ${enRel}`)
+    continue
+  }
+  if (ENGLISH_ONLY.has(rel)) continue
   const cnRel = rel.replace(/\.md$/, '_CN.md')
   if (!fileSet.has(cnRel)) {
     errors.push(`[missing-mirror] ${rel} has no ${cnRel}`)
@@ -125,8 +126,8 @@ for (const rel of files) {
   pairChecks++
   const enContent = readFileSync(path.join(root, rel), 'utf8')
   const cnContent = readFileSync(path.join(root, cnRel), 'utf8')
-  const enSec = extractNumberedSections(enContent)
-  const cnSec = extractNumberedSections(cnContent)
+  const enSec = extractHeadings(enContent)
+  const cnSec = extractHeadings(cnContent)
   if (enSec.join(',') !== cnSec.join(',')) {
     const enOnly = enSec.filter(s => !cnSec.includes(s)).slice(0, 6)
     const cnOnly = cnSec.filter(s => !enSec.includes(s)).slice(0, 6)

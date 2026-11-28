@@ -237,6 +237,8 @@ describe('VS Code extension package', () => {
 
     const mnemonic = lookupHoverDoc('MnemonicState')
     assert.ok(mnemonic && mnemonic.category === 'facet')
+    assert.equal(lookupHoverDoc('COUNT').category, 'aggregate')
+    assert.equal(lookupHoverDoc('update').category, 'keyword')
     assert.equal(lookupHoverDoc('NonExistentSymbol123'), null)
   })
 
@@ -244,10 +246,22 @@ describe('VS Code extension package', () => {
     const { collectCompletions, completionContext } = await import('../dist/intelligence.mjs')
     const doc = 'FIND(?alice.name) WHERE { ?alice CONCEPT {type: "Person", id: :target_id} }'
 
-    assert.deepEqual(completionContext('FIND(?'), { inString: false, prefix: '?' })
-    assert.deepEqual(completionContext('id: :'), { inString: false, prefix: ':' })
-    assert.deepEqual(completionContext('FIND(?al'), { inString: false, prefix: '?al' })
-    assert.deepEqual(completionContext('TYPE "Per'), { inString: true, prefix: 'Per' })
+    assert.deepEqual(completionContext('FIND(?', 6), { inString: false, prefix: '?', start: 5, end: 6 })
+    assert.deepEqual(completionContext('id: :', 5), { inString: false, prefix: ':', start: 4, end: 5 })
+    assert.equal(completionContext('id:', 3), null)
+    assert.equal(completionContext('// "Person"', 7), null)
+    for (const [line, typed, suffix, name] of [
+      ['FIND(?alice)', '?al', 'ice', '?alice'],
+      ['id: :target_id', ':tar', 'get_id', ':target_id'],
+      [String.raw`NAME "C:\\" TYPE "Person"`, 'Per', 'son', 'Person']
+    ]) {
+      const cursor = line.indexOf(typed) + typed.length
+      const { prefix, start, end, inString } = completionContext(line, cursor)
+      assert.equal(prefix, typed)
+      assert.equal(inString, name === 'Person')
+      assert.equal(line.slice(cursor, end), suffix)
+      assert.equal(line.slice(0, start) + name + line.slice(end), line)
+    }
 
     const inString = collectCompletions(doc, 'Per', true)
     assert.ok(inString.some((item) => item.name === 'Person' && item.category === 'concept_type'))
@@ -262,6 +276,7 @@ describe('VS Code extension package', () => {
 
     const kws = collectCompletions(doc, 'MUT', false)
     assert.ok(kws.some((item) => item.name === 'MUTATE' && item.category === 'keyword'))
+    assert.deepEqual(collectCompletions(doc, 'COUNT', false).map(item => item.category), ['aggregate'])
   })
 
   test('intelligence extracts hierarchical DocumentSymbol outline from KIP AST', async () => {
@@ -282,50 +297,37 @@ describe('VS Code extension package', () => {
     assert.equal(symbols[1].name, 'FIND')
   })
 
-  test('intelligence offers Quick Fix for KIP_2103 on single-line and multiline ASSERT', async () => {
+  test('KIP_2103 binds source time in the diagnosed ASSERT and preserves adjacent syntax', async () => {
     const { computeQuickFixes } = await import('../dist/intelligence.mjs')
-    const applyFix = (source, fix) => {
+    const applyFix = source => {
+      const starts = diagnose(source).filter(d => d.code === 'KIP_2103').map(d => d.range.start)
+      const fixes = computeQuickFixes(source, starts)
+      assert.equal(fixes.length, 1)
+      const [{ range: { start, end }, text }] = fixes
       const lines = source.split('\n')
-      const line = lines[fix.line]
-      lines[fix.line] = line.slice(0, fix.column) + fix.insertText + line.slice(fix.column)
-      return lines.join('\n')
+      assert.equal(start.line, end.line)
+      lines[start.line] = lines[start.line].slice(0, start.column) + text + lines[end.line].slice(end.column)
+      const fixed = lines.join('\n')
+      assert.deepEqual(diagnose(fixed), [], fixed)
+      return fixed
     }
 
     const single = 'ASSERT (:alice, "lives_in", :paris) { by: :alice, mode: "stated", evidence: :ev1 }'
-    const singleDiags = diagnose(single)
-    assert.ok(singleDiags.some((d) => d.code === 'KIP_2103'))
-    const singleFixes = computeQuickFixes(single, singleDiags, '2026-11-28T00:00:00.000Z')
-    assert.equal(singleFixes.length, 1)
-    const patchedSingle = applyFix(single, singleFixes[0])
-    assert.equal(
-      patchedSingle,
-      'ASSERT (:alice, "lives_in", :paris) { by: :alice, mode: "stated", evidence: :ev1, at: "2026-11-28T00:00:00.000Z" }'
-    )
-    assert.deepEqual(diagnose(patchedSingle), [])
+    const fixed = single.replace('evidence:', 'at: :observed_at, evidence:')
+    assert.equal(applyFix(single), fixed)
+    assert.equal(applyFix(`MUTATE {${single}}`), `MUTATE {${fixed}}`)
+    assert.equal(applyFix(fixed.replace(':observed_at', 'null')), fixed)
 
     const multi = [
       'ASSERT (:alice, "lives_in", :paris) {',
       '  by: :alice,',
       '  mode: "stated",',
-      '  evidence: :ev1',
+      '  evidence: :ev1, // source handle',
       '}'
     ].join('\n')
-    const multiDiags = diagnose(multi)
-    assert.ok(multiDiags.some((d) => d.code === 'KIP_2103'))
-    const multiFixes = computeQuickFixes(multi, multiDiags, '2026-11-28T00:00:00.000Z')
-    assert.equal(multiFixes.length, 1)
-    const patchedMulti = applyFix(multi, multiFixes[0])
-    assert.equal(
-      patchedMulti,
-      [
-        'ASSERT (:alice, "lives_in", :paris) {',
-        '  by: :alice,',
-        '  mode: "stated",',
-        '  evidence: :ev1,',
-        '  at: "2026-11-28T00:00:00.000Z"',
-        '}'
-      ].join('\n')
-    )
-    assert.deepEqual(diagnose(patchedMulti), [])
+    for (const eol of ['\n', '\r\n']) {
+      const source = multi.replaceAll('\n', eol)
+      assert.equal(applyFix(source), source.replace('  evidence:', '  at: :observed_at,' + eol + '  evidence:'))
+    }
   })
 })

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, test } from 'node:test'
@@ -10,6 +12,25 @@ const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../..'
 )
+
+test('documentation check catches missing headings and orphan mirrors outside code fences', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'kip-docs-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await mkdir(path.join(dir, 'conformance'))
+  const script = path.join(dir, 'conformance/check-docs.mjs')
+  await copyFile(path.join(repoRoot, 'conformance/check-docs.mjs'), script)
+  const run = () => spawnSync(process.execPath, [script], { encoding: 'utf8' })
+  const en = path.join(dir, 'Guide.md')
+  const cn = path.join(dir, 'Guide_CN.md')
+  const example = ['````md', '```', '## Example', '[example](missing.md)', '````'].join('\n')
+  await writeFile(en, '# Guide\n## Install\n' + example)
+  await writeFile(cn, '# 指南\n## 安装\n')
+  assert.equal(run().status, 0)
+  await writeFile(cn, '# 指南\n')
+  assert.match(run().stderr, /section-drift/)
+  await rm(en)
+  assert.match(run().stderr, /missing-source/)
+})
 
 const englishOnly = process.env.KIP_DOC_LANG === 'en'
 const docFiles = [

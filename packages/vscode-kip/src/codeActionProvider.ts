@@ -1,5 +1,5 @@
 import * as vscode from 'vscode'
-import { checkBudget, diagnose, KipSyntaxError } from '@ldclabs/kip-lang'
+import { checkBudget, KipSyntaxError } from '@ldclabs/kip-lang'
 import { computeQuickFixes } from './intelligence.js'
 
 export class KipCodeActionProvider implements vscode.CodeActionProvider {
@@ -7,8 +7,11 @@ export class KipCodeActionProvider implements vscode.CodeActionProvider {
 
   provideCodeActions(
     document: vscode.TextDocument,
-    range: vscode.Range
+    _range: vscode.Range,
+    context: vscode.CodeActionContext
   ): vscode.CodeAction[] {
+    const targets = context.diagnostics.filter(d => d.source === 'kip' && d.code === 'KIP_2103')
+    if (!targets.length) return []
     const source = document.getText()
     try {
       checkBudget(source)
@@ -16,18 +19,12 @@ export class KipCodeActionProvider implements vscode.CodeActionProvider {
       if (err instanceof KipSyntaxError) return []
       throw err
     }
-    const diags = diagnose(source).filter((d) => {
-      const dRange = new vscode.Range(
-        new vscode.Position(d.range.start.line, d.range.start.column),
-        new vscode.Position(d.range.end.line, d.range.end.column)
-      )
-      return dRange.intersection(range) !== undefined
-    })
-
-    return computeQuickFixes(source, diags).map((fix) => {
+    const starts = targets.map(({ range }) => ({ line: range.start.line, column: range.start.character }))
+    return computeQuickFixes(source, starts).map((fix) => {
       const action = new vscode.CodeAction(fix.title, vscode.CodeActionKind.QuickFix)
       const edit = new vscode.WorkspaceEdit()
-      edit.insert(document.uri, new vscode.Position(fix.line, fix.column), fix.insertText)
+      const { start, end } = fix.range
+      edit.replace(document.uri, new vscode.Range(start.line, start.column, end.line, end.column), fix.text)
       action.edit = edit
       action.isPreferred = true
       return action

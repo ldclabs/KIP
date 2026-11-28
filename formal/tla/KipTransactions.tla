@@ -40,7 +40,7 @@ NoReq   == [key |-> "none"]
 Unset   == "unset"
 
 (* all non-empty partial write maps over Elements *)
-WriteMaps == UNION { [D -> Vals] : D \in (SUBSET Elements \ {{}}) }
+WriteMaps == UNION { [D -> Vals] : D \in ((SUBSET Elements) \ {{}}) }
 
 VARIABLES
   ver,       \* Elements -> Nat        : _system.version (0 = never written)

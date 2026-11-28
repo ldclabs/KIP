@@ -1,6 +1,5 @@
 {
   "name": "preview-and-search",
-  "status": "pending_engine",
   "description": "Executable cases for protocol introspection (META-001, META-003), side-effect-free PREVIEW (META-015, Invariant 26), KQL Search Pattern composition and placement bans (KQL-032, KQL-033, Invariant 48), and KML truth-neutral ENSURE / safe UPSERT boundaries (KML-003, KML-004).",
   "packages": [
     {
@@ -20,7 +19,11 @@
     }
   ],
   "setup": [
-    "MUTATE {\n  CREATE CONCEPT ?alice { TYPE \"Person\" NAME \"Alice\" SET FIELDS {key: \"person:alice\"} }\n  CREATE CONCEPT ?dark { TYPE \"Option\" NAME \"Dark\" }\n  ASSERT (?alice, \"prefers\", ?dark) { by: ?alice, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\" }\n}"
+    "MUTATE {\n  CREATE CONCEPT ?alice { TYPE \"Person\" NAME \"Alice\" SET FIELDS {key: \"person:alice\"} }\n  CREATE CONCEPT ?dark { TYPE \"Option\" NAME \"Dark\" }\n  ASSERT (?alice, \"prefers\", ?dark) { by: ?alice, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\" }\n}",
+    {
+      "command": "DESCRIBE PRIMER",
+      "capture": { "primer_space": "/space/id", "before_preview": "/space/seq" }
+    }
   ],
   "cases": [
     {
@@ -37,10 +40,12 @@
     },
     {
       "name": "DESCRIBE PRIMER exposes the active Space coordinates",
-      "command": "DESCRIBE PRIMER",
+      "command": "DESCRIBE PRIMER MODE \"full\"",
       "expect": {
         "result_contains": {
-          "space": {}
+          "space": {},
+          "protocol": { "kip": "2.0" },
+          "schema": { "types": ["kip://conformance/options@1.0.0/Option"] }
         }
       },
       "vectors": [
@@ -54,7 +59,10 @@
         "cmd": "CREATE CONCEPT ?ghost { TYPE \"Person\" NAME \"Ghost\" CLIENT KEY \"preview:ghost\" }"
       },
       "expect": {
-        "result_contains": {}
+        "result_contains_any": [
+          { "changes": [{ "op": "create", "kind": "concept" }] },
+          { "would_commit": true, "effect": { "changes": [{ "op": "create", "kind": "concept" }] } }
+        ]
       },
       "vectors": [
         "META-015"
@@ -73,6 +81,13 @@
       ]
     },
     {
+      "name": "preview produces no committed Change Envelope",
+      "command": "CHANGES AFTER SEQ :before_preview",
+      "envelope": { "requires": { "change_stream": true } },
+      "expect": { "result": [] },
+      "vectors": ["META-015"]
+    },
+    {
       "name": "a previewed CLIENT KEY is never reserved",
       "command": "CREATE CONCEPT ?real { TYPE \"Person\" NAME \"Real Ghost\" CLIENT KEY \"preview:ghost\" }",
       "expect": {
@@ -86,7 +101,7 @@
     },
     {
       "name": "Search Pattern composes associative retrieval with BELIEF in one query",
-      "command": "FIND(?person.name, ?b.status) WHERE { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" MODE \"keyword\" LIMIT 5 ?opt CONCEPT {type: \"Option\"} ?b BELIEF (?person, \"prefers\", ?opt) } FOR TIME \"2026-09-10T00:00:00.000Z\"",
+      "command": "FIND(?person.name, ?b.status) WHERE { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" MODE \"keyword\" LIMIT 5 ?opt CONCEPT {type: \"Option\"} ?b BELIEF (?person, \"prefers\", ?opt) } FOR TIME \"2026-09-10T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\"}",
       "expect": {
         "result": [
           [
@@ -167,7 +182,7 @@
     },
     {
       "name": "the ensured Proposition has no Assertion and projects as insufficient",
-      "command": "FIND(?b.status) WHERE { ?bob CONCEPT {name: \"Bob\"} ?light CONCEPT {name: \"Light\"} ?b BELIEF (?bob, \"prefers\", ?light) }",
+      "command": "FIND(?b.status) WHERE { ?bob CONCEPT {name: \"Bob\"} ?light CONCEPT {name: \"Light\"} ?b BELIEF (?bob, \"prefers\", ?light) } WITH EPISTEMIC {policy: \"kip:memory-default\"}",
       "expect": {
         "result": [
           "insufficient"
@@ -181,7 +196,8 @@
       "name": "name-only native UPSERT CONCEPT is rejected",
       "command": "UPSERT CONCEPT ?c { MATCH {type: \"Person\", name: \"Charlie\"} SET FIELDS {name: \"Charlie B\"} }",
       "expect": {
-        "error": "InvalidSyntax"
+        "error": "InvalidSyntax",
+        "alternative_errors": ["NameIdentityForbidden", "IdentitySelectorRequired"]
       },
       "vectors": [
         "KML-003"

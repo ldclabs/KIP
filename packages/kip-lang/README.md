@@ -23,6 +23,10 @@ lowers it to the existing immutable context_refs field. Its five
 Agent intents, processing receipts and capability bundles have separate wire
 schemas and contract tests; those tests do not implement a production Brain.
 
+Keep a mutation's `idempotency_key` with its request and pass it to the builder
+on retry, including across SDK upgrades. The default key uses the immutable
+source handle. The adapter checks the captured bytes for a digest conflict.
+
 The parser targets the KIP 2.0 command-text syntax — all three languages:
 **KQL** (`FIND`) to read, **KML** (`ASSERT`, `MUTATE`, `CREATE`, `UPSERT`,
 `ENSURE`, `UPDATE`, the single `TRANSITION` lifecycle statement, `SET RETENTION`,
@@ -214,7 +218,8 @@ verify signatures.
 | `lowerStatement(statement)`        | Lower a single statement                                 |
 | `parseTimestamp(value)`            | Strict UTC-millisecond Timestamp, real calendar date     |
 | `parseTimePoint(value)`            | A `valid_time` endpoint: instant, time bound or null     |
-| `MemorySession`                    | Host-side receipt barriers and attention cursor          |
+| `MemorySession`                    | Build scoped requests for all five Memory Interface intents and retain receipt barriers and the attention cursor |
+| `deriveIdempotencyKey(...)`        | Derive a retry key from the operation, Space, scope and logical input |
 | `checkBudget(source)`              | Enforce length and nesting ceilings (`KIP_4002`)         |
 | `checkBatchBudget(count)`          | Enforce the command-count ceiling (`KIP_4002`)           |
 | `KipSyntaxError`                   | Thrown by `lower` / `checkBudget`, carries a KIP code    |

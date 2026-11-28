@@ -9,13 +9,14 @@
     "fixtures_commit": "5901527bf06eec111bc97b6656079b2522d85b99",
     "verified_by": [
       "rs/anda_cognitive_nexus tests/conformance.rs",
-      "ts/kip-do test/conformance.test.ts"
+      "ts/kip-do test/conformance.test.ts",
+      "KIP conformance/engine-runner.mjs"
     ],
-    "verified_against": "KIP 11a82ec's suite at anda-db 985451b8735b947916f8d1d82d3a8ca8ed2c17f0: all 431 cases in its 26 fixtures passed on both engines, none skipped (Rust tests/conformance.rs; kip-do test/conformance.test.ts in its workerd pool), including the formerly pending ingest-batch.json, whose multi-operation cases both harnesses send as one request.",
-    "verified_head": "985451b8735b947916f8d1d82d3a8ca8ed2c17f0"
+    "verified_against": "All 449 cases in 27 fixtures passed with zero skips on the Rust Nexus and kip-do in workerd at the recorded anda-db revision.",
+    "verified_head": "e9c4959a24619fcf84b0e8afaf199dd19b44b09b"
   },
   "fixtures": 27,
-  "cases": 448,
+  "cases": 449,
   "revised_on_import": [
     {
       "fixture": "core-truth-neutrality.json",
@@ -125,10 +126,13 @@
       "fixtures": ["ingest-batch.json", "merge-identity.json", "query-scope-contracts.json", "timestamps.json"],
       "change": "Seven KML cases check per-operation status instead of requiring a null command payload. Section 81.1 permits binding-specific mutation summaries. The two idempotent merges require no_effect.",
       "verification": "All 434 cases passed with zero skips on both engines at AndaDB base d588f45 with the Rust conformance.rs blob 85d9700edbc56242ea480a9b11bc7c7115daff45 and the kip-do conformance.test.ts blob d1985bcbfbc9da99a556c6445e1dbf3c6efa886b in workerd."
+    },
+    {
+      "fixture": "preview-and-search.json",
+      "change": "Checks the KML preview's predicted create, subsequent change stream and client key, the active Primer, search composition under kip:memory-default, placement restrictions, truth-neutral ENSURE and name-only UPSERT rejection.",
+      "verification": "The portable runner passed all 449 cases in 27 fixtures with zero skips against anda-db e9c4959a24619fcf84b0e8afaf199dd19b44b09b. The Rust adapter submitted PreparedRequests to the Cognitive Nexus. The TypeScript adapter sent requests to kip-do Durable Objects in workerd. Both used the runner's assertions on the raw envelopes."
     }
   ],
-  "not_yet_covered": "preview-and-search.json is pending engine verification. Promotion of a draft symbol, Capsule mapping of draft symbols, a Principal holding only propose_schema, the exposure log and attention recall have Conformance/Memory Interface vectors and oracle cases only; both engines test promotion and the propose_schema boundary, and the Rust engine Capsule mapping, in their own suites, which is not evidence from this one.",
-  "pending_engine": [
-    "preview-and-search"
-  ]
+  "not_yet_covered": "Promotion of a draft symbol, Capsule mapping of draft symbols, a Principal holding only propose_schema, the exposure log and attention recall have Conformance/Memory Interface vectors and oracle cases only; both engines test promotion and the propose_schema boundary, and the Rust engine Capsule mapping, in their own suites, which is not evidence from this one.",
+  "pending_engine": []
 }

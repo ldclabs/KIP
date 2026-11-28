@@ -190,7 +190,8 @@ test('engine suite: the runner passes a faithful engine and fails a wrong one', 
   const echo = c => {
     if (c.expect.check_requires) return failed('UnsupportedCapability')
     if (c.expect.error) return failed(c.expect.error)
-    const reply = succeeded(c.expect.result ?? c.expect.result_contains ?? null, ...(c.operations ?? []).slice(1).map(() => null))
+    const reply = succeeded(c.expect.result ?? c.expect.result_contains ?? c.expect.result_contains_any?.[0] ?? null,
+      ...(c.operations ?? []).slice(1).map(() => null))
     c.expect.operation_statuses?.forEach((status, i) => { reply.results[i].status = status })
     return reply
   }
@@ -205,6 +206,31 @@ test('engine suite: the runner passes a faithful engine and fails a wrong one', 
   assert.equal(unbuilt.summary.pass, fixtures.flatMap(f => f.cases).filter(c => c.expect.check_requires || c.expect.error === 'UnsupportedCapability').length)
   assert.ok(unbuilt.summary.skip_unsupported > 0)
   assert.equal(unbuilt.overall_status, 'FAIL')
+})
+
+test('preview requires a predicted create and name-only UPSERT requires an identity or syntax rejection', async () => {
+  const cases = fixtures.find(f => f.name === 'preview-and-search').cases
+  const preview = cases.find(c => c.command === 'PREVIEW KML :cmd')
+  const upsert = cases.find(c => c.command.startsWith('UPSERT'))
+  const check = async (c, response) => {
+    const report = await runEngineSuite({
+      describe: async () => ({ kind: 'model', name: 'expectations', version: '1' }),
+      resetSpace: async () => {},
+      execute: async () => response
+    }, [{ name: 'checks', cases: [c] }])
+    return report.tests[0].status
+  }
+  const changes = [{ op: 'create', kind: 'concept' }]
+  assert.equal(await check(preview, succeeded({ changes })), 'PASS')
+  assert.equal(await check(preview, succeeded({ would_commit: true, effect: { changes } })), 'PASS')
+  for (const result of [{}, { changes: [] }, { would_commit: false, error: {} }]) {
+    assert.equal(await check(preview, succeeded(result)), 'FAIL')
+  }
+  for (const code of ['InvalidSyntax', 'IdentitySelectorRequired', 'NameIdentityForbidden']) {
+    assert.equal(await check(upsert, failed(code)), 'PASS')
+  }
+  assert.equal(await check(upsert, failed('TypeMismatch')), 'FAIL')
+  assert.equal(await check(upsert, succeeded(null)), 'FAIL')
 })
 
 test('engine suite: only a declared missing capability justifies a skip', async () => {

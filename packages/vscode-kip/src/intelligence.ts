@@ -5,7 +5,7 @@ import {
   parse,
   tokenize,
   TokenType,
-  type Diagnostic as KipDiagnostic,
+  type Position,
   type Range,
   type Statement
 } from '@ldclabs/kip-lang'
@@ -37,10 +37,8 @@ export interface OutlineSymbol {
 
 export interface QuickFixEdit {
   title: string
-  code: string
-  line: number
-  column: number
-  insertText: string
+  range: Range
+  text: string
 }
 
 /** Standard KIP 2.0 vocabulary from cognitive-memory@2.0.0 and general@1.0.0. */
@@ -125,7 +123,7 @@ const KEYWORD_DOCS: Record<string, string> = {
   PREVIEW: 'Simulates KML or Capsule import legality and effects without committing state.',
   VALIDATE: 'Checks command or artifact legality against Schema and Governance without committing.',
   VERIFY: 'Checks cryptographic/canonical digest integrity of an artifact or Capsule.',
-  SEARCH: 'Associative retrieval grounding primitive (`LIMIT` required; score != confidence; forbidden inside `NOT` or mutation `WHERE`).',
+  SEARCH: 'Retrieves candidates by relevance. A SEARCH pattern inside FIND requires LIMIT and cannot appear inside NOT or a mutation WHERE.',
   DESCRIBE: 'Introspects Primer, Protocol, Capabilities, Schema Packages, Types, Predicates, Facets, or Epistemic Policies.',
   LIST: 'Lists active Schema Packages, Types, Predicates, Facets, Policies, or reverse `DEPENDENTS`.',
   HISTORY: 'Reads retained element history under current Governance.',
@@ -142,20 +140,12 @@ export function lookupHoverDoc(word: string): VocabularyEntry | null {
   const exact = VOCAB_BY_NAME.get(word)
   if (exact) return exact
   const upper = word.toUpperCase()
-  if (KEYWORD_DOCS[upper]) {
+  if (KEYWORDS.has(upper)) {
     return {
       name: upper,
       category: 'keyword',
       detail: 'KIP 2.0 keyword',
-      documentation: KEYWORD_DOCS[upper]!
-    }
-  }
-  if (FUNCTIONS.has(upper)) {
-    return {
-      name: upper,
-      category: 'function',
-      detail: 'KIP 2.0 built-in function',
-      documentation: `Built-in KIP 2.0 expression function \`${upper}(...)\`.`
+      documentation: KEYWORD_DOCS[upper] ?? `KIP 2.0 keyword \`${upper}\`.`
     }
   }
   if (AGGREGATES.has(upper)) {
@@ -166,19 +156,36 @@ export function lookupHoverDoc(word: string): VocabularyEntry | null {
       documentation: `KQL aggregate function \`${upper}(...)\` (supports \`DISTINCT\`).`
     }
   }
+  if (FUNCTIONS.has(upper)) {
+    return {
+      name: upper,
+      category: 'function',
+      detail: 'KIP 2.0 built-in function',
+      documentation: `Built-in KIP 2.0 expression function \`${upper}(...)\`.`
+    }
+  }
   return null
 }
 
-export function completionContext(linePrefix: string): {
-  inString: boolean
-  prefix: string
-} {
-  const quoteCount = (linePrefix.match(/(?<!\\)"/g) ?? []).length
-  const inString = quoteCount % 2 === 1
-  const match = inString
-    ? linePrefix.match(/"([^"]*)$/)
-    : linePrefix.match(/([?:][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*)$/)
-  return { inString, prefix: match ? match[1]! : '' }
+export function completionContext(line: string, column: number) {
+  const token = tokenize(line).find(t => t.column < column && column <= t.column + t.value.length)
+  if (token) {
+    const end = token.column + token.value.length
+    if (token.type === TokenType.Comment) return null
+    if (token.type === TokenType.String) {
+      const closed = token.value.length > 1 && /(?:^|[^\\])(?:\\\\)*"$/.test(token.value)
+      const contentEnd = closed ? end - 1 : end
+      if (column <= contentEnd) {
+        const start = token.column + 1
+        return { inString: true, prefix: line.slice(start, column), start, end: contentEnd }
+      }
+    } else if (/^[?:]?[A-Za-z_][A-Za-z0-9_]*$|^[?:]$/.test(token.value)) {
+      // Keep the colon separating an object key from its value.
+      if (token.value === ':' && token.column > 0 && /[\w"]/.test(line[token.column - 1]!)) return null
+      return { inString: false, prefix: line.slice(token.column, column), start: token.column, end }
+    }
+  }
+  return { inString: false, prefix: '', start: column, end: column }
 }
 
 export function collectCompletions(
@@ -225,35 +232,8 @@ export function collectCompletions(
     }
   }
 
-  for (const kw of KEYWORDS.keys()) {
-    if (!lowerPrefix || kw.toLowerCase().startsWith(lowerPrefix)) {
-      results.push({
-        name: kw,
-        category: 'keyword',
-        detail: 'KIP 2.0 keyword',
-        documentation: KEYWORD_DOCS[kw] ?? `KIP 2.0 keyword \`${kw}\`.`
-      })
-    }
-  }
-  for (const fn of FUNCTIONS) {
-    if (!lowerPrefix || fn.toLowerCase().startsWith(lowerPrefix)) {
-      results.push({
-        name: fn,
-        category: 'function',
-        detail: 'KIP 2.0 function',
-        documentation: `Built-in function \`${fn}(...)\`.`
-      })
-    }
-  }
-  for (const agg of AGGREGATES) {
-    if (!lowerPrefix || agg.toLowerCase().startsWith(lowerPrefix)) {
-      results.push({
-        name: agg,
-        category: 'aggregate',
-        detail: 'KIP 2.0 aggregate',
-        documentation: `Aggregate function \`${agg}(...)\`.`
-      })
-    }
+  for (const name of [...KEYWORDS.keys(), ...FUNCTIONS]) {
+    if (name.toLowerCase().startsWith(lowerPrefix)) results.push(lookupHoverDoc(name)!)
   }
   return results
 }
@@ -328,70 +308,31 @@ export function extractOutlineSymbols(source: string): OutlineSymbol[] {
   return ast.statements.map((stmt) => summarizeStatement(stmt))
 }
 
-export function computeQuickFixes(
-  source: string,
-  diagnostics: KipDiagnostic[],
-  nowIso = new Date().toISOString()
-): QuickFixEdit[] {
-  const targets = diagnostics.filter((d) => d.code === 'KIP_2103')
-  if (targets.length === 0) return []
-
+export function computeQuickFixes(source: string, targetStarts: Position[]): QuickFixEdit[] {
+  if (!targetStarts.length) return []
+  const targets = new Set(targetStarts.map(p => `${p.line}:${p.column}`))
+  const { ast } = parse(source)
+  const statements = ast.statements.flatMap(stmt => stmt.kind === 'MutateStatement' ? stmt.clauses : [stmt])
   const lines = source.split('\n')
-  const tokens = tokenize(source)
+  const eol = source.includes('\r\n') ? '\r\n' : '\n'
+  const title = 'Bind the source timestamp with :observed_at'
   const fixes: QuickFixEdit[] = []
+  for (const stmt of statements) {
+    if (stmt.kind !== 'AssertStatement') continue
+    const { start } = stmt.assignments.range
+    if (!targets.has(`${start.line}:${start.column}`)) continue
 
-  for (const diag of targets) {
-    let closeIdx = -1
-    for (let i = 0; i < tokens.length; i++) {
-      const tok = tokens[i]!
-      if (
-        tok.type === TokenType.RBrace &&
-        tok.line === diag.range.end.line &&
-        tok.column <= diag.range.end.column
-      ) {
-        closeIdx = i
-      }
+    const evidence = stmt.assignments.entries.find(entry => entry.key === 'evidence')
+    if (!evidence) continue
+    const at = stmt.assignments.entries.find(entry => entry.key === 'at')
+    if (at) {
+      if (at.value.kind === 'NullLiteral') fixes.push({ title, range: at.value.range, text: ':observed_at' })
+      continue
     }
-    if (closeIdx === -1) continue
-
-    const closeTok = tokens[closeIdx]!
-    let prevTok = null
-    for (let i = closeIdx - 1; i >= 0; i--) {
-      const tok = tokens[i]!
-      if (
-        tok.type === TokenType.Whitespace ||
-        tok.type === TokenType.Newline ||
-        tok.type === TokenType.Comment
-      ) {
-        continue
-      }
-      prevTok = tok
-      break
-    }
-    if (!prevTok) continue
-
-    const needsComma =
-      prevTok.type !== TokenType.LBrace && prevTok.type !== TokenType.Comma
-    const multiline = prevTok.line < closeTok.line
-    const insertLine = prevTok.line
-    const insertCol = prevTok.column + prevTok.value.length
-
-    let insertText: string
-    if (multiline) {
-      const indent = (lines[prevTok.line] ?? '').match(/^[ \t]*/)?.[0] ?? '  '
-      insertText = `${needsComma ? ',' : ''}\n${indent}at: "${nowIso}"`
-    } else {
-      const sep = prevTok.type === TokenType.LBrace ? '' : needsComma ? ', ' : ' '
-      insertText = `${sep}at: "${nowIso}"`
-    }
-
-    fixes.push({
-      title: 'Add explicit `at` timestamp to ASSERT',
-      code: 'KIP_2103',
-      line: insertLine,
-      column: insertCol,
-      insertText
-    })
+    const pos = evidence.range.start
+    const before = lines[pos.line]!.slice(0, pos.column)
+    const separator = before.trim() === '' ? eol + before : ' '
+    fixes.push({ title, range: { start: pos, end: pos }, text: 'at: :observed_at,' + separator })
   }
   return fixes
 }

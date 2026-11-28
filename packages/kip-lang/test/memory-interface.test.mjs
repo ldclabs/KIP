@@ -371,13 +371,14 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
     outstanding: []
   })
 
-  const obs1 = session.observe({ source_ref: 'source-1' }, {
-    source_digest: 'sha256:' + 'a'.repeat(64),
+  const obs1 = session.observe({ source_ref: source.ref }, {
+    // A host can still have the capture digest on the first attempt, then only its handle on retry.
+    source_digest: source.digest,
     request_id: 'req-1',
     budget: { max_output_tokens: 800, deadline_ms: 2000 }
   })
-  const obs2 = session.observe({ source_ref: 'source-1' }, {
-    source_digest: 'sha256:' + 'a'.repeat(64),
+  const restored = new MemorySession(session.snapshot())
+  const obs2 = restored.observe({ source_ref: source.ref }, {
     request_id: 'req-2-retry',
     budget: { max_output_tokens: 1600 }
   })
@@ -386,9 +387,14 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
   // Transport metadata (request_id, budget) never alters the semantic idempotency key.
   assert.equal(obs1.idempotency_key, obs2.idempotency_key)
   assert.match(obs1.idempotency_key, /^observe:sha256:[0-9a-f]{64}$/)
-  // Changing source_digest changes the derived key.
-  const obsDiffDigest = session.observe({ source_ref: 'source-1' }, { source_digest: 'sha256:' + 'b'.repeat(64) })
-  assert.notEqual(obs1.idempotency_key, obsDiffDigest.idempotency_key)
+  const ledger = new IntakeLedger()
+  const admission = { ...context, space_id: obs1.space.id }
+  const receipt = ledger.admit(admission, obs1, source)
+  assert.deepEqual(ledger.admit(admission, obs2, null), receipt)
+  const changedSource = { ...source, digest: 'sha256:' + 'b'.repeat(64) }
+  const changed = restored.observe({ source_ref: source.ref }, { source_digest: changedSource.digest })
+  assert.throws(() => ledger.admit(admission, changed, changedSource), /IdempotencyConflict/)
+  assert.equal(ledger.snapshot().records.length, 1)
 
   const rev = session.revise({ source_ref: 'source-2', target_ref: 'mem-1', change_kind: 'misrecorded' }, {
     requires: ['memory_basic']
@@ -437,6 +443,10 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
   assert.equal(utf8Key, `observe:sha256:${expectedUtf8}`)
 
   // Invalid inputs fail fast.
+  for (const scope of [{ task_id: 'task-9' }, { context_refs: null }, ['ctx-a']]) {
+    assert.throws(() => new MemorySession({ space_id: 'personal', scope, outstanding: [] }), /scope|snapshot/)
+    assert.throws(() => deriveIdempotencyKey('observe', 'personal', scope, { source_ref: source.ref }), /scope/)
+  }
   assert.throws(() => deriveIdempotencyKey('recall', 'personal://alice', {}, { query: 'hi' }), RangeError)
   assert.throws(() => session.observe({ source_ref: '' }), RangeError)
   assert.throws(() => session.revise({ source_ref: 's', change_kind: 'bogus' }), RangeError)

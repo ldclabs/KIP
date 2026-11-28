@@ -35,7 +35,7 @@ export interface MemoryRequestOptions {
 export interface MemoryMutationOptions extends MemoryRequestOptions {
   /** Explicit caller-supplied idempotency key; when omitted, derived canonically via JCS + SHA-256. */
   idempotency_key?: string
-  /** Optional immutable source content digest folded into the derived idempotency key (Memory Interface §3). */
+  /** Optional capture metadata. The adapter verifies the source bytes at intake and can replay by handle alone. */
   source_digest?: string
 }
 
@@ -85,7 +85,11 @@ const isPosSafeInt = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
 
 function normalizeScope(scope: MemorySessionScope, errorMessage = 'invalid memory session scope'): MemorySessionScope {
-  const refs = scope.context_refs ?? []
+  if (!scope || typeof scope !== 'object' || Array.isArray(scope) ||
+      Object.keys(scope).some(key => key !== 'task_ref' && key !== 'context_refs')) {
+    throw new RangeError(errorMessage)
+  }
+  const refs = scope.context_refs === undefined ? [] : scope.context_refs
   const contexts = Array.isArray(refs) ? [...new Set(refs)].sort() : null
   if ((scope.task_ref !== undefined && !isRef(scope.task_ref)) ||
     !contexts || contexts.length > 128 || contexts.some(ref => !isRef(ref))) {
@@ -97,9 +101,9 @@ function normalizeScope(scope: MemorySessionScope, errorMessage = 'invalid memor
   }
 }
 
-function validateOptions(options?: MemoryRequestOptions) {
+function validateOptions(options?: MemoryRequestOptions): MemoryRequestOptions {
   if (!options) return {}
-  const out: Record<string, unknown> = {}
+  const out: MemoryRequestOptions = {}
   if (options.request_id !== undefined) {
     if (!isRef(options.request_id)) throw new RangeError('invalid request_id')
     out.request_id = options.request_id
@@ -136,7 +140,8 @@ function validateOptions(options?: MemoryRequestOptions) {
 
 /**
  * Derives a deterministic, JCS-canonicalized idempotency key for a Memory Interface
- * mutation intent (Memory Interface §3). Excludes transport `request_id` and `budget`.
+ * mutation intent (Memory Interface §3). The immutable source handle identifies the
+ * intake across retries. The adapter compares the captured digest at that same key.
  */
 export function deriveIdempotencyKey(
   operation: MemoryMutationOperation,
@@ -152,8 +157,7 @@ export function deriveIdempotencyKey(
     operation,
     space_id: spaceId,
     scope: normalizeScope(scope),
-    input,
-    ...(sourceDigest !== undefined ? { source_digest: sourceDigest } : {})
+    input
   })
   return `${operation}:sha256:${sha256Hex(canonical)}`
 }
@@ -182,8 +186,8 @@ export class MemorySession {
     this.state.outstanding.push(receiptRef)
   }
 
-  private buildMutation<T extends object>(
-    operation: MemoryMutationOperation,
+  private buildMutation<Op extends MemoryMutationOperation, T extends object>(
+    operation: Op,
     input: T,
     options?: MemoryMutationOptions
   ) {

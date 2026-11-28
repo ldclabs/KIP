@@ -33,9 +33,10 @@ skipped (kip-do under a Node shim; see `manifest.json`). At anda-db `985451b` bo
 ran the suite of KIP `11a82ec` — 431 cases in 26 fixtures, including
 `ingest-batch.json` and its multi-operation cases — and again passed every case with
 none skipped, kip-do in its workerd pool. `manifest.json` lists the revisions made
-along the way. The `kip-lang` 2.4.3 integration ran all 434 current cases on
+along the way. The `kip-lang` 2.4.3 integration ran the then-current 434 cases on
 both the Rust Nexus and kip-do in workerd. Each passed 434 with zero skips.
-The manifest identifies the tested harnesses and Worker source.
+The portable runner subsequently passed all 449 cases on both engines at
+anda-db `e9c4959`, including the 15 cases in `preview-and-search.json`.
 
 ## Case shape
 
@@ -140,6 +141,13 @@ private thresholds, the draft-vocabulary cases use it for `DEFINE`'s result and 
 listing of the draft package, whose environment version and extra rows are
 engine-specific, and ordinary `expect.result` remains an exact comparison.
 
+When documented bindings expose the same effect at different result paths,
+`expect.result_contains_any` lists partial results. At least one must match.
+The KML preview case checks for a predicted Concept creation in either binding's
+change list. A case with `expect.error` can list equivalent codes in
+`alternative_errors`. For a name-only UPSERT, a text parser can reject the
+selector as `InvalidSyntax` before native identity validation sees it.
+
 ## Coverage
 
 `vectors` names the parent-suite vectors a case pins, and only where someone has
@@ -155,10 +163,7 @@ under `pending_engine` in `manifest.json`: it was written from the Specification
 and the oracle cases, and no engine has verified it yet. The runner executes it
 like any other fixture and names it in the report's `kip.org/evidence.pending_engine`,
 so an engine's pass is new evidence rather than a re-run. The release requires
-every fixture verified. No fixture is pending at present: the last,
-`ingest-batch.json` (§71.1), the first fixture with multi-operation cases, was
-verified at anda-db `985451b`, and the three before it, `draft-vocabulary.json`
-(§20.16), `supersession-scope.json` (§14.2) and `mnemonic-strength.json` (§59.1),
-at `e70e275`.
+every fixture verified. The manifest lists pending fixtures and records the
+engine revision that verified each addition.
 A fixture whose every case depends on an optional capability names it in each
 case's `envelope.requires`, so an engine without the capability skips it.

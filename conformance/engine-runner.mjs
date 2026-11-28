@@ -171,11 +171,21 @@ export async function runEngineSuite(adapter, fixtures) {
       const required = Object.entries(testCase.envelope?.requires ?? {}).filter(([, value]) => value === true)
       const missingCapability = capabilities && required.some(([name]) => !capabilities.has(name))
       const expectedError = expect.check_requires && missingCapability ? 'UnsupportedCapability' : expect.error
+      const acceptedErrors = expectedError === undefined ? [] : [expectedError]
       let outcome, response
       try {
         checkResultOrder(expect.result, testCase.ordered)
         if (expect.check_requires && (!capabilities || !required.length))
           throw new FixtureSetupError('check_requires needs declared capabilities and a true request requirement')
+        if (expect.alternative_errors !== undefined) {
+          if (!expect.error || expect.check_requires || !Array.isArray(expect.alternative_errors) ||
+              !expect.alternative_errors.every(code => typeof code === 'string' && code.length > 0))
+            throw new FixtureSetupError('alternative_errors needs an expected error and a list of error codes')
+          acceptedErrors.push(...expect.alternative_errors)
+        }
+        if (expect.result_contains_any !== undefined &&
+            (!Array.isArray(expect.result_contains_any) || !expect.result_contains_any.length))
+          throw new FixtureSetupError('result_contains_any needs a nonempty list of partial results')
         const req = caseRequest(testCase, parameters)
         const statuses = expect.operation_statuses
         if (statuses !== undefined && (!Array.isArray(statuses) || statuses.length !== req.operations.length ||
@@ -191,11 +201,11 @@ export async function runEngineSuite(adapter, fixtures) {
         break fixturesLoop
       }
       if (outcome.error) {
-        if (outcome.error.code === expectedError) tests.push({ id, status: 'PASS' })
+        if (acceptedErrors.includes(outcome.error.code)) tests.push({ id, status: 'PASS' })
         else if (outcome.error.code === 'UnsupportedCapability' && missingCapability)
           tests.push({ id, status: 'SKIP_UNSUPPORTED', skip: { reason: 'unsupported_capability', message: outcome.error.message } })
         else tests.push({ id, status: 'FAIL', failures: [{ phase: 'assertion',
-          message: `expected ${expectedError ?? 'a result'}, got ${outcome.error.code}: ${outcome.error.message}` }] })
+          message: `expected ${acceptedErrors.join(' or ') || 'a result'}, got ${outcome.error.code}: ${outcome.error.message}` }] })
         continue
       }
       if (expectedError !== undefined) {
@@ -212,7 +222,8 @@ export async function runEngineSuite(adapter, fixtures) {
       }
       const pass = (expect.result === undefined ||
         sameResult(outcome.result, expect.result, testCase.ordered === true, tagOf)) &&
-        (expect.result_contains === undefined || containsResult(outcome.result, expect.result_contains))
+        (expect.result_contains === undefined || containsResult(outcome.result, expect.result_contains)) &&
+        (expect.result_contains_any === undefined || expect.result_contains_any.some(shape => containsResult(outcome.result, shape)))
       tests.push(pass ? { id, status: 'PASS' } : { id, status: 'FAIL', failures: [{ phase: 'assertion',
         message: `expected ${JSON.stringify(testCase.expect)}, got ${JSON.stringify(normalize(outcome.result, tagOf))}` }] })
     }
