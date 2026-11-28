@@ -5,3 +5,4 @@ tsconfig.json
 *.ts
 *.vsix
 dist/*.map
+dist/*.mjs

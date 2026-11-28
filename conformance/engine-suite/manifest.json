@@ -14,8 +14,8 @@
     "verified_against": "KIP 11a82ec's suite at anda-db 985451b8735b947916f8d1d82d3a8ca8ed2c17f0: all 431 cases in its 26 fixtures passed on both engines, none skipped (Rust tests/conformance.rs; kip-do test/conformance.test.ts in its workerd pool), including the formerly pending ingest-batch.json, whose multi-operation cases both harnesses send as one request.",
     "verified_head": "985451b8735b947916f8d1d82d3a8ca8ed2c17f0"
   },
-  "fixtures": 26,
-  "cases": 434,
+  "fixtures": 27,
+  "cases": 448,
   "revised_on_import": [
     {
       "fixture": "core-truth-neutrality.json",
@@ -127,6 +127,8 @@
       "verification": "All 434 cases passed with zero skips on both engines at AndaDB base d588f45 with the Rust conformance.rs blob 85d9700edbc56242ea480a9b11bc7c7115daff45 and the kip-do conformance.test.ts blob d1985bcbfbc9da99a556c6445e1dbf3c6efa886b in workerd."
     }
   ],
-  "not_yet_covered": "No fixture is pending. Promotion of a draft symbol, Capsule mapping of draft symbols, a Principal holding only propose_schema, the exposure log and attention recall have Conformance/Memory Interface vectors and oracle cases only; both engines test promotion and the propose_schema boundary, and the Rust engine Capsule mapping, in their own suites, which is not evidence from this one.",
-  "pending_engine": []
+  "not_yet_covered": "preview-and-search.json is pending engine verification. Promotion of a draft symbol, Capsule mapping of draft symbols, a Principal holding only propose_schema, the exposure log and attention recall have Conformance/Memory Interface vectors and oracle cases only; both engines test promotion and the propose_schema boundary, and the Rust engine Capsule mapping, in their own suites, which is not evidence from this one.",
+  "pending_engine": [
+    "preview-and-search"
+  ]
 }

@@ -841,7 +841,6 @@ The Cognitive Memory Profile may define:
 Event
 Experience
 ExperienceStep
-Preference
 Insight
 Commitment
 Watch
@@ -1117,7 +1116,6 @@ Person
 Event
 Experience
 ExperienceStep
-Preference
 Insight
 Commitment
 Watch
@@ -1716,7 +1714,6 @@ the semantic actors documented as $self / $system
 Event
 Experience
 ExperienceStep
-Preference
 Insight
 Commitment
 Watch
@@ -2614,7 +2611,6 @@ Person
 Event
 Experience
 ExperienceStep
-Preference
 Insight
 Commitment
 Skill

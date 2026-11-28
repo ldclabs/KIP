@@ -841,7 +841,6 @@ memory activation hints (记忆激活提示)
 Event (事件)
 Experience (经验)
 ExperienceStep (经验步骤)
-Preference (偏好)
 Insight (洞察)
 Commitment (承诺)
 Skill (技能)
@@ -1114,7 +1113,6 @@ Person (人)
 Event (事件)
 Experience (经验)
 ExperienceStep (经验步骤)
-Preference (偏好)
 Insight (洞察)
 Commitment (承诺)
 Skill (技能)
@@ -1704,7 +1702,6 @@ Person (人)
 Event (事件)
 Experience (经验)
 ExperienceStep (经验步骤)
-Preference (偏好)
 Insight (洞察)
 Commitment (承诺)
 Watch (守望)
@@ -2604,7 +2601,6 @@ Person
 Event
 Experience
 ExperienceStep
-Preference
 Insight
 Commitment
 Skill

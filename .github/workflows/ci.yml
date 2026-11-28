@@ -68,6 +68,12 @@ jobs:
       - name: Verify canonical artifact digests
         run: node conformance/update-digests.mjs
 
+      - name: Verify generated vocabulary card
+        run: node conformance/vocabulary-card.mjs
+
+      - name: Verify maintained docs and EN/CN mirror parity
+        run: node conformance/check-docs.mjs
+
   memory-models:
     runs-on: ubuntu-latest
     steps:

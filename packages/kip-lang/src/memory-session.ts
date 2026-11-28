@@ -1,6 +1,9 @@
+import { canonicalize } from './canonical.js'
+import { sha256Hex } from './sha256.js'
 import { parseTimestamp } from './timestamp.js'
 
-/** Host-side receipt bookkeeping. Persist snapshot() with the caller's session.
+/** Host-side receipt bookkeeping and Memory Interface request builders.
+ * Persist snapshot() with the caller's session.
  * Handles and scope must come from the authenticated binding, not model text.
  * This helper grants no authority and never claims that processing is complete. */
 export interface MemorySessionScope {
@@ -14,6 +17,31 @@ export interface MemorySessionSnapshot {
   /** The cursor of the last attention the host consumed; the host keeps it (Memory Interface §4). */
   attention_cursor?: string
 }
+export type MemoryBundle = 'memory_basic' | 'memory_experience' | 'memory_learning'
+export type MemoryMutationOperation = 'observe' | 'revise' | 'feedback' | 'forget'
+export type MemoryRevisionKind = 'correction' | 'world_change' | 'misrecorded' | 'unspecified'
+export type MemoryForgetMode = 'payload_only' | 'semantic'
+
+export interface MemoryBudget {
+  max_output_tokens?: number
+  deadline_ms?: number
+  tokenizer?: string
+}
+export interface MemoryRequestOptions {
+  request_id?: string
+  budget?: MemoryBudget
+  requires?: MemoryBundle[]
+}
+export interface MemoryMutationOptions extends MemoryRequestOptions {
+  /** Explicit caller-supplied idempotency key; when omitted, derived canonically via JCS + SHA-256. */
+  idempotency_key?: string
+  /** Optional immutable source content digest folded into the derived idempotency key (Memory Interface §3). */
+  source_digest?: string
+}
+
+export interface MemoryObserveInput {
+  source_ref: string
+}
 /** The recall input of `schemas/kip-memory.schema.json`; `after` is merged with the outstanding receipts. */
 export interface MemoryRecallInput {
   query?: string
@@ -26,27 +54,122 @@ export interface MemoryRecallInput {
   time?: { valid_at?: string; as_of_seq?: number }
   attention_cursor?: string
 }
+export interface MemoryReviseInput {
+  source_ref: string
+  target_ref?: string
+  change_kind?: MemoryRevisionKind
+}
+export interface MemoryFeedbackInput {
+  source_ref: string
+  decision_ref?: string
+  attempt_ref?: string
+}
+export interface MemoryForgetInput {
+  target_ref: string
+  mode: MemoryForgetMode
+}
+
+const VALID_MUTATION_OPERATIONS = new Set<string>(['observe', 'revise', 'feedback', 'forget'])
+const VALID_BUNDLES = new Set<string>(['memory_basic', 'memory_experience', 'memory_learning'])
+const VALID_REVISION_KINDS = new Set<string>(['correction', 'world_change', 'misrecorded', 'unspecified'])
+const VALID_FORGET_MODES = new Set<string>(['payload_only', 'semantic'])
+const VALID_RECALL_MODES = new Set<string>(['answer', 'action', 'resume', 'attention'])
+const VALID_RECALL_DETAILS = new Set<string>(['brief', 'evidence'])
+
 // JSON Schema string lengths count Unicode code points.
 const isText = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 &&
   (value.length <= limit || (value.length <= limit * 2 && [...value].length <= limit))
 const isRef = (value: unknown): value is string => isText(value, 1024)
+const isPosSafeInt = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
+
+function normalizeScope(scope: MemorySessionScope, errorMessage = 'invalid memory session scope'): MemorySessionScope {
+  const refs = scope.context_refs ?? []
+  const contexts = Array.isArray(refs) ? [...new Set(refs)].sort() : null
+  if ((scope.task_ref !== undefined && !isRef(scope.task_ref)) ||
+    !contexts || contexts.length > 128 || contexts.some(ref => !isRef(ref))) {
+    throw new RangeError(errorMessage)
+  }
+  return {
+    ...(scope.task_ref !== undefined ? { task_ref: scope.task_ref } : {}),
+    context_refs: contexts
+  }
+}
+
+function validateOptions(options?: MemoryRequestOptions) {
+  if (!options) return {}
+  const out: Record<string, unknown> = {}
+  if (options.request_id !== undefined) {
+    if (!isRef(options.request_id)) throw new RangeError('invalid request_id')
+    out.request_id = options.request_id
+  }
+  if (options.budget !== undefined) {
+    const b = options.budget
+    const budget: MemoryBudget = {}
+    if (b.max_output_tokens !== undefined) {
+      if (!isPosSafeInt(b.max_output_tokens)) throw new RangeError('invalid budget.max_output_tokens')
+      budget.max_output_tokens = b.max_output_tokens
+    }
+    if (b.deadline_ms !== undefined) {
+      if (!isPosSafeInt(b.deadline_ms)) throw new RangeError('invalid budget.deadline_ms')
+      budget.deadline_ms = b.deadline_ms
+    }
+    if (b.tokenizer !== undefined) {
+      if (!isText(b.tokenizer, 4096)) throw new RangeError('invalid budget.tokenizer')
+      budget.tokenizer = b.tokenizer
+    }
+    out.budget = budget
+  }
+  if (options.requires !== undefined) {
+    if (!Array.isArray(options.requires) || options.requires.length > 5) {
+      throw new RangeError('invalid requires list')
+    }
+    const unique = [...new Set(options.requires)]
+    if (unique.length !== options.requires.length || unique.some(b => !VALID_BUNDLES.has(b))) {
+      throw new RangeError('invalid bundle in requires')
+    }
+    out.requires = unique
+  }
+  return out
+}
+
+/**
+ * Derives a deterministic, JCS-canonicalized idempotency key for a Memory Interface
+ * mutation intent (Memory Interface §3). Excludes transport `request_id` and `budget`.
+ */
+export function deriveIdempotencyKey(
+  operation: MemoryMutationOperation,
+  spaceId: string,
+  scope: MemorySessionScope,
+  input: object,
+  sourceDigest?: string
+): string {
+  if (!VALID_MUTATION_OPERATIONS.has(operation)) throw new RangeError('invalid mutation operation')
+  if (!isText(spaceId, 512)) throw new RangeError('invalid space_id')
+  if (sourceDigest !== undefined && !isRef(sourceDigest)) throw new RangeError('invalid source_digest')
+  const canonical = canonicalize({
+    operation,
+    space_id: spaceId,
+    scope: normalizeScope(scope),
+    input,
+    ...(sourceDigest !== undefined ? { source_digest: sourceDigest } : {})
+  })
+  return `${operation}:sha256:${sha256Hex(canonical)}`
+}
 
 export class MemorySession {
   private readonly state: MemorySessionSnapshot
   constructor(snapshot: MemorySessionSnapshot) {
-    const refs = snapshot.scope.context_refs ?? []
-    const contexts = Array.isArray(refs) ? [...new Set(refs)] : null
+    const scope = normalizeScope(snapshot.scope, 'invalid memory session snapshot')
     if (!isText(snapshot.space_id, 512) ||
-      (snapshot.scope.task_ref !== undefined && !isRef(snapshot.scope.task_ref)) ||
-      !contexts || contexts.length > 128 || contexts.some(ref => !isRef(ref)) ||
       !Array.isArray(snapshot.outstanding) || snapshot.outstanding.length > 128 || snapshot.outstanding.some(ref => !isRef(ref)) ||
       (snapshot.attention_cursor !== undefined && !isRef(snapshot.attention_cursor))) {
       throw new RangeError('invalid memory session snapshot')
     }
     this.state = {
       space_id: snapshot.space_id,
-      scope: { ...snapshot.scope, context_refs: contexts.sort() },
+      scope,
       outstanding: [...new Set(snapshot.outstanding)],
       ...(snapshot.attention_cursor !== undefined ? { attention_cursor: snapshot.attention_cursor } : {})
     }
@@ -58,9 +181,80 @@ export class MemorySession {
     if (this.state.outstanding.length >= 128) throw new RangeError('processing barrier limit exceeded; retain receipt externally')
     this.state.outstanding.push(receiptRef)
   }
+
+  private buildMutation<T extends object>(
+    operation: MemoryMutationOperation,
+    input: T,
+    options?: MemoryMutationOptions
+  ) {
+    const extra = validateOptions(options)
+    if (options?.idempotency_key !== undefined && !isRef(options.idempotency_key)) {
+      throw new RangeError('invalid idempotency_key')
+    }
+    const idempotency_key = options?.idempotency_key ??
+      deriveIdempotencyKey(operation, this.state.space_id, this.state.scope, input, options?.source_digest)
+    return {
+      kip_memory: '2.0' as const,
+      operation,
+      space: { id: this.state.space_id },
+      scope: structuredClone(this.state.scope),
+      idempotency_key,
+      ...extra,
+      input
+    }
+  }
+
+  /** Builds a scoped `observe` mutation request with a canonical idempotency key. */
+  observe(input: MemoryObserveInput, options?: MemoryMutationOptions) {
+    if (!isRef(input.source_ref)) throw new RangeError('invalid observe source_ref')
+    return this.buildMutation('observe', { source_ref: input.source_ref }, options)
+  }
+
+  /** Builds a scoped `revise` mutation request preserving correction / world_change / misrecorded history. */
+  revise(input: MemoryReviseInput, options?: MemoryMutationOptions) {
+    if (!isRef(input.source_ref)) throw new RangeError('invalid revise source_ref')
+    if (input.target_ref !== undefined && !isRef(input.target_ref)) throw new RangeError('invalid revise target_ref')
+    if (input.change_kind !== undefined && !VALID_REVISION_KINDS.has(input.change_kind)) {
+      throw new RangeError('invalid revise change_kind')
+    }
+    const clean: MemoryReviseInput = {
+      source_ref: input.source_ref,
+      ...(input.target_ref !== undefined ? { target_ref: input.target_ref } : {}),
+      ...(input.change_kind !== undefined ? { change_kind: input.change_kind } : {})
+    }
+    return this.buildMutation('revise', clean, options)
+  }
+
+  /** Builds a scoped `feedback` mutation request. */
+  feedback(input: MemoryFeedbackInput, options?: MemoryMutationOptions) {
+    if (!isRef(input.source_ref)) throw new RangeError('invalid feedback source_ref')
+    if (input.decision_ref !== undefined && !isRef(input.decision_ref)) throw new RangeError('invalid feedback decision_ref')
+    if (input.attempt_ref !== undefined && !isRef(input.attempt_ref)) throw new RangeError('invalid feedback attempt_ref')
+    const clean: MemoryFeedbackInput = {
+      source_ref: input.source_ref,
+      ...(input.decision_ref !== undefined ? { decision_ref: input.decision_ref } : {}),
+      ...(input.attempt_ref !== undefined ? { attempt_ref: input.attempt_ref } : {})
+    }
+    return this.buildMutation('feedback', clean, options)
+  }
+
+  /** Builds a scoped `forget` mutation request (`payload_only` or `semantic`). */
+  forget(input: MemoryForgetInput, options?: MemoryMutationOptions) {
+    if (!isRef(input.target_ref)) throw new RangeError('invalid forget target_ref')
+    if (!VALID_FORGET_MODES.has(input.mode)) throw new RangeError('invalid forget mode')
+    return this.buildMutation('forget', { target_ref: input.target_ref, mode: input.mode }, options)
+  }
+
   /** Builds a scoped recall. `attention` and `resume` carry the kept attention cursor unless the
    * caller names one, so a restart neither replays consumed attention nor skips raised items. */
-  recall(input: MemoryRecallInput) {
+  recall(input: MemoryRecallInput, options?: MemoryRequestOptions) {
+    const extra = validateOptions(options)
+    if (input.mode !== undefined && !VALID_RECALL_MODES.has(input.mode)) {
+      throw new RangeError('invalid recall mode')
+    }
+    if (input.detail !== undefined && !VALID_RECALL_DETAILS.has(input.detail)) {
+      throw new RangeError('invalid recall detail')
+    }
     if (!input.query && !input.target_ref && input.mode !== 'attention') {
       throw new RangeError('recall needs a query, a target_ref or mode "attention"')
     }
@@ -87,6 +281,7 @@ export class MemorySession {
     return {
       kip_memory: '2.0' as const, operation: 'recall' as const,
       space: { id: this.state.space_id }, scope: structuredClone(this.state.scope),
+      ...extra,
       input: { ...input, after, ...(cursor !== undefined ? { attention_cursor: cursor } : {}) }
     }
   }

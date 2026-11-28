@@ -193,4 +193,139 @@ describe('VS Code extension package', () => {
       assert.equal(errors[0].code, 'KIP_1001', source)
     }
   })
+
+  test('intelligence tracks every symbol from the standard Schema packages', async () => {
+    const { STANDARD_VOCABULARY } = await import('../dist/intelligence.mjs')
+    const namesByCategory = new Map()
+    for (const entry of STANDARD_VOCABULARY) {
+      if (!namesByCategory.has(entry.category)) namesByCategory.set(entry.category, new Set())
+      namesByCategory.get(entry.category).add(entry.name)
+    }
+    const categories = [
+      ['concept_types', 'concept_type'],
+      ['predicates', 'predicate'],
+      ['facets', 'facet'],
+      ['structural_fields', 'structural_field']
+    ]
+    for (const file of [
+      '../../../profiles/cognitive-memory-2.0.0.schema.json',
+      '../../../profiles/general-domain-1.0.0.schema.json'
+    ]) {
+      const schemaPkg = await readJson(file)
+      for (const [defKey, category] of categories) {
+        const present = namesByCategory.get(category) ?? new Set()
+        const missing = Object.keys(schemaPkg.definitions[defKey] ?? {}).filter(
+          (name) => !present.has(name)
+        )
+        assert.deepEqual(missing, [], `missing ${category} symbols from ${file}`)
+      }
+    }
+
+    const ignore = await readFile(new URL('../.vscodeignore', import.meta.url), 'utf8')
+    assert.match(ignore, /^dist\/\*\.mjs$/m, 'test-only intelligence.mjs bundle must be excluded from VSIX')
+  })
+
+  test('intelligence provides hover docs for keywords and standard Schema symbols', async () => {
+    const { lookupHoverDoc } = await import('../dist/intelligence.mjs')
+    const belief = lookupHoverDoc('BELIEF')
+    assert.ok(belief && belief.category === 'keyword')
+    assert.match(belief.documentation, /Epistemic Projection/)
+
+    const prefers = lookupHoverDoc('prefers')
+    assert.ok(prefers && prefers.category === 'predicate')
+    assert.match(prefers.detail, /functional_by/)
+
+    const mnemonic = lookupHoverDoc('MnemonicState')
+    assert.ok(mnemonic && mnemonic.category === 'facet')
+    assert.equal(lookupHoverDoc('NonExistentSymbol123'), null)
+  })
+
+  test('intelligence completes Schema symbols inside strings and variables/keywords outside', async () => {
+    const { collectCompletions, completionContext } = await import('../dist/intelligence.mjs')
+    const doc = 'FIND(?alice.name) WHERE { ?alice CONCEPT {type: "Person", id: :target_id} }'
+
+    assert.deepEqual(completionContext('FIND(?'), { inString: false, prefix: '?' })
+    assert.deepEqual(completionContext('id: :'), { inString: false, prefix: ':' })
+    assert.deepEqual(completionContext('FIND(?al'), { inString: false, prefix: '?al' })
+    assert.deepEqual(completionContext('TYPE "Per'), { inString: true, prefix: 'Per' })
+
+    const inString = collectCompletions(doc, 'Per', true)
+    assert.ok(inString.some((item) => item.name === 'Person' && item.category === 'concept_type'))
+
+    const vars = collectCompletions(doc, '?', false)
+    assert.ok(vars.every((item) => item.category === 'variable'))
+    assert.ok(vars.some((item) => item.name === '?alice'))
+
+    const params = collectCompletions(doc, ':', false)
+    assert.ok(params.every((item) => item.category === 'parameter'))
+    assert.ok(params.some((item) => item.name === ':target_id'))
+
+    const kws = collectCompletions(doc, 'MUT', false)
+    assert.ok(kws.some((item) => item.name === 'MUTATE' && item.category === 'keyword'))
+  })
+
+  test('intelligence extracts hierarchical DocumentSymbol outline from KIP AST', async () => {
+    const { extractOutlineSymbols } = await import('../dist/intelligence.mjs')
+    const source = [
+      'MUTATE {',
+      '  CREATE CONCEPT ?alice { TYPE "Person" NAME "Alice" }',
+      '  ASSERT (?alice, "lives_in", :city) { by: ?alice, mode: "stated", at: "2026-09-01T00:00:00.000Z" }',
+      '}',
+      'FIND(?alice.name) WHERE { ?alice CONCEPT {type: "Person"} }'
+    ].join('\n')
+    const symbols = extractOutlineSymbols(source)
+    assert.equal(symbols.length, 2)
+    assert.equal(symbols[0].name, 'MUTATE')
+    assert.equal(symbols[0].children.length, 2)
+    assert.equal(symbols[0].children[0].name, 'CREATE CONCEPT ?alice')
+    assert.equal(symbols[0].children[1].name, 'ASSERT')
+    assert.equal(symbols[1].name, 'FIND')
+  })
+
+  test('intelligence offers Quick Fix for KIP_2103 on single-line and multiline ASSERT', async () => {
+    const { computeQuickFixes } = await import('../dist/intelligence.mjs')
+    const applyFix = (source, fix) => {
+      const lines = source.split('\n')
+      const line = lines[fix.line]
+      lines[fix.line] = line.slice(0, fix.column) + fix.insertText + line.slice(fix.column)
+      return lines.join('\n')
+    }
+
+    const single = 'ASSERT (:alice, "lives_in", :paris) { by: :alice, mode: "stated", evidence: :ev1 }'
+    const singleDiags = diagnose(single)
+    assert.ok(singleDiags.some((d) => d.code === 'KIP_2103'))
+    const singleFixes = computeQuickFixes(single, singleDiags, '2026-11-28T00:00:00.000Z')
+    assert.equal(singleFixes.length, 1)
+    const patchedSingle = applyFix(single, singleFixes[0])
+    assert.equal(
+      patchedSingle,
+      'ASSERT (:alice, "lives_in", :paris) { by: :alice, mode: "stated", evidence: :ev1, at: "2026-11-28T00:00:00.000Z" }'
+    )
+    assert.deepEqual(diagnose(patchedSingle), [])
+
+    const multi = [
+      'ASSERT (:alice, "lives_in", :paris) {',
+      '  by: :alice,',
+      '  mode: "stated",',
+      '  evidence: :ev1',
+      '}'
+    ].join('\n')
+    const multiDiags = diagnose(multi)
+    assert.ok(multiDiags.some((d) => d.code === 'KIP_2103'))
+    const multiFixes = computeQuickFixes(multi, multiDiags, '2026-11-28T00:00:00.000Z')
+    assert.equal(multiFixes.length, 1)
+    const patchedMulti = applyFix(multi, multiFixes[0])
+    assert.equal(
+      patchedMulti,
+      [
+        'ASSERT (:alice, "lives_in", :paris) {',
+        '  by: :alice,',
+        '  mode: "stated",',
+        '  evidence: :ev1,',
+        '  at: "2026-11-28T00:00:00.000Z"',
+        '}'
+      ].join('\n')
+    )
+    assert.deepEqual(diagnose(patchedMulti), [])
+  })
 })

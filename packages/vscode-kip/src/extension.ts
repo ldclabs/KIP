@@ -2,6 +2,10 @@ import * as vscode from 'vscode'
 import { KipFormattingProvider } from './formattingProvider.js'
 import { KipDiagnosticsProvider } from './diagnosticsProvider.js'
 import { KipFoldingProvider } from './foldingProvider.js'
+import { KipCompletionProvider } from './completionProvider.js'
+import { KipHoverProvider } from './hoverProvider.js'
+import { KipDocumentSymbolProvider } from './symbolProvider.js'
+import { KipCodeActionProvider } from './codeActionProvider.js'
 
 const KIP_SELECTOR: vscode.DocumentSelector = {
   language: 'kip'
@@ -49,6 +53,27 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.languages.registerFoldingRangeProvider(
       KIP_SELECTOR,
       new KipFoldingProvider()
+    )
+  )
+
+  // Schema-aware completions, hover docs, outline symbols, and quick fixes
+  context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(
+      KIP_SELECTOR,
+      new KipCompletionProvider(),
+      '"',
+      '?',
+      ':'
+    ),
+    vscode.languages.registerHoverProvider(KIP_SELECTOR, new KipHoverProvider()),
+    vscode.languages.registerDocumentSymbolProvider(
+      KIP_SELECTOR,
+      new KipDocumentSymbolProvider()
+    ),
+    vscode.languages.registerCodeActionsProvider(
+      KIP_SELECTOR,
+      new KipCodeActionProvider(),
+      { providedCodeActionKinds: KipCodeActionProvider.providedCodeActionKinds }
     )
   )
 }

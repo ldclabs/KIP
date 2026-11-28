@@ -1,0 +1,191 @@
+{
+  "name": "preview-and-search",
+  "status": "pending_engine",
+  "description": "Executable cases for protocol introspection (META-001, META-003), side-effect-free PREVIEW (META-015, Invariant 26), KQL Search Pattern composition and placement bans (KQL-032, KQL-033, Invariant 48), and KML truth-neutral ENSURE / safe UPSERT boundaries (KML-003, KML-004).",
+  "packages": [
+    {
+      "format": "KIP-Schema-Package",
+      "manifest": {
+        "package_id": "kip://conformance/options",
+        "version": "1.0.0"
+      },
+      "definitions": {
+        "concept_types": {
+          "Option": {
+            "kind": "ConceptType",
+            "description": "A preference option used by these fixtures."
+          }
+        }
+      }
+    }
+  ],
+  "setup": [
+    "MUTATE {\n  CREATE CONCEPT ?alice { TYPE \"Person\" NAME \"Alice\" SET FIELDS {key: \"person:alice\"} }\n  CREATE CONCEPT ?dark { TYPE \"Option\" NAME \"Dark\" }\n  ASSERT (?alice, \"prefers\", ?dark) { by: ?alice, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\" }\n}"
+  ],
+  "cases": [
+    {
+      "name": "DESCRIBE PROTOCOL reports KIP 2.0",
+      "command": "DESCRIBE PROTOCOL",
+      "expect": {
+        "result_contains": {
+          "kip": "2.0"
+        }
+      },
+      "vectors": [
+        "META-003"
+      ]
+    },
+    {
+      "name": "DESCRIBE PRIMER exposes the active Space coordinates",
+      "command": "DESCRIBE PRIMER",
+      "expect": {
+        "result_contains": {
+          "space": {}
+        }
+      },
+      "vectors": [
+        "META-001"
+      ]
+    },
+    {
+      "name": "PREVIEW KML simulates a mutation without committing",
+      "command": "PREVIEW KML :cmd",
+      "params": {
+        "cmd": "CREATE CONCEPT ?ghost { TYPE \"Person\" NAME \"Ghost\" CLIENT KEY \"preview:ghost\" }"
+      },
+      "expect": {
+        "result_contains": {}
+      },
+      "vectors": [
+        "META-015"
+      ]
+    },
+    {
+      "name": "a previewed Concept never appears in committed state",
+      "command": "FIND(COUNT(?c)) WHERE { ?c CONCEPT {name: \"Ghost\"} }",
+      "expect": {
+        "result": [
+          0
+        ]
+      },
+      "vectors": [
+        "META-015"
+      ]
+    },
+    {
+      "name": "a previewed CLIENT KEY is never reserved",
+      "command": "CREATE CONCEPT ?real { TYPE \"Person\" NAME \"Real Ghost\" CLIENT KEY \"preview:ghost\" }",
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "META-015"
+      ]
+    },
+    {
+      "name": "Search Pattern composes associative retrieval with BELIEF in one query",
+      "command": "FIND(?person.name, ?b.status) WHERE { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" MODE \"keyword\" LIMIT 5 ?opt CONCEPT {type: \"Option\"} ?b BELIEF (?person, \"prefers\", ?opt) } FOR TIME \"2026-09-10T00:00:00.000Z\"",
+      "expect": {
+        "result": [
+          [
+            "Alice",
+            "accepted"
+          ]
+        ]
+      },
+      "vectors": [
+        "KQL-032"
+      ]
+    },
+    {
+      "name": "Search Pattern requires an explicit LIMIT",
+      "command": "FIND(?person.name) WHERE { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" }",
+      "expect": {
+        "error": "InvalidSyntax"
+      },
+      "vectors": [
+        "KQL-032"
+      ]
+    },
+    {
+      "name": "Search Pattern is forbidden inside NOT (a search miss never proves absence)",
+      "command": "FIND(?opt.name) WHERE { ?opt CONCEPT {type: \"Option\"} NOT { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" LIMIT 5 } }",
+      "expect": {
+        "error": "InvalidSyntax"
+      },
+      "vectors": [
+        "KQL-033"
+      ]
+    },
+    {
+      "name": "Search Pattern is forbidden inside a mutation WHERE selection",
+      "command": "UPDATE ?person SET ATTRIBUTES {display_name: \"A\"} WHERE { ?person SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" LIMIT 5 }",
+      "expect": {
+        "error": "InvalidSyntax"
+      },
+      "vectors": [
+        "KQL-033"
+      ]
+    },
+    {
+      "name": "ENSURE PROPOSITION creates the Proposition without creating any Assertion",
+      "command": "MUTATE {\n  CREATE CONCEPT ?bob { TYPE \"Person\" NAME \"Bob\" }\n  CREATE CONCEPT ?light { TYPE \"Option\" NAME \"Light\" }\n  ENSURE PROPOSITION ?p (?bob, \"prefers\", ?light)\n}",
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "KML-004"
+      ]
+    },
+    {
+      "name": "the ensured Proposition exists in the graph",
+      "command": "FIND(COUNT(?p)) WHERE { ?bob CONCEPT {name: \"Bob\"} ?light CONCEPT {name: \"Light\"} ?p PROPOSITION (?bob, \"prefers\", ?light) }",
+      "expect": {
+        "result": [
+          1
+        ]
+      },
+      "vectors": [
+        "KML-004"
+      ]
+    },
+    {
+      "name": "the ensured Proposition has zero Assertions",
+      "command": "FIND(COUNT(?a)) WHERE { ?bob CONCEPT {name: \"Bob\"} ?light CONCEPT {name: \"Light\"} ?p PROPOSITION (?bob, \"prefers\", ?light) ?a ASSERTION {proposition: ?p} }",
+      "expect": {
+        "result": [
+          0
+        ]
+      },
+      "vectors": [
+        "KML-004"
+      ]
+    },
+    {
+      "name": "the ensured Proposition has no Assertion and projects as insufficient",
+      "command": "FIND(?b.status) WHERE { ?bob CONCEPT {name: \"Bob\"} ?light CONCEPT {name: \"Light\"} ?b BELIEF (?bob, \"prefers\", ?light) }",
+      "expect": {
+        "result": [
+          "insufficient"
+        ]
+      },
+      "vectors": [
+        "KML-004"
+      ]
+    },
+    {
+      "name": "name-only native UPSERT CONCEPT is rejected",
+      "command": "UPSERT CONCEPT ?c { MATCH {type: \"Person\", name: \"Charlie\"} SET FIELDS {name: \"Charlie B\"} }",
+      "expect": {
+        "error": "InvalidSyntax"
+      },
+      "vectors": [
+        "KML-003"
+      ]
+    }
+  ]
+}

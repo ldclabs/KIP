@@ -94,11 +94,12 @@
     "vscode:prepublish": "pnpm --filter @ldclabs/kip-lang build && npm run lint && npm run build:production",
     "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
     "build:production": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "build:intelligence": "esbuild src/intelligence.ts --bundle --outfile=dist/intelligence.mjs --format=esm --platform=node",
     "watch": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
     "package": "vsce package --no-dependencies",
     "publish": "vsce publish --no-dependencies",
     "lint": "tsc --noEmit",
-    "pretest": "pnpm --filter @ldclabs/kip-lang build",
+    "pretest": "pnpm --filter @ldclabs/kip-lang build && npm run build:intelligence",
     "test": "node --test"
   },
   "devDependencies": {

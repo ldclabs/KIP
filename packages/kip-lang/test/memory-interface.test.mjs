@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
-import { parseCanonicalJson, parse, lower } from '../dist/index.js'
+import { canonicalize, parseCanonicalJson, parse, lower, MemorySession, deriveIdempotencyKey } from '../dist/index.js'
 import { IntakeLedger, advanceProgress, processingBarrier, recallEligibility, scopeMatches,
   validateBundles, channels, routeRevision, attentionAfter, commitmentReviewKey } from '../../../conformance/reference/memory-interface.mjs'
 import { project } from '../../../conformance/reference/contracts.mjs'
@@ -361,4 +362,87 @@ test('MIF-019: a due Commitment is raised once per due time, keyed like a Watch 
   assert.equal(commitmentReviewKey({ ...commitment, status: 'blocked' }), commitmentReviewKey(commitment))
   assert.equal(commitmentReviewKey({ ...commitment, status: 'fulfilled' }), null)
   assert.throws(() => commitmentReviewKey({ id: 'C-8', status: 'pending' }), /ConstraintViolation/)
+})
+
+test('MemorySession builds schema-valid requests for all five intents with JCS idempotency keys', () => {
+  const session = new MemorySession({
+    space_id: 'personal://alice',
+    scope: { task_ref: 'task-9', context_refs: ['ctx-b', 'ctx-a', 'ctx-b'] },
+    outstanding: []
+  })
+
+  const obs1 = session.observe({ source_ref: 'source-1' }, {
+    source_digest: 'sha256:' + 'a'.repeat(64),
+    request_id: 'req-1',
+    budget: { max_output_tokens: 800, deadline_ms: 2000 }
+  })
+  const obs2 = session.observe({ source_ref: 'source-1' }, {
+    source_digest: 'sha256:' + 'a'.repeat(64),
+    request_id: 'req-2-retry',
+    budget: { max_output_tokens: 1600 }
+  })
+  assert.ok(validate('Request')(obs1), JSON.stringify(validate('Request').errors))
+  assert.ok(validate('Request')(obs2), JSON.stringify(validate('Request').errors))
+  // Transport metadata (request_id, budget) never alters the semantic idempotency key.
+  assert.equal(obs1.idempotency_key, obs2.idempotency_key)
+  assert.match(obs1.idempotency_key, /^observe:sha256:[0-9a-f]{64}$/)
+  // Changing source_digest changes the derived key.
+  const obsDiffDigest = session.observe({ source_ref: 'source-1' }, { source_digest: 'sha256:' + 'b'.repeat(64) })
+  assert.notEqual(obs1.idempotency_key, obsDiffDigest.idempotency_key)
+
+  const rev = session.revise({ source_ref: 'source-2', target_ref: 'mem-1', change_kind: 'misrecorded' }, {
+    requires: ['memory_basic']
+  })
+  assert.ok(validate('Request')(rev), JSON.stringify(validate('Request').errors))
+  assert.match(rev.idempotency_key, /^revise:sha256:[0-9a-f]{64}$/)
+
+  const fb = session.feedback({ source_ref: 'source-3', decision_ref: 'dec-1', attempt_ref: 'att-1' }, {
+    requires: ['memory_basic', 'memory_experience']
+  })
+  assert.ok(validate('Request')(fb), JSON.stringify(validate('Request').errors))
+
+  const fg = session.forget({ target_ref: 'mem-1', mode: 'payload_only' })
+  assert.ok(validate('Request')(fg), JSON.stringify(validate('Request').errors))
+
+  session.recordReceipt('personal://alice', 'receipt-1')
+  const rec = session.recall({ query: 'What changed?', mode: 'action' }, {
+    budget: { max_output_tokens: 1200, deadline_ms: 3000 }
+  })
+  assert.ok(validate('Request')(rec), JSON.stringify(validate('Request').errors))
+  assert.deepEqual(rec.input.after, ['receipt-1'])
+  assert.equal(Object.hasOwn(rec, 'idempotency_key'), false)
+
+  // Scope normalization makes context_refs order-independent and matches Node's SHA-256 over JCS bytes.
+  const k1 = deriveIdempotencyKey('observe', 'personal://alice', { context_refs: ['b', 'a'] }, { source_ref: 's1' })
+  const k2 = deriveIdempotencyKey('observe', 'personal://alice', { context_refs: ['a', 'b', 'a'] }, { source_ref: 's1' })
+  assert.equal(k1, k2)
+  const expectedPayload = canonicalize({
+    operation: 'observe',
+    space_id: 'personal://alice',
+    scope: { context_refs: ['a', 'b'] },
+    input: { source_ref: 's1' }
+  })
+  const expectedHash = createHash('sha256').update(expectedPayload, 'utf8').digest('hex')
+  assert.equal(k1, `observe:sha256:${expectedHash}`)
+
+  // Multi-block UTF-8 input also matches Node's SHA-256.
+  const utf8Input = { source_ref: '来源-' + '🌍'.repeat(24) }
+  const utf8Key = deriveIdempotencyKey('observe', 'personal://alice', { task_ref: 'task-9', context_refs: [] }, utf8Input)
+  const expectedUtf8 = createHash('sha256').update(canonicalize({
+    operation: 'observe',
+    space_id: 'personal://alice',
+    scope: { task_ref: 'task-9', context_refs: [] },
+    input: utf8Input
+  }), 'utf8').digest('hex')
+  assert.equal(utf8Key, `observe:sha256:${expectedUtf8}`)
+
+  // Invalid inputs fail fast.
+  assert.throws(() => deriveIdempotencyKey('recall', 'personal://alice', {}, { query: 'hi' }), RangeError)
+  assert.throws(() => session.observe({ source_ref: '' }), RangeError)
+  assert.throws(() => session.revise({ source_ref: 's', change_kind: 'bogus' }), RangeError)
+  assert.throws(() => session.forget({ target_ref: 'm', mode: 'hard_delete' }), RangeError)
+  assert.throws(() => session.recall({ query: 'q', mode: 'bogus' }), RangeError)
+  assert.throws(() => session.recall({ query: 'q', detail: 'full' }), RangeError)
+  assert.throws(() => session.observe({ source_ref: 's' }, { budget: { max_output_tokens: 0 } }), RangeError)
+  assert.throws(() => session.observe({ source_ref: 's' }, { requires: ['unknown_bundle'] }), RangeError)
 })

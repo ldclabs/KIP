@@ -1,0 +1,80 @@
+name: Formal Verification (Alloy + TLC)
+
+# Runs the full bounded formal verification suite including Alloy 6 and TLA+/TLC.
+# Triggered on changes to formal models, weekly schedule, or manual dispatch.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "formal/alloy/**"
+      - "formal/tla/**"
+      - "formal/run.sh"
+      - ".github/workflows/formal-full.yml"
+  pull_request:
+    paths:
+      - "formal/alloy/**"
+      - "formal/tla/**"
+      - "formal/run.sh"
+      - ".github/workflows/formal-full.yml"
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  alloy-and-tlc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build @ldclabs/kip-lang for Suite 10
+        run: pnpm --filter @ldclabs/kip-lang build
+
+      - name: Cache Alloy and TLA+ JARs
+        uses: actions/cache@v4
+        id: formal-jars
+        with:
+          path: ~/.cache/kip-formal
+          key: kip-formal-jars-alloy6.2.0-tla1.8.0
+
+      - name: Download Alloy 6.2.0 and TLA+ tools
+        if: steps.formal-jars.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/kip-formal
+          curl -fsSL -o ~/.cache/kip-formal/org.alloytools.alloy.dist.jar \
+            https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
+          curl -fsSL -o ~/.cache/kip-formal/tla2tools.jar \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+
+      - name: Run full formal verification suite
+        run: |
+          export ALLOY_JAR="$HOME/.cache/kip-formal/org.alloytools.alloy.dist.jar"
+          export TLA_JAR="$HOME/.cache/kip-formal/tla2tools.jar"
+          bash formal/run.sh
