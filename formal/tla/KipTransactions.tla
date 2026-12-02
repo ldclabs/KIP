@@ -110,7 +110,8 @@ Prepare(c) ==
            d   == ToString(<<k, p, w, g, exp>>)
        IN /\ keyReq[k] \in {"none", d}
           /\ req' = [req EXCEPT ![c] =
-                       [key |-> k, plane |-> p, w |-> w, g |-> g, exp |-> exp]]
+                       [key |-> k, plane |-> p, w |-> w, g |-> g, exp |-> exp,
+                        preparedVer |-> [e \in DOMAIN w |-> ver[e]]]]
           /\ keyReq' = [keyReq EXCEPT ![k] = d]
           /\ pc' = [pc EXCEPT ![c] = "ready"]
   /\ UNCHANGED <<ver, planeVer, val, spaceSeq, log, idem, answers,
@@ -132,7 +133,8 @@ ValidationOK(r) ==
             THEN \A e \in DOMAIN r.w : r.exp[e] = ver[e]     \* BUG: ignores plane
             ELSE SpecPlaneMatches(r)                         \* §35.1 per-plane
 
-NoEffect(r) == \A e \in DOMAIN r.w : val[e][r.plane] = r.w[e] \* §32.8
+ChangedElements(r) == {e \in DOMAIN r.w : val[e][r.plane] /= r.w[e]}
+NoEffect(r) == ChangedElements(r) = {}                         \* §32.8
 
 Replay(c, r) ==     \* §34.3: same key, same request ⇒ retained outcome
   /\ idem[r.key] /= "none"
@@ -167,15 +169,15 @@ EffectCommit(c, r) ==     \* atomic commit: apply all writes, bump total + plane
                THEN [val[e] EXCEPT ![r.plane] = r.w[e]]
                ELSE val[e]]
   /\ ver' = [e \in Elements |->
-               IF e \in DOMAIN r.w THEN ver[e] + 1 ELSE ver[e]]
+               IF e \in ChangedElements(r) THEN ver[e] + 1 ELSE ver[e]]
   /\ planeVer' = [e \in Elements |->
-                    IF e \in DOMAIN r.w
+                    IF e \in ChangedElements(r)
                     THEN [planeVer[e] EXCEPT ![r.plane] = @ + 1]
                     ELSE planeVer[e]]
   /\ spaceSeq' = spaceSeq + 1
   /\ log' = Append(log, [key   |-> r.key,
                          plane |-> r.plane,
-                         elems |-> DOMAIN r.w,
+                         elems |-> ChangedElements(r),
                          g     |-> r.g,
                          exp   |-> r.exp,
                          seq   |-> spaceSeq + 1])
@@ -183,7 +185,7 @@ EffectCommit(c, r) ==     \* atomic commit: apply all writes, bump total + plane
   /\ answers' = [answers EXCEPT ![r.key] = @ \cup {"committed"}]
   /\ crossPlaneCommit' =
        (crossPlaneCommit \/
-         (r.g = "plane" /\ \E e \in DOMAIN r.w : ver[e] > planeVer[e][r.plane]))
+         (r.g = "plane" /\ \E e \in ChangedElements(r) : ver[e] > r.preparedVer[e]))
   /\ UNCHANGED <<keyReq, falsePlaneAbort>>
 
 Submit(c) ==
@@ -213,9 +215,9 @@ PlaneVersionBefore(i, e, p) ==
 LogExpectationsConsistent ==
   \A i \in 1..Len(log) :
     /\ (log[i].g = "element" =>
-          \A e \in log[i].elems : log[i].exp[e] = VersionBefore(i, e))
+          \A e \in DOMAIN log[i].exp : log[i].exp[e] = VersionBefore(i, e))
     /\ (log[i].g = "plane" =>
-          \A e \in log[i].elems : log[i].exp[e] = PlaneVersionBefore(i, e, log[i].plane))
+          \A e \in DOMAIN log[i].exp : log[i].exp[e] = PlaneVersionBefore(i, e, log[i].plane))
 
 (* §35.1: an OF <plane> guard is never aborted while its plane version matches *)
 NoFalsePlaneConflict == ~falsePlaneAbort

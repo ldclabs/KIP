@@ -139,12 +139,15 @@
         "exposure-log.json"
       ],
       "change": "Added pending_engine executable cases for §66.4 Proposition string-literal object keyword grounding (3 cases in preview-and-search.json), SCHEMA-023 draft symbol lineage and Capsule export/import-preview boundaries (7 cases in draft-promotion-and-capsule.json), and RT-035 exposure_log non-cognition and explicit guarded reinforcement (8 cases in exposure-log.json)."
+    },
+    {
+      "fixtures": ["draft-promotion-and-capsule.json", "exposure-log.json", "preview-and-search.json"],
+      "change": "Checked SEARCH hits inside the result envelope, read the draft package through LIST SCHEMA PACKAGES, passed a serialized foreign Capsule to the actual destination Space, and checked the missing symbol after import preview.",
+      "verification": "On 2026-12-02 the portable runner executed 467 cases at anda-db e9c4959a24619fcf84b0e8afaf199dd19b44b09b. Rust Nexus passed 465 and failed the two literal-object search cases. kip-do in workerd passed 462, failed those two and draft-symbol Capsule export, and skipped two cases requiring capsule_import. Both engines passed the eight exposure-log cases. Rust passed all seven draft-promotion-and-capsule cases."
     }
   ],
-  "not_yet_covered": "Promotion of a draft symbol via administrative lineage mapping, a Principal holding only propose_schema, exposure_log read_audit/erasure verification across Principals, and Memory Interface attention recall remain verified by Conformance/Memory Interface vectors and oracle cases (pending multi-principal engine-suite harness support).",
+  "not_yet_covered": "The portable engine suite still lacks cases for administrative draft promotion, a Principal holding only propose_schema, read_audit and exposure erasure across Principals, and a space_seq check around Capsule export. Attention recall belongs to the separate Memory Interface suite.",
   "pending_engine": [
-    "draft-promotion-and-capsule",
-    "exposure-log",
     "preview-and-search"
   ]
 }

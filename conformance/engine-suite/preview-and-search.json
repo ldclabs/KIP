@@ -240,10 +240,9 @@
       "name": "SEARCH PROPOSITION keyword grounding matches visible string literal object text (§66.4)",
       "command": "SEARCH PROPOSITION \"Kyoto\" WITH PREDICATE \"note\" MODE \"keyword\" LIMIT 5",
       "expect": {
-        "result_contains": [
-          {
-            "kind": "proposition"
-          }
+        "result_contains_any": [
+          { "hits": [{ "kind": "proposition" }] },
+          [{ "kind": "proposition" }]
         ]
       },
       "vectors": [

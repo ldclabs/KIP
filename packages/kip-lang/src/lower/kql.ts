@@ -400,9 +400,9 @@ export function requireStructuralTuple(
     )
   }
   return {
-    subject: lowerPropositionSubject(tuple.subject!),
+    subject: lowerPropositionSubject(tuple.subject!, 'raw'),
     predicate: predicate.Atom,
-    object: lowerTerm(tuple.object!)
+    object: lowerTerm(tuple.object!, 'raw')
   }
 }
 

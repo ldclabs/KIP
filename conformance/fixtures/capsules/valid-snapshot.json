@@ -16,7 +16,7 @@
     "schema_dependencies": [
       {
         "package_ref": "kip://profiles/cognitive-memory@2.0.0",
-        "content_digest": "sha256:20308d37c3b42db5bbd87772192e4c744b488f40387e1d9255c9e3a944135ec0"
+        "content_digest": "sha256:d9ac14b97268297c5c6718e2a88f21ff3dea36697329bd83c13226fe9216b32e"
       }
     ],
     "records": [
@@ -44,7 +44,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:8459434b0c0bd9a92756084f175c332a46c69709466ba338354d8a5c61b7e162",
+    "content_digest": "sha256:b8905fb78a54189f9cff9197af6b0046789a039a350e4afa1d51dc88f7d6ae80",
     "signatures": []
   }
 }

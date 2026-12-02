@@ -47,14 +47,14 @@ FOR TIME :world_time
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "ledger"}
 ```
 
-读取某个已知实体的全部记录时，用一条有界查询而不是搜索：两个方向的声明，按新到旧，每条附带最终信念和做出它的 Assertion（亦对应记忆接口 §4 中仅传 `target_ref` 的确定性无模型实体简报契约，或 `@ldclabs/kip-lang` 的 `buildEntityBriefingQuery` 构建器）。用游标分页；没有可见声明的实体返回零行，这并不代表不存在。
+读取已知实体时，用一条有界查询取出两个方向的 Proposition，较新的声明排在前面。每行给出最终信念，有可见 Assertion 时同时返回。记忆接口 §4 的仅传 `target_ref` 简报和 `@ldclabs/kip-lang` 的 `buildEntityBriefingQuery` 也使用这一查询模式。用游标分页；零行表示没有找到可见的 Proposition。
 
 ```kip
 FIND(?p, ?belief.status, ?a)
 WHERE {
   ?p (:entity, ?predicate, ?object)
   UNION { ?p (?subject, ?predicate, :entity) }
-  ?a ASSERTION {proposition: ?p}
+  OPTIONAL { ?a ASSERTION {proposition: ?p} }
   ?belief BELIEF (?p)
 }
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", policy: "kip:memory-default"}

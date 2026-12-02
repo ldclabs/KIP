@@ -21,7 +21,8 @@ export type AssertMode =
   | 'imported'
 
 export type AssertStance = 'support' | 'reject' | 'uncertain'
-export type ExplanationLevel = 'none' | 'summary' | 'ledger' | 'full'
+const EXPLANATION_LEVELS = ['none', 'summary', 'ledger'] as const
+export type ExplanationLevel = (typeof EXPLANATION_LEVELS)[number]
 
 export interface AssertTimeBound {
   earliest?: string
@@ -132,7 +133,6 @@ const VALID_MODES = new Set<string>([
   'imported'
 ])
 const VALID_STANCES = new Set<string>(['support', 'reject', 'uncertain'])
-const VALID_EXPLANATIONS = new Set<string>(['none', 'summary', 'ledger', 'full'])
 
 function requireNonEmptyString(value: unknown, label: string, maxLen = 1024): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > maxLen) {
@@ -158,16 +158,15 @@ function validateValidTime(validTime: AssertValidTime): AssertValidTime {
       throw new RangeError(`valid_time has only from and until, got ${key}`)
     }
   }
-  const clean: AssertValidTime = {}
-  if (validTime.from !== undefined) {
-    parseTimePoint(validTime.from)
-    clean.from = validTime.from
+  const start = parseTimePoint(validTime.from)
+  const end = parseTimePoint(validTime.until)
+  if (start && end && start.earliest >= end.latest) {
+    throw new RangeError('valid_time needs a possible start before its end')
   }
-  if (validTime.until !== undefined) {
-    parseTimePoint(validTime.until)
-    clean.until = validTime.until
+  return {
+    ...(validTime.from !== undefined ? { from: validTime.from } : {}),
+    ...(validTime.until !== undefined ? { until: validTime.until } : {})
   }
-  return clean
 }
 
 function literalToKipValue(value: string | number | boolean | null): KipValue {
@@ -199,7 +198,7 @@ function buildEpistemicOptions(input: {
     parameters.contexts = contexts
   }
   if (input.explanation !== undefined) {
-    if (!VALID_EXPLANATIONS.has(input.explanation)) {
+    if (!EXPLANATION_LEVELS.includes(input.explanation)) {
       throw new RangeError(`invalid explanation level: ${input.explanation}`)
     }
     epistemic.explanation = { Value: { String: input.explanation } }
@@ -241,13 +240,13 @@ export function buildAssertOperation(input: AssertBuilderInput): BuiltAstOperati
   }
 
   const parameters: Record<string, unknown> = {
-    subject: subjectRef,
+    subject: { id: subjectRef },
     asserted_by: assertedBy
   }
 
   let objectTerm: Term
   if (hasObjectRef) {
-    parameters.object_ref = requireNonEmptyString(input.object_ref, 'object_ref')
+    parameters.object_ref = { id: requireNonEmptyString(input.object_ref, 'object_ref') }
     objectTerm = { Param: 'object_ref' }
   } else {
     objectTerm = { Literal: literalToKipValue(input.object_literal!) }
@@ -358,7 +357,7 @@ export function buildAssertOperation(input: AssertBuilderInput): BuiltAstOperati
  * Builds the deterministic, model-free entity briefing KQL `Operation`
  * (`brain/KIPRecall.md` & `KIP-2.0-Memory-Interface.md` §4):
  * reads claims in both directions about `:entity`, newest first, with each
- * Proposition's final `BELIEF` status and its supporting Assertion.
+ * Proposition's final `BELIEF` status and any visible Assertion.
  */
 export function buildEntityBriefingQuery(
   input: EntityBriefingBuilderInput
@@ -370,7 +369,7 @@ export function buildEntityBriefingQuery(
   }
 
   const { epistemic, parameters } = buildEpistemicOptions(input)
-  parameters.entity = entityRef
+  parameters.entity = { id: entityRef }
 
   let as_of: KqlQuery['as_of'] = null
   if (input.as_of_seq !== undefined) {
@@ -432,10 +431,12 @@ export function buildEntityBriefingQuery(
         ]
       },
       {
-        Assertion: {
-          variable: 'a',
-          matcher: { proposition: { Variable: 'p' } }
-        }
+        Optional: [{
+          Assertion: {
+            variable: 'a',
+            matcher: { proposition: { Variable: 'p' } }
+          }
+        }]
       },
       {
         Belief: {
@@ -481,7 +482,7 @@ export function buildBeliefSlotQuery(
     ...input,
     explanation: input.explanation ?? 'summary'
   })
-  parameters.subject = subjectRef
+  parameters.subject = { id: subjectRef }
 
   let as_of: KqlQuery['as_of'] = null
   if (input.as_of_seq !== undefined) {
@@ -533,10 +534,8 @@ export function buildBeliefSlotQuery(
  * Flat, model-facing JSON Schemas for the hot-path AST builders.
  *
  * Deliberately free of `oneOf`, `anyOf`, and `allOf` combinators so they are
- * accepted by strict tool-calling APIs (including Anthropic Claude and OpenAI
- * strict mode). Cross-field rules (such as providing exactly one of
- * `object_ref` or `object_literal`) are documented in descriptions and enforced
- * by the builder functions.
+ * usable by providers that disallow schema combinators. The builders enforce
+ * cross-field rules such as providing exactly one of `object_ref` or `object_literal`.
  */
 export const HOT_PATH_TOOL_SCHEMAS = {
   assert_claim: {
@@ -661,7 +660,7 @@ export const HOT_PATH_TOOL_SCHEMAS = {
       },
       explanation: {
         type: 'string',
-        enum: ['none', 'summary', 'ledger', 'full'],
+        enum: EXPLANATION_LEVELS,
         description: 'Optional explanation detail level.'
       },
       limit: {
@@ -718,7 +717,7 @@ export const HOT_PATH_TOOL_SCHEMAS = {
       },
       explanation: {
         type: 'string',
-        enum: ['none', 'summary', 'ledger', 'full'],
+        enum: EXPLANATION_LEVELS,
         description: 'Optional explanation detail level; defaults to "summary".'
       }
     }

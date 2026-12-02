@@ -36,7 +36,7 @@ none skipped, kip-do in its workerd pool. `manifest.json` lists the revisions ma
 along the way. The `kip-lang` 2.4.3 integration ran the then-current 434 cases on
 both the Rust Nexus and kip-do in workerd. Each passed 434 with zero skips.
 The portable runner subsequently passed all 449 cases on both engines at
-anda-db `e9c4959`, including the 15 cases in `preview-and-search.json`.
+anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`. The 467-case run at that engine revision passed 465 on Rust and 462 on kip-do in workerd. Both engines missed the two literal-object search cases. kip-do also failed draft-symbol Capsule export and skipped two cases requiring Capsule import.
 
 ## Case shape
 

@@ -3,8 +3,7 @@
  * (`observe`, `recall`, `revise`, `feedback`, `forget`).
  *
  * Every `inputSchema` is deliberately flat and omits `oneOf`, `anyOf`, and
- * `allOf` combinators so strict tool-calling providers (including Anthropic
- * Claude and OpenAI strict mode) accept them unconditionally.
+ * `allOf` combinators. Optional arguments are represented by omission.
  */
 export interface McpToolDefinition {
   name: 'observe' | 'recall' | 'revise' | 'feedback' | 'forget'
@@ -64,7 +63,7 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'recall',
     description:
-      'Read-only KIP 2.0 memory recall. Provide `query` for open search, `target_ref` alone for a deterministic model-free entity briefing or handle expansion, or `mode: "attention"` / `"resume"` for proactive attention items. Outstanding processing receipts are injected automatically into `after`.',
+      'Read-only KIP 2.0 memory recall. Provide `query` for open search, `target_ref` for an entity briefing or handle expansion, or `mode: "attention"` to poll attention without a query. In resume mode supply a query or target_ref. Outstanding processing receipts are included in `after`.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,

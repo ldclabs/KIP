@@ -142,11 +142,15 @@ export function detectFunctionScope(source: string, position: Position): Complet
   let braceDepth = 0
   let filterParenDepth = -1
   let findHeaderParenDepth = -1
-  let inUpdateSet = false
+  let updateDepth = -1
 
   for (let i = 0; i < beforeTokens.length; i++) {
     const tok = beforeTokens[i]!
     const prev = i > 0 ? beforeTokens[i - 1] : undefined
+    if (braceDepth === updateDepth && prev?.type === TokenType.RBrace &&
+        tok.type !== TokenType.Set && tok.type !== TokenType.Unset) {
+      updateDepth = -1
+    }
 
     if (tok.type === TokenType.LParen) {
       parenDepth++
@@ -163,11 +167,11 @@ export function detectFunctionScope(source: string, position: Position): Complet
       braceDepth++
     } else if (tok.type === TokenType.RBrace) {
       braceDepth = Math.max(0, braceDepth - 1)
-      if (braceDepth === 0) inUpdateSet = false
+      if (braceDepth < updateDepth) updateDepth = -1
     } else if (tok.type === TokenType.Update) {
-      inUpdateSet = true
+      updateDepth = braceDepth
     } else if (
-      tok.type === TokenType.Where ||
+      tok.type === TokenType.Where || tok.type === TokenType.Retention ||
       tok.type === TokenType.Find ||
       tok.type === TokenType.Create ||
       tok.type === TokenType.Upsert ||
@@ -176,13 +180,13 @@ export function detectFunctionScope(source: string, position: Position): Complet
       tok.type === TokenType.Describe ||
       tok.type === TokenType.Search
     ) {
-      inUpdateSet = false
+      updateDepth = -1
     }
   }
 
   if (filterParenDepth !== -1) return 'filter'
   if (findHeaderParenDepth !== -1) return 'aggregate'
-  if (inUpdateSet) return 'update'
+  if (updateDepth >= 0 && braceDepth > updateDepth) return 'update'
   return 'all'
 }
 

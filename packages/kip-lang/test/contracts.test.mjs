@@ -256,7 +256,7 @@ test('MEM-011/012: published shapes and pinned package schemas validate independ
     key_id: 'key:signer:1',
     signer: 'principal:exporter',
     covered_digest: capsule.integrity.content_digest,
-    signature: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    signature: Buffer.alloc(64).toString('base64url'),
     signed_at: '2026-09-24T12:00:00.000Z'
   }
   const hybridSig = {
@@ -266,7 +266,7 @@ test('MEM-011/012: published shapes and pinned package schemas validate independ
       algorithm: 'ml-dsa-65',
       key_id: 'key:signer:pq-1',
       covered_digest: 'sha3-256:' + 'b'.repeat(64),
-      signature: 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
+      signature: Buffer.alloc(3309, 1).toString('base64url')
     }
   }
   const signedCapsule = structuredClone(capsule)
@@ -276,8 +276,10 @@ test('MEM-011/012: published shapes and pinned package schemas validate independ
   unstructuredSigCapsule.integrity.signatures = [{ raw: 'unstructured' }]
   assert.equal(ajv.validate('urn:kip:2.0:schema:capsule', unstructuredSigCapsule), false)
   const badBase64Capsule = structuredClone(capsule)
-  badBase64Capsule.integrity.signatures = [{ ...classicalSig, signature: 'not+valid/base64==' }]
-  assert.equal(ajv.validate('urn:kip:2.0:schema:capsule', badBase64Capsule), false)
+  for (const signature of ['not+valid/base64==', 'A'.repeat(17), 'A'.repeat(17) + 'B']) {
+    badBase64Capsule.integrity.signatures = [{ ...classicalSig, signature }]
+    assert.equal(ajv.validate('urn:kip:2.0:schema:capsule', badBase64Capsule), false)
+  }
   const receiptValidate = ajv.getSchema('urn:kip:2.0:schema:response#/$defs/Receipt')
   assert.ok(receiptValidate({
     tx_id: 'tx-1', space_id: 'personal', snapshot_seq: 1, space_seq: 2,
@@ -589,7 +591,7 @@ test('the vocabulary card is generated from the Schema packages and names every 
   for (const omitted of ['Experience', 'Skill', 'TrialRecord', 'EvaluationRecord', 'LeaseState', 'WatchState']) {
     assert.equal(basicBullets.has(omitted), false, `basic card should omit ${omitted}`)
   }
-  for (const kept of ['Person', 'Commitment', 'Watch', 'prefers', 'lives_in', 'MemoryScope']) {
+  for (const kept of ['Person', 'Commitment', 'Watch', 'prefers', 'lives_in', 'MemoryScope', 'DependencyBasis']) {
     assert.equal(basicBullets.has(kept), true, `basic card should include ${kept}`)
   }
 })

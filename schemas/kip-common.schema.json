@@ -23,7 +23,9 @@
     "Base64Url": {
       "type": "string",
       "description": "Unpadded RFC 4648 base64url byte string.",
-      "pattern": "^[A-Za-z0-9_-]{16,16384}$"
+      "minLength": 16,
+      "maxLength": 16384,
+      "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])?$"
     },
     "SignatureAlgorithm": {
       "type": "string",

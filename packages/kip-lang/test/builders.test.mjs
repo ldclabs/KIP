@@ -79,9 +79,9 @@ describe('typed hot-path ExecAst builders', () => {
     const lowered = lower(parse(equivalentSource).ast)
     assert.deepEqual(built.ast, lowered)
     assert.deepEqual(built.parameters, {
-      subject: 'C-alice',
+      subject: { id: 'C-alice' },
       asserted_by: 'C-alice',
-      object_ref: 'C-tokyo',
+      object_ref: { id: 'C-tokyo' },
       valid_time: { from: '2026-09-01T00:00:00.000Z' },
       context_refs: ['C-work'],
       evidence_0: 'E-1',
@@ -132,6 +132,17 @@ describe('typed hot-path ExecAst builders', () => {
       () => buildAssertOperation({ ...base, valid_time: { from: {} } }),
       RangeError
     )
+    const first = '2026-09-01T00:00:00.000Z'
+    const second = '2026-09-02T00:00:00.000Z'
+    for (const valid_time of [
+      { from: first, until: first },
+      { from: { earliest: second }, until: { latest: first } }
+    ]) {
+      assert.throws(() => buildAssertOperation({ ...base, valid_time }), /start before its end/)
+    }
+    assert.doesNotThrow(() => buildAssertOperation({
+      ...base, valid_time: { from: { latest: second }, until: { earliest: first } }
+    }))
     assert.throws(
       () =>
         buildAssertOperation({
@@ -158,7 +169,7 @@ describe('typed hot-path ExecAst builders', () => {
     WHERE {
       ?p (:entity, ?predicate, ?object)
       UNION { ?p (?subject, ?predicate, :entity) }
-      ?a ASSERTION {proposition: ?p}
+      OPTIONAL { ?a ASSERTION {proposition: ?p} }
       ?belief BELIEF (?p)
     }
     AS OF SEQ :as_of_seq
@@ -171,7 +182,7 @@ describe('typed hot-path ExecAst builders', () => {
     const lowered = lower(parse(equivalentSource).ast)
     assert.deepEqual(built.ast, lowered)
     assert.deepEqual(built.parameters, {
-      entity: 'C-alice',
+      entity: { id: 'C-alice' },
       contexts: ['C-work'],
       as_of_seq: 42,
       valid_at: '2026-09-10T00:00:00.000Z',
@@ -200,6 +211,17 @@ describe('typed hot-path ExecAst builders', () => {
         WITH EPISTEMIC {policy: "kip:memory-default", purpose: "answer_user", context_refs: :contexts, explanation: "ledger"}`).ast
     )
     assert.deepEqual(built.ast, lowered)
+    assert.deepEqual(built.parameters.subject, { id: 'C-alice' })
     assert.ok(validateRequest({ kip: '2.0', operations: [built] }))
+  })
+
+  test('briefing and slot builders advertise and accept only §49.1 explanation levels', () => {
+    for (const [build, input, schema] of [
+      [buildEntityBriefingQuery, { entity_ref: 'C-1' }, HOT_PATH_TOOL_SCHEMAS.entity_briefing],
+      [buildBeliefSlotQuery, { subject_ref: 'C-1', predicate: 'lives_in' }, HOT_PATH_TOOL_SCHEMAS.belief_slot]
+    ]) {
+      assert.deepEqual(schema.properties.explanation.enum, ['none', 'summary', 'ledger'])
+      assert.throws(() => build({ ...input, explanation: 'full' }), /explanation/)
+    }
   })
 })

@@ -35,7 +35,7 @@
       },
       {
         "id": "urn:kip:2.0:schema:common",
-        "content_digest": "sha256:abb735bd890bfdeb26d1e67d2a5156ae832d3aa9f5c4bb46121e0142745db016"
+        "content_digest": "sha256:3a5e1c175bb9e8f17cb451bf7617f154941f65251755738f17590e6fc834f840"
       },
       {
         "id": "urn:kip:2.0:schema:change-envelope",
@@ -2953,7 +2953,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:20308d37c3b42db5bbd87772192e4c744b488f40387e1d9255c9e3a944135ec0",
+    "content_digest": "sha256:d9ac14b97268297c5c6718e2a88f21ff3dea36697329bd83c13226fe9216b32e",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

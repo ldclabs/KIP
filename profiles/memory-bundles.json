@@ -45,6 +45,7 @@
         ],
         "facets": [
           "MemoryScope",
+          "DependencyBasis",
           "RecallCoverage",
           "RecordingRepair",
           "CompressionRecord"

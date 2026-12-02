@@ -14,7 +14,7 @@
 
 2.0 的范围已冻结：一项新契约仅在伴随其引擎证据时才能进入本草案 —— `conformance/engine-suite/` 中的可执行用例，或 `brain/BrainEvaluation_CN.md` 下测得的大脑结果。在草案期间，该用例可以在测试套件清单中标记为 `pending_engine` 进入，以确保更正不会因引擎尚未实现未更正行为而受阻；正式发布要求每个用例均经由真实引擎验证。更正、简化与证据无需受该门禁约束。
 
-**分层冻结策略 (Layered release policy)：** 为避免高阶实证学习门禁阻塞已成熟底层运行时的定版，KIP 2.0 按层冻结（§89）。一旦基线引擎套件的所有用例经真实引擎验证通过，`KIP-Core`、记忆接口 `memory_basic` 级别（`profiles/memory-bundles.json`）以及 `kip://domains/general@1.0.0` 即优先冻结为 KIP 2.0 稳定基线；更高阶的扩展层 —— `memory_experience`、`memory_learning`、`brain/KIP-2.0-Validated-Learning_CN.md` 与 `brain/KIP-2.0-Brain-Runtime_CN.md` —— 保持为独立演进的扩展草案，待跑通 `brain/BrainEvaluation_CN.md` 中的消融与可靠运行时实测门禁后再独立转正，且不拆分或重命名既有 Schema 包的符号谱系。
+**分层冻结策略 (Layered release policy)：** 为避免高阶实证学习门禁阻塞已成熟底层运行时的定版，KIP 2.0 按层冻结（§89）。真实引擎与 Brain 绑定分别通过适用的引擎用例和 `memory_basic` 记忆接口向量后，`KIP-Core`、记忆接口 `memory_basic` 级别（`profiles/memory-bundles.json`）以及 `kip://domains/general@1.0.0` 即优先冻结为 KIP 2.0 稳定基线。冻结范围包括通用领域包传递固定的完整记忆包和验证 Schema。正式发布后，若扩展要修改已固定的内容，须使用新的工件标识并更新依赖引用的摘要。更高阶的扩展层 —— `memory_experience`、`memory_learning`、`brain/KIP-2.0-Validated-Learning_CN.md` 与 `brain/KIP-2.0-Brain-Runtime_CN.md` —— 保持为独立演进的扩展草案，待跑通 `brain/BrainEvaluation_CN.md` 中的消融与可靠运行时实测门禁后再独立转正，且不拆分或重命名既有 Schema 包的符号谱系。
 
 十篇 `design/` 设计说明与 `KIP-2.0-Architecture.md` 属于参考性资料。`design/` 说明自 2026-09-02 起**正式冻结**：它们属于统合前的草案，不再维护，凡与本规范相异之处均属过时。
 

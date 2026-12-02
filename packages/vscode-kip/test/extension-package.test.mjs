@@ -302,6 +302,8 @@ describe('VS Code extension package', () => {
     assert.ok(updateNames.includes('CLAMP'))
     assert.ok(updateNames.includes('ADD'))
     assert.ok(!updateNames.includes('CONTAINS'))
+    const secondSet = 'UPDATE :c SET ATTRIBUTES {a: 1} SET FACET "MnemonicState" {memory_strength: CL'
+    assert.equal(detectFunctionScope(secondSet, { line: 0, column: secondSet.length }), 'update')
 
     // Inside UPDATE ... WHERE { FILTER(...) }, filter functions take precedence again.
     const updateFilterDoc = 'UPDATE ?c SET ATTRIBUTES {a: 1} WHERE { ?c CONCEPT {} FILTER(IS_'

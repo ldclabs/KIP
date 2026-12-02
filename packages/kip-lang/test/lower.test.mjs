@@ -924,7 +924,9 @@ describe('lower: draft vocabulary and search patterns', () => {
       ['EXPORT CAPSULE :out WHERE { ?b BELIEF SLOT (:alice, "lives_in") }', /BELIEF SLOT/],
       ['UPDATE ?x SET ATTRIBUTES {a: 1} WHERE { (:a, "knows"{1,2}, ?x) }', /KQL traversal/],
       ['EXPORT CAPSULE :out WHERE { (:a, "knows"|"likes", ?x) }', /KQL traversal/],
-      ['UPSERT CONCEPT ?c { MATCH { id: "1", rel: (:a, "knows"{1,2}, :b) } }', /KQL traversal/]
+      ['UPSERT CONCEPT ?c { MATCH { id: "1", rel: (:a, "knows"{1,2}, :b) } }', /KQL traversal/],
+      ['ENSURE PROPOSITION ((:a, "knows"{1,2}, :b), "mentions", :c)', /KQL traversal/],
+      ['ASSERT (:a, "mentions", (:b, "knows"|"likes", :c)) {by: :a, mode: "stated"}', /KQL traversal/]
     ]
     for (const [source, pattern] of rawInvalid) {
       // Lower directly on the parsed AST (even when parse() already logged errors)

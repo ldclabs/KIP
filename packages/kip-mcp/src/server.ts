@@ -18,7 +18,7 @@ import { MEMORY_INTERFACE_TOOLS } from './tools.js'
 export type MemoryTransport = (request: Record<string, unknown>) => Promise<Record<string, unknown>>
 
 export interface HttpMemoryTransportOptions {
-  /** KIP 2.0 Memory Interface HTTP endpoint (e.g. http://127.0.0.1:8080/kip/memory). */
+  /** KIP 2.0 Memory Interface HTTP endpoint for the configured Space. */
   url: string
   /** Optional bearer token sent in Authorization header. */
   apiKey?: string
@@ -45,7 +45,7 @@ export function createHttpMemoryTransport(options: HttpMemoryTransportOptions): 
     const text = await response.text()
     let body: unknown
     try {
-      body = text ? JSON.parse(text) : {}
+      body = JSON.parse(text)
     } catch {
       throw new Error(`Memory Interface endpoint returned non-JSON HTTP ${response.status}`)
     }
@@ -88,18 +88,18 @@ const PROTOCOL_VERSION = '2025-03-26'
 
 function extractRequestOptions(args: Record<string, unknown>): MemoryRequestOptions {
   const options: MemoryRequestOptions = {}
-  if (typeof args.request_id === 'string') options.request_id = args.request_id
+  if (args.request_id !== undefined) options.request_id = args.request_id as string
   const budget: { max_output_tokens?: number; deadline_ms?: number } = {}
-  if (typeof args.max_output_tokens === 'number') budget.max_output_tokens = args.max_output_tokens
-  if (typeof args.deadline_ms === 'number') budget.deadline_ms = args.deadline_ms
+  if (args.max_output_tokens !== undefined) budget.max_output_tokens = args.max_output_tokens as number
+  if (args.deadline_ms !== undefined) budget.deadline_ms = args.deadline_ms as number
   if (Object.keys(budget).length > 0) options.budget = budget
-  if (Array.isArray(args.requires)) options.requires = args.requires as MemoryBundle[]
+  if (args.requires !== undefined) options.requires = args.requires as MemoryBundle[]
   return options
 }
 
 function extractMutationOptions(args: Record<string, unknown>): MemoryMutationOptions {
   const options: MemoryMutationOptions = extractRequestOptions(args)
-  if (typeof args.idempotency_key === 'string') options.idempotency_key = args.idempotency_key
+  if (args.idempotency_key !== undefined) options.idempotency_key = args.idempotency_key as string
   return options
 }
 
@@ -113,8 +113,9 @@ export class KipMcpServer {
   private readonly transport: MemoryTransport
   private readonly serverName: string
   private readonly serverVersion: string
-  private readonly docsRoot: URL
+  private readonly docsRoot?: URL
   private readonly resources: readonly McpResourceEntry[]
+  private toolQueue: Promise<unknown> = Promise.resolve()
 
   constructor(options: KipMcpServerOptions) {
     this.session =
@@ -124,7 +125,7 @@ export class KipMcpServer {
     this.transport = options.transport
     this.serverName = options.serverName ?? '@ldclabs/kip-mcp'
     this.serverVersion = options.serverVersion ?? '0.1.0'
-    this.docsRoot = options.docsRoot ?? new URL('../../../', import.meta.url)
+    this.docsRoot = options.docsRoot
     this.resources = options.resources ?? DEFAULT_RESOURCES
   }
 
@@ -183,23 +184,22 @@ export class KipMcpServer {
               }
 
         case 'tools/call': {
+          if (isNotification) return null
           const params = message.params ?? {}
           const toolName = params.name
-          const args =
-            params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments)
-              ? (params.arguments as Record<string, unknown>)
-              : {}
-          if (typeof toolName !== 'string') {
-            return isNotification
-              ? null
-              : {
-                  jsonrpc: '2.0',
-                  id,
-                  error: { code: -32602, message: 'tools/call requires a string tool name' }
-                }
+          const tool = MEMORY_INTERFACE_TOOLS.find(entry => entry.name === toolName)
+          if (!tool) {
+            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool name' } }
           }
-          const result = await this.callTool(toolName, args)
-          return isNotification ? null : { jsonrpc: '2.0', id, result }
+          const args = params.arguments === undefined ? {} : params.arguments
+          if (!args || typeof args !== 'object' || Array.isArray(args) ||
+              Object.keys(args).some(key => !Object.hasOwn(tool.inputSchema.properties as object, key))) {
+            return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Invalid tool arguments' } }
+          }
+          // A following recall must see the preceding intake receipt or attention cursor.
+          const pending = this.toolQueue.then(() => this.callTool(tool.name, args as Record<string, unknown>))
+          this.toolQueue = pending.catch(() => undefined)
+          return { jsonrpc: '2.0', id, result: await pending }
         }
 
         case 'resources/list':
@@ -270,7 +270,7 @@ export class KipMcpServer {
   ): Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: unknown }> {
     try {
       let request: Record<string, unknown>
-      let recallMode: MemoryRecallInput['mode'] | undefined
+      let recallInput: MemoryRecallInput | undefined
 
       switch (toolName) {
         case 'observe':
@@ -322,7 +322,6 @@ export class KipMcpServer {
           if (args.target_ref !== undefined) input.target_ref = args.target_ref as string
           if (args.mode !== undefined) {
             input.mode = args.mode as MemoryRecallInput['mode']
-            recallMode = input.mode
           }
           if (args.goal !== undefined) input.goal = args.goal as string
           if (args.context !== undefined) input.context = args.context as string
@@ -337,7 +336,9 @@ export class KipMcpServer {
               ...(args.as_of_seq !== undefined ? { as_of_seq: args.as_of_seq as number } : {})
             }
           }
-          request = this.session.recall(input, extractRequestOptions(args))
+          const recall = this.session.recall(input, extractRequestOptions(args))
+          request = recall
+          recallInput = recall.input
           break
         }
 
@@ -348,8 +349,17 @@ export class KipMcpServer {
           }
       }
 
+      // The wire barrier holds up to 128 receipts. Leave room for the acknowledgement before sending a write.
+      if (!recallInput && this.session.snapshot().outstanding.length >= 128) {
+        throw new Error('Processing barrier is full. Recall outstanding receipts before another mutation.')
+      }
       const response = await this.transport(request)
-      this.reconcileSessionState(toolName, recallMode, response)
+      if (response.kip_memory !== '2.0' || response.operation !== toolName ||
+          !['succeeded', 'pending', 'partial', 'failed'].includes(response.status as string) ||
+          (response.status === 'failed' ? !response.error : !response.result)) {
+        throw new Error('Invalid Memory Interface response for ' + toolName)
+      }
+      this.reconcileSessionState(toolName, recallInput, response)
 
       const isError = response.status === 'failed'
       return {
@@ -372,10 +382,11 @@ export class KipMcpServer {
 
   private reconcileSessionState(
     toolName: string,
-    recallMode: MemoryRecallInput['mode'] | undefined,
+    recallInput: MemoryRecallInput | undefined,
     response: Record<string, unknown>
   ): void {
-    if (toolName === 'recall') {
+    if (response.status === 'failed') return
+    if (recallInput) {
       if (response.status === 'succeeded' || response.status === 'partial') {
         const result = response.result as Record<string, unknown> | undefined
         const coverage = result?.coverage as Record<string, unknown> | undefined
@@ -384,42 +395,40 @@ export class KipMcpServer {
             ? coverage.pending_receipts.filter((ref): ref is string => typeof ref === 'string')
             : []
         )
-        const after = Array.isArray(result?.after) ? result.after : []
-        const availableRefs = after
-          .filter(
-            (entry): entry is { receipt_ref: string; phase: string } =>
-              !!entry &&
-              typeof entry === 'object' &&
-              typeof (entry as Record<string, unknown>).receipt_ref === 'string' &&
-              (entry as Record<string, unknown>).phase === 'available' &&
-              !pendingSet.has((entry as Record<string, unknown>).receipt_ref as string)
-          )
-          .map((entry) => entry.receipt_ref)
-        if (availableRefs.length > 0) {
-          this.session.acknowledgeRecall(availableRefs)
+        if (!Array.isArray(result?.after)) throw new Error('Missing recall barrier accounting')
+        const requested = recallInput.after ?? []
+        const available = new Set<string>()
+        for (const entry of result.after) {
+          if (entry?.phase === 'available' && Number.isSafeInteger(entry.available_seq) &&
+              entry.available_seq >= 0 && !pendingSet.has(entry.receipt_ref)) {
+            available.add(entry.receipt_ref)
+          }
+        }
+        const accounted = requested.filter(ref => available.has(ref))
+        if (response.status === 'succeeded' &&
+            (coverage?.complete !== true || accounted.length !== requested.length)) {
+          throw new Error('Successful recall requires complete coverage and every requested receipt')
         }
         if (
-          (recallMode === 'attention' || recallMode === 'resume') &&
+          (recallInput.mode === 'attention' || recallInput.mode === 'resume') &&
           typeof result?.attention_cursor === 'string'
         ) {
           this.session.acknowledgeAttention(result.attention_cursor)
         }
+        this.session.acknowledgeRecall(accounted)
       }
       return
     }
 
-    // Mutation intent: retain any non-terminal receipt whose processing has not yet reached `available`.
     const receipt = response.receipt as Record<string, unknown> | undefined
     const progress = response.progress as Record<string, unknown> | undefined
-    if (
-      response.status !== 'failed' &&
-      receipt &&
-      typeof receipt.receipt_ref === 'string' &&
-      typeof receipt.space_id === 'string' &&
-      progress?.phase !== 'available' &&
-      progress?.phase !== 'failed'
-    ) {
-      this.session.recordReceipt(receipt.space_id, receipt.receipt_ref)
+    if (receipt?.operation !== toolName || typeof receipt.receipt_ref !== 'string' ||
+        typeof receipt.space_id !== 'string' || progress?.receipt_ref !== receipt.receipt_ref ||
+        !['recorded', 'processed', 'available'].includes(progress.phase as string) ||
+        (response.status === 'succeeded' && progress.phase !== 'available')) {
+      throw new Error('Invalid Memory Interface processing receipt for ' + toolName)
     }
+    // Even an immediately available write sets a lower bound on the next recall snapshot.
+    this.session.recordReceipt(receipt.space_id, receipt.receipt_ref)
   }
 }

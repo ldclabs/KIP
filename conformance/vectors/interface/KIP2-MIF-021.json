@@ -47,7 +47,14 @@
     {
       "source": "step",
       "step": "exercise",
-      "path": "/all_items_have_final_belief_and_evidence_refs",
+      "path": "/claims_have_final_belief_and_visible_evidence_refs",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/pending_receipt_blocks_complete_briefing",
       "operator": "equals",
       "expected": true
     },

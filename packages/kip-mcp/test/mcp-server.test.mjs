@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createServer } from 'node:http'
 import { describe, test } from 'node:test'
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import Ajv2020 from '../../kip-lang/node_modules/ajv/dist/2020.js'
 import addFormats from '../../kip-lang/node_modules/ajv-formats/dist/index.js'
 import { KipMcpServer, MEMORY_INTERFACE_TOOLS } from '../dist/index.js'
@@ -15,6 +18,14 @@ for (const file of await readdir(new URL('schemas/', repoRoot))) {
   }
 }
 const validateMemoryRequest = ajv.getSchema('urn:kip:2.0:schema:memory#/$defs/Request')
+const validateMemoryResponse = ajv.getSchema('urn:kip:2.0:schema:memory#/$defs/Response')
+
+function coverage(scope, pending = []) {
+  const complete = pending.length === 0
+  const channels = Object.fromEntries(['constraints', 'commitments', 'dependencies', 'failures', 'experiences', 'skills', 'evidence']
+    .map(name => [name, complete ? 'complete' : 'incomplete']))
+  return { scope, complete, channels, pending_receipts: pending, unverified_preconditions: [], action_eligible: complete }
+}
 
 function assertNoSchemaCombinators(node, path = '$') {
   if (!node || typeof node !== 'object') return
@@ -65,14 +76,16 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.ok(uris.includes('kip://docs/memory-interface'))
     assert.ok(uris.includes('kip://docs/vocabulary-basic'))
 
-    const basicVocab = await server.handleMessage({
-      jsonrpc: '2.0',
-      id: 5,
-      method: 'resources/read',
-      params: { uri: 'kip://docs/vocabulary-basic' }
-    })
-    assert.match(basicVocab.result.contents[0].text, /memory_basic/)
-    assert.doesNotMatch(basicVocab.result.contents[0].text, /TrialRecord/)
+    for (const uri of uris) {
+      const reply = await server.handleMessage({
+        jsonrpc: '2.0', id: 5, method: 'resources/read', params: { uri }
+      })
+      assert.ok(reply.result?.contents[0].text.length > 0, uri)
+      if (uri === 'kip://docs/vocabulary-basic') {
+        assert.match(reply.result.contents[0].text, /memory_basic/)
+        assert.doesNotMatch(reply.result.contents[0].text, /TrialRecord/)
+      }
+    }
   })
 
   test('executes all five intents with schema-valid requests, receipt barrier tracking, and attention cursor', async () => {
@@ -94,6 +107,7 @@ describe('@ldclabs/kip-mcp server', () => {
             kip_memory: '2.0',
             operation: 'observe',
             status: 'pending',
+            result: { summary: 'Source recorded.', memory_refs: [] },
             receipt: { receipt_ref: 'rcpt-1', operation: 'observe', space_id: 'personal://alice', accepted_seq: 10 },
             progress: { receipt_ref: 'rcpt-1', phase: 'recorded' }
           }
@@ -108,7 +122,7 @@ describe('@ldclabs/kip-mcp server', () => {
               items: [],
               uncertainties: [],
               basis_ref: 'basis-att',
-              coverage: { complete: true },
+              coverage: coverage(req.scope),
               after: [],
               attention: [],
               attention_cursor: 'att:12:act-1'
@@ -125,7 +139,7 @@ describe('@ldclabs/kip-mcp server', () => {
               items: [],
               uncertainties: [],
               basis_ref: 'basis-1',
-              coverage: { complete: true },
+              coverage: coverage(req.scope),
               after: [{ receipt_ref: 'rcpt-1', phase: 'available', disposition: 'formed', resolved_seq: 11, available_seq: 11 }]
             }
           }
@@ -134,6 +148,9 @@ describe('@ldclabs/kip-mcp server', () => {
           kip_memory: '2.0',
           operation: req.operation,
           status: 'succeeded',
+          result: req.operation === 'forget'
+            ? { status: 'completed', summary: 'Erased.', plan_ref: 'plan-1', coverage_ref: 'coverage-1' }
+            : { summary: 'Processing complete.', memory_refs: [] },
           receipt: { receipt_ref: `rcpt-${req.operation}`, operation: req.operation, space_id: 'personal://alice', accepted_seq: 12 },
           progress: { receipt_ref: `rcpt-${req.operation}`, phase: 'available', disposition: req.operation === 'forget' ? 'erased' : 'formed', resolved_seq: 12, available_seq: 12 }
         }
@@ -180,24 +197,15 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.equal(sent[3].input.attention_cursor, 'att:12:act-1')
 
     // 4. revise, feedback, forget
-    await server.handleMessage({
-      jsonrpc: '2.0',
-      id: 5,
-      method: 'tools/call',
-      params: { name: 'revise', arguments: { source_ref: 'msg-102', target_ref: 'A-1', change_kind: 'world_change' } }
-    })
-    await server.handleMessage({
-      jsonrpc: '2.0',
-      id: 6,
-      method: 'tools/call',
-      params: { name: 'feedback', arguments: { source_ref: 'fb-1', decision_ref: 'ACT-1' } }
-    })
-    await server.handleMessage({
-      jsonrpc: '2.0',
-      id: 7,
-      method: 'tools/call',
-      params: { name: 'forget', arguments: { target_ref: 'E-1', mode: 'payload_only' } }
-    })
+    for (const [id, name, args] of [
+      [5, 'revise', { source_ref: 'msg-102', target_ref: 'A-1', change_kind: 'world_change' }],
+      [6, 'feedback', { source_ref: 'fb-1', decision_ref: 'ACT-1' }],
+      [7, 'forget', { target_ref: 'E-1', mode: 'payload_only' }]
+    ]) {
+      const reply = await server.handleMessage({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } })
+      assert.equal(reply.result.isError, undefined, name)
+      assert.ok(validateMemoryResponse(reply.result.structuredContent), JSON.stringify(validateMemoryResponse.errors))
+    }
 
     // 5. invalid input fails cleanly as MCP tool error without crashing server
     const bad = await server.handleMessage({
@@ -208,6 +216,57 @@ describe('@ldclabs/kip-mcp server', () => {
     })
     assert.equal(bad.result.isError, true)
     assert.match(bad.result.content[0].text, /query.*target_ref/)
+  })
+
+  test('overlapping calls retain the intake barrier until a recall accounts for it', async () => {
+    for (const phase of ['recorded', 'available']) {
+      let finishIntake
+      const intake = new Promise(resolve => { finishIntake = resolve })
+      const sent = []
+      const server = new KipMcpServer({
+        session: { space_id: 's', scope: {}, outstanding: [] },
+        transport: async request => {
+          sent.push(request)
+          if (request.operation === 'observe') return intake
+          return { kip_memory: '2.0', operation: 'recall', status: 'partial',
+            result: { after: [{ receipt_ref: 'r', phase: 'available', resolved_seq: 1, available_seq: 1, disposition: 'formed' }] } }
+        }
+      })
+      const call = (id, name, args) => server.handleMessage({
+        jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args }
+      })
+      const write = call(1, 'observe', { source_ref: 'src' })
+      const read = call(2, 'recall', { query: 'latest?' })
+      finishIntake({ kip_memory: '2.0', operation: 'observe', status: phase === 'available' ? 'succeeded' : 'pending',
+        result: { summary: 'Recorded.' }, receipt: { receipt_ref: 'r', operation: 'observe', space_id: 's', accepted_seq: 1 },
+        progress: { receipt_ref: 'r', phase, ...(phase === 'available' ? { disposition: 'formed', resolved_seq: 1, available_seq: 1 } : {}) } })
+      for (const reply of await Promise.all([write, read])) assert.equal(reply.result.isError, undefined)
+      assert.deepEqual(sent[1].input.after, ['r'])
+      assert.deepEqual(server.sessionSnapshot().outstanding, [])
+    }
+  })
+
+  test('invalid tool arguments and mismatched upstream responses cannot advance the session', async () => {
+    let calls = 0
+    const server = new KipMcpServer({
+      session: { space_id: 's', scope: {}, outstanding: ['r'] },
+      transport: async () => {
+        calls++
+        return { kip_memory: '2.0', operation: 'recall', status: 'succeeded', result: { after: [] } }
+      }
+    })
+    const call = args => server.handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'observe', arguments: { source_ref: 'src', ...args } } })
+    for (const args of [{ requires: 'memory_learning' }, { idempotency_key: 7 }, { deadline_ms: '500' }]) {
+      assert.equal((await call(args)).result.isError, true)
+    }
+    assert.equal((await call({ scope: { task_ref: 'other' } })).error.code, -32602)
+    assert.equal(calls, 0)
+    assert.equal((await call({})).result.isError, true)
+    const missingBarrier = await server.handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/call',
+      params: { name: 'recall', arguments: { query: 'latest?' } } })
+    assert.equal(missingBarrier.result.isError, true)
+    assert.deepEqual(server.sessionSnapshot().outstanding, ['r'])
   })
 
   test('partial recall clears only available receipts and failed mutations do not stall the barrier', async () => {
@@ -237,7 +296,7 @@ describe('@ldclabs/kip-mcp server', () => {
             items: [],
             uncertainties: ['rcpt-slow pending'],
             basis_ref: 'basis-partial',
-            coverage: { complete: false, pending_receipts: ['rcpt-slow'] },
+              coverage: coverage(req.scope, ['rcpt-slow']),
             after: [
               { receipt_ref: 'rcpt-ready', phase: 'available', disposition: 'formed', resolved_seq: 18, available_seq: 18 },
               { receipt_ref: 'rcpt-slow', phase: 'recorded' }
@@ -266,6 +325,47 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.deepEqual(server.sessionSnapshot().outstanding, ['rcpt-slow'])
   })
 
+  test('the CLI restores receipts and attention cursors before calling the HTTP endpoint', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'kip-mcp-session-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const sent = []
+    const http = createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      sent.push(request)
+      const response = request.operation === 'observe'
+        ? { kip_memory: '2.0', operation: 'observe', status: 'pending',
+            receipt: { operation: 'observe', space_id: 's', accepted_seq: 1, receipt_ref: 'r' },
+            progress: { phase: 'recorded', receipt_ref: 'r' }, result: { summary: 'Recorded.', memory_refs: [] } }
+        : { kip_memory: '2.0', operation: 'recall', status: 'succeeded', result: {
+            summary: 'Attention delivered.', basis_ref: 'b', coverage: coverage(request.scope),
+            items: [], uncertainties: [], attention: [], attention_cursor: 'cursor-1',
+            after: request.input.after.map(ref => ({ receipt_ref: ref, phase: 'available',
+              disposition: 'formed', resolved_seq: 2, available_seq: 2 })) } }
+      res.end(JSON.stringify(response))
+    })
+    await new Promise((resolve, reject) => http.once('error', reject).listen(0, '127.0.0.1', resolve))
+    t.after(() => new Promise(resolve => http.close(resolve)))
+    const env = { ...process.env, KIP_SPACE_ID: 's', KIP_TASK_REF: 't', KIP_CONTEXT_REFS: '',
+      KIP_MEMORY_URL: `http://127.0.0.1:${http.address().port}/memory`, KIP_SESSION_FILE: join(dir, 'session.json') }
+    const run = (name, args) => new Promise((resolve, reject) => {
+      const child = execFile(process.execPath, [new URL('../dist/cli.js', import.meta.url).pathname], { env }, (error, stdout) => {
+        if (error) reject(error)
+        else resolve(JSON.parse(stdout).result)
+      })
+      child.stdin.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) + '\n')
+    })
+    for (const [name, args] of [['observe', { source_ref: 'msg' }], ['recall', { mode: 'attention' }], ['recall', { mode: 'attention' }]]) {
+      const result = await run(name, args)
+      assert.equal(result.isError, undefined)
+      assert.ok(validateMemoryResponse(result.structuredContent), JSON.stringify(validateMemoryResponse.errors))
+    }
+    assert.deepEqual(sent[1].input.after, ['r'])
+    assert.deepEqual(sent[2].input.after, [])
+    assert.equal(sent[2].input.attention_cursor, 'cursor-1')
+  })
+
   test('CLI stdio framing answers initialize and tools/list over stdin/stdout', async () => {
     const cliPath = new URL('../dist/cli.js', import.meta.url).pathname
     const child = spawn(process.execPath, [cliPath], {
@@ -286,7 +386,7 @@ describe('@ldclabs/kip-mcp server', () => {
         }
       })
       child.on('error', reject)
-      setTimeout(() => reject(new Error('CLI stdio test timed out')), 5000)
+      setTimeout(() => reject(new Error('CLI stdio test timed out')), 5000).unref()
     })
 
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }) + '\n')

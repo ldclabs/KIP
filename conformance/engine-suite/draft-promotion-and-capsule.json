@@ -1,7 +1,6 @@
 {
   "name": "draft-promotion-and-capsule",
-  "status": "pending_engine",
-  "description": "Draft symbol lineage and Capsule portability boundaries (SCHEMA-023, META-023, Spec §20.16, Capsule §41.7): draft symbols keep exact kip://local/draft@0.0.0/... references in stored elements and exported Capsules, exporting is cognitively read-only, and previewing an import of a Capsule referencing an unmapped foreign draft symbol fails SchemaPackageUnavailable without mutating destination vocabulary.",
+  "description": "Draft symbol lineage and Capsule portability (SCHEMA-023, Spec §20.16, Capsule §41.7). Stored and exported Propositions retain exact draft references. An import preview must reject unmapped foreign draft symbols and leave the destination vocabulary unchanged.",
   "setup": [
     "MUTATE {\n  CREATE CONCEPT ?ada { TYPE \"Person\" NAME \"Ada\" }\n  CREATE CONCEPT ?grace { TYPE \"Person\" NAME \"Grace\" }\n}",
     {
@@ -9,6 +8,12 @@
       "capture": {
         "ada": "/0/0",
         "grace": "/0/1"
+      }
+    },
+    {
+      "command": "DESCRIBE PRIMER",
+      "capture": {
+        "destination": "/space/id"
       }
     }
   ],
@@ -65,21 +70,20 @@
       ]
     },
     {
-      "name": "DESCRIBE SCHEMA ENVIRONMENT lists the active draft package",
-      "command": "DESCRIBE SCHEMA ENVIRONMENT",
+      "name": "LIST SCHEMA PACKAGES lists the active draft package",
+      "command": "LIST SCHEMA PACKAGES",
       "envelope": {
         "requires": {
           "draft_vocabulary": true
         }
       },
       "expect": {
-        "result_contains": {
-          "packages": [
-            {
-              "package_ref": "kip://local/draft@0.0.0"
-            }
-          ]
-        }
+        "result_contains": [
+          {
+            "package_ref": "kip://local/draft@0.0.0",
+            "status": "active"
+          }
+        ]
       },
       "vectors": [
         "SCHEMA-023"
@@ -108,105 +112,14 @@
         }
       },
       "vectors": [
-        "SCHEMA-023",
-        "META-023"
+        "SCHEMA-023"
       ]
     },
     {
       "name": "PREVIEW IMPORT CAPSULE with an unmapped foreign draft symbol fails SchemaPackageUnavailable",
-      "command": "PREVIEW IMPORT CAPSULE :capsule INTO \"current\"",
+      "command": "PREVIEW IMPORT CAPSULE :capsule INTO :destination",
       "params": {
-        "capsule": {
-          "format": "KIP-Cognitive-Capsule",
-          "format_version": "2.0-draft",
-          "payload": {
-            "manifest": {
-              "kind": "snapshot",
-              "closure": "closed",
-              "roots": [
-                "P1"
-              ]
-            },
-            "source": {
-              "space_id": "foreign://space",
-              "snapshot_seq": 1
-            },
-            "schema_dependencies": [
-              {
-                "package_ref": "kip://core@2.0.0"
-              },
-              {
-                "package_ref": "kip://profiles/cognitive-memory@2.0.0",
-                "content_digest": "sha256:20308d37c3b42db5bbd87772192e4c744b488f40387e1d9255c9e3a944135ec0"
-              }
-            ],
-            "records": [
-              {
-                "id": "C1",
-                "kind": "concept",
-                "space_id": "foreign://space",
-                "schema_ref": "kip://profiles/cognitive-memory@2.0.0/Person",
-                "name": "Foreign A",
-                "attributes": {},
-                "_system": {
-                  "version": 1,
-                  "state": "active",
-                  "origin": {
-                    "principal_id": "foreign-owner",
-                    "channel": "fixture",
-                    "import_id": null
-                  }
-                }
-              },
-              {
-                "id": "C2",
-                "kind": "concept",
-                "space_id": "foreign://space",
-                "schema_ref": "kip://profiles/cognitive-memory@2.0.0/Person",
-                "name": "Foreign B",
-                "attributes": {},
-                "_system": {
-                  "version": 1,
-                  "state": "active",
-                  "origin": {
-                    "principal_id": "foreign-owner",
-                    "channel": "fixture",
-                    "import_id": null
-                  }
-                }
-              },
-              {
-                "id": "P1",
-                "kind": "proposition",
-                "space_id": "foreign://space",
-                "subject": {
-                  "id": "C1"
-                },
-                "predicate_ref": "kip://local/draft@0.0.0/unmapped_foreign_rel",
-                "object": {
-                  "id": "C2"
-                },
-                "_system": {
-                  "version": 1,
-                  "state": "active",
-                  "origin": {
-                    "principal_id": "foreign-owner",
-                    "channel": "fixture",
-                    "import_id": null
-                  }
-                }
-              }
-            ],
-            "external_refs": [],
-            "blobs": {},
-            "handling": {}
-          },
-          "integrity": {
-            "digest_profile": "kip-jcs-safe-v1",
-            "content_digest": "sha256:e766abd22f266ed753d7a72ec9da4eeb6f25683f1e86a4b8bc3c917683340641",
-            "signatures": []
-          }
-        }
+        "capsule": "{\"format\":\"KIP-Cognitive-Capsule\",\"format_version\":\"2.0-draft\",\"payload\":{\"blobs\":{},\"external_refs\":[],\"handling\":{},\"manifest\":{\"closure\":\"closed\",\"kind\":\"snapshot\",\"roots\":[\"C-1\",\"P-1\"]},\"records\":[{\"_system\":{\"version\":1,\"state\":\"active\",\"origin\":{\"principal_id\":\"foreign-owner\",\"channel\":\"fixture\",\"import_id\":null}},\"id\":\"C-1\",\"kind\":\"concept\",\"name\":\"Source node\",\"schema_ref\":\"kip://local/draft@0.0.0/ForeignNode\",\"space_id\":\"foreign://space\"},{\"_system\":{\"version\":1,\"state\":\"active\",\"origin\":{\"principal_id\":\"foreign-owner\",\"channel\":\"fixture\",\"import_id\":null}},\"id\":\"P-1\",\"kind\":\"proposition\",\"object\":{\"id\":\"C-1\"},\"predicate_ref\":\"kip://local/draft@0.0.0/unmapped_foreign_rel\",\"space_id\":\"foreign://space\",\"subject\":{\"id\":\"C-1\"}}],\"schema_dependencies\":[{\"content_digest\":\"sha256:fb6d55365ea888f8cd3144015188488d9bf9ecb0a37f40a10bb4e36fada9f384\",\"package_ref\":\"kip://local/draft@0.0.0\"}],\"source\":{\"space_id\":\"foreign://space\",\"snapshot_seq\":3}},\"integrity\":{\"content_digest\":\"sha256:1364f8940be1fabfecd20da745dbda2c79878a8bd01d71e9488a6c14be37e42d\",\"digest_profile\":\"kip-jcs-safe-v1\",\"signatures\":[]}}"
       },
       "envelope": {
         "requires": {
@@ -215,10 +128,7 @@
         }
       },
       "expect": {
-        "error": "SchemaPackageUnavailable",
-        "alternative_errors": [
-          "SchemaSymbolNotFound"
-        ]
+        "error": "SchemaPackageUnavailable"
       },
       "vectors": [
         "SCHEMA-023"
@@ -226,16 +136,15 @@
     },
     {
       "name": "failed import preview leaves destination draft vocabulary unchanged",
-      "command": "FIND(COUNT(?p)) WHERE { ?p PROPOSITION (?s, \"draft_mentors\", ?o) }",
+      "command": "DESCRIBE PREDICATE \"unmapped_foreign_rel\"",
       "envelope": {
         "requires": {
-          "draft_vocabulary": true
+          "draft_vocabulary": true,
+          "capsule_import": true
         }
       },
       "expect": {
-        "result": [
-          1
-        ]
+        "error": "SchemaSymbolNotFound"
       },
       "vectors": [
         "SCHEMA-023"

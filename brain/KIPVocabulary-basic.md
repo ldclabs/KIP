@@ -23,6 +23,7 @@ The standard vocabulary trimmed for the `memory_basic` Memory Interface level (p
 
 ### Facets
 
+- `DependencyBasis` on Activity: record defined in SPECIFICATION.md §57.6.
 - `CompressionRecord` on Activity: record defined in profiles/CognitiveMemoryProfile-2.0.md §10.1.
 - `RecallCoverage` on Activity: record defined in profiles/CognitiveMemoryProfile-2.0.md §20.2.
 - `MemoryScope` on Concept | Assertion | Evidence | Activity: record defined in profiles/CognitiveMemoryProfile-2.0.md §20.3.

@@ -3,6 +3,10 @@
 declare module 'node:fs/promises' {
   export function readFile(path: string | URL, encoding: 'utf8'): Promise<string>
 }
+declare module 'node:fs' {
+  export function writeFileSync(path: string, data: string, options: { mode: number }): void
+  export function renameSync(from: string, to: string): void
+}
 
 declare module 'node:readline' {
   export interface Interface {
@@ -17,6 +21,7 @@ declare module 'node:readline' {
 }
 
 declare const process: {
+  pid: number
   env: Record<string, string | undefined>
   stdin: unknown
   stdout: { write(chunk: string): boolean }

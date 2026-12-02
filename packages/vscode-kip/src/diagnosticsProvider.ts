@@ -34,7 +34,7 @@ export class KipDiagnosticsProvider {
       // fine and the engine rejects it. It also keeps the extension host off
       // input the library is not asked to survive.
       checkBudget(source)
-      const kipDiags = diagnose(source)
+      const kipDiags = diagnose(source, { enforceBudget: false })
       const vsDiags = kipDiags.map((d) => this.toVsDiagnostic(d))
       this.collection.set(doc.uri, vsDiags)
     } catch (err) {

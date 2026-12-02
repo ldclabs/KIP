@@ -60,8 +60,8 @@ WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "l
 ```
 
 To read everything held about one known entity, use one bounded query instead of a
-search: claims in both directions, newest first, each with its final belief and the
-Assertion that made it (also available as a deterministic, model-free `recall` with
+search: Propositions in both directions, newest claims first, each with its final belief
+and any visible Assertion (also available as a deterministic, model-free `recall` with
 `target_ref` and no `query` in Memory Interface §4, or via `buildEntityBriefingQuery` in
 `@ldclabs/kip-lang`). Page with the cursor; an entity with no visible claim returns
 no rows, which is not absence.
@@ -71,7 +71,7 @@ FIND(?p, ?belief.status, ?a)
 WHERE {
   ?p (:entity, ?predicate, ?object)
   UNION { ?p (?subject, ?predicate, :entity) }
-  ?a ASSERTION {proposition: ?p}
+  OPTIONAL { ?a ASSERTION {proposition: ?p} }
   ?belief BELIEF (?p)
 }
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", policy: "kip:memory-default"}

@@ -194,6 +194,8 @@ Durable postconditions: recall_writes=0.
 
 Issue `recall` with a known entity/Concept `target_ref` and no `query` (in `answer` or `action` mode). The Adapter executes the deterministic bidirectional entity briefing plan (Memory Interface §4) without calling a planning LLM, returning outgoing and incoming claims with their final `BELIEF` projection, supporting Evidence refs, and complete `RecallCoverage`, while honoring `after` barriers and treating hidden or unknown targets existence-neutrally.
 
-Expected observations: planner_llm_calls=0, includes_outgoing_and_incoming=true, all_items_have_final_belief_and_evidence_refs=true, hidden_target_existence_neutral=true.
+Repeat the briefing while a named receipt is still recorded. Its coverage stays incomplete and action-ineligible until the receipt becomes available. Check final belief on claim items and return their visible evidence references. A source-only hit retains its source status.
+
+Expected observations: planner_llm_calls=0, includes_outgoing_and_incoming=true, claims_have_final_belief_and_visible_evidence_refs=true, pending_receipt_blocks_complete_briefing=true, hidden_target_existence_neutral=true.
 
 Durable postconditions: recall_writes=0.

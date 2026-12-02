@@ -60,7 +60,7 @@ export const DEFAULT_RESOURCES: readonly McpResourceEntry[] = [
 
 export async function readResourceContent(
   uri: string,
-  docsRoot: URL = new URL('../../../', import.meta.url),
+  docsRoot: URL = new URL('./docs/', import.meta.url),
   resources: readonly McpResourceEntry[] = DEFAULT_RESOURCES
 ): Promise<{ uri: string; mimeType: string; text: string } | null> {
   const entry = resources.find((r) => r.uri === uri)

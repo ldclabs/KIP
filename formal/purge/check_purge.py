@@ -84,19 +84,13 @@ def provenance_root_group(status, evidence_id, citation_tag):
     return ROOT_GROUPS[evidence_id]
 
 
-def independent_root_count(status, refs):
-    """Counts independent provenance roots across correlated and distinct citations."""
-    # Direct citation (A1 -> E1) and derived citation (ACT -> E1) share root E1,
-    # while (ACT -> E2) contributes an independent second root E2.
-    correlated_e1 = {
-        provenance_root_group(status, "E1", "A1->E1"),
-        provenance_root_group(status, "E1", "ACT->E1"),
-    } - {None}
-    distinct_e1_e2 = {
-        provenance_root_group(status, "E1", "A1->E1"),
-        provenance_root_group(status, "E2", "ACT->E2"),
-    } - {None}
-    return len(correlated_e1), len(distinct_e1_e2)
+def citation_roots(status, refs, surviving_sources):
+    """Root group of each retained citation whose source survives the operation."""
+    return {
+        (source, target): provenance_root_group(status, target, (source, target))
+        for source, target in refs
+        if source in surviving_sources and target in EVIDENCE
+    }
 
 
 def initial(holds):
@@ -207,15 +201,13 @@ def check(before, after, op, result, failures, witnesses):
             failures.append(("P6", op, e, "payload resurrected"))
     # P7: §23 + §60.3 — stubbing or payload-purging Evidence preserves provenance_root_group
     # so correlated citations never inflate independent roots and distinct roots stay distinct.
-    if s1["E1"] != "erased" and s1["E2"] != "erased":
-        corr_before, dist_before = independent_root_count(s0, r0)
-        corr_after, dist_after = independent_root_count(s1, r1)
-        if corr_after != 1 or corr_after != corr_before:
-            failures.append(("P7", op, "correlated root count changed", corr_before, corr_after))
-        if dist_after != 2 or dist_after != dist_before:
-            failures.append(("P7", op, "independent root count changed", dist_before, dist_after))
-        if s1["E1"] == "stub" or s1["E2"] == "stub":
-            witnesses["stub_root_group_checked"] = True
+    surviving = {e for e in ELEMENTS if s1[e] in ("live", "tombstoned")}
+    roots = citation_roots(s1, r1, surviving)
+    if roots != citation_roots(s0, r0, surviving):
+        failures.append(("P7", op, "surviving citations or their root groups changed"))
+    if (s1["E1"] == "stub" and ("A1", "E1") in roots and ("ACT", "E1") in roots
+            and ("ACT", "E2") in roots and len(set(roots.values())) == 2):
+        witnesses["stub_root_group_checked"] = True
 
 
 def explore():
