@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to `@ldclabs/kip-mcp` are documented here.
+
+## 0.2.0
+
+- Process tool calls in session order so a recall sees receipts from earlier
+  writes. A successful recall must account for every requested receipt and
+  report complete coverage.
+- Set `KIP_SESSION_FILE` to restore outstanding receipts and the attention
+  cursor when the stdio CLI restarts in the same Space and scope.
+- The CLI defaults to `http://127.0.0.1:8042/v1/{space_id}/memory`. Set
+  `KIP_MEMORY_URL` to use another endpoint.
+- Include all six reference cards in the npm package so `resources/read`
+  works from an installed server.
+
+## 0.1.0
+
+- Add a stdio MCP server for the five KIP 2.0 Memory Interface intents
+  (`observe`, `recall`, `revise`, `feedback` and `forget`).
+- Expose the Memory Interface, vocabulary, recall, formation and syntax cards
+  as MCP resources. Embedders can use `KipMcpServer` with a custom transport
+  or connect to a Brain endpoint with `createHttpMemoryTransport`.

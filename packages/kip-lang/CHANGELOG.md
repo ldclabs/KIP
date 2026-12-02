@@ -2,6 +2,28 @@
 
 All notable changes to `@ldclabs/kip-lang` are documented here.
 
+## 2.5.0
+
+- `MemorySession` now builds `observe`, `revise`, `feedback` and `forget`
+  requests alongside `recall`. Mutation requests derive a stable idempotency
+  key from the operation, Space, scope and input. Hosts can also call
+  `deriveIdempotencyKey`, `validateSourceCapture` and `assertValidDigest`
+  directly.
+- Add `buildAssertOperation`, `buildEntityBriefingQuery` and
+  `buildBeliefSlotQuery` for hosts that submit executable AST operations.
+  The entity briefing reads incoming and outgoing Propositions with their
+  final belief status, including Propositions with no visible Assertion.
+  `HOT_PATH_TOOL_SCHEMAS` describes the three builders' inputs.
+- `parse` and `diagnose` now enforce the 256 KiB UTF-8 input limit and the
+  nesting limit of 64 by default. On overflow, `parse` throws a
+  `KipSyntaxError` with code `KIP_4002` and `diagnose` returns that code
+  in a diagnostic. Both accept `{ enforceBudget: false }` for hosts that
+  apply their own limits.
+- Reject KQL-only search, belief projections and predicate paths when lowering
+  mutation or Capsule export selections. Parsing a preceding statement no
+  longer changes how a subsequent `MATCH` is parsed.
+- Export `FILTER_FUNCTIONS` and `UPDATE_FUNCTIONS` for context-aware completion.
+
 ## 2.4.3
 
 - Preserve `DISTINCT` on aggregate sort keys in the executable AST. Diagnostics

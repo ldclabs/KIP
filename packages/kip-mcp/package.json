@@ -1,6 +1,6 @@
 {
   "name": "@ldclabs/kip-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Native KIP 2.0 Memory Interface MCP Server built on @ldclabs/kip-lang MemorySession with flat tool schemas and on-demand syntax/vocabulary resources",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,6 +20,7 @@
   "files": [
     "dist",
     "src",
+    "CHANGELOG.md",
     "README.md",
     "package.json"
   ],

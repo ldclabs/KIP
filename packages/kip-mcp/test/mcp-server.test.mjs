@@ -65,6 +65,8 @@ describe('@ldclabs/kip-mcp server', () => {
 
     const init = await server.handleMessage({ jsonrpc: '2.0', id: 1, method: 'initialize' })
     assert.equal(init.result.serverInfo.name, '@ldclabs/kip-mcp')
+    const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+    assert.equal(init.result.serverInfo.version, pkg.version)
     assert.equal(await server.handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null)
     assert.deepEqual((await server.handleMessage({ jsonrpc: '2.0', id: 2, method: 'ping' })).result, {})
 

@@ -2,6 +2,20 @@
 
 All notable changes to the **KIP Language** extension are documented here.
 
+## 2.5.0
+
+Bundles `@ldclabs/kip-lang` 2.5.0.
+
+- Add completions and hover documentation for the standard memory and
+  general-domain vocabulary. Completions also include variables and parameters
+  from the current document.
+- Suggest filter functions inside `FILTER`, aggregates in the `FIND`
+  projection and update functions in `UPDATE` assignments, including a
+  second `SET` block.
+- Show statements and nested mutation clauses in the document outline.
+- Add a quick fix for `KIP_2103` that inserts `at: :observed_at` into the
+  diagnosed `ASSERT`. The host supplies the source timestamp when executing it.
+
 ## 2.4.3
 
 - Formatting and folding apply the same input budget as diagnostics.
