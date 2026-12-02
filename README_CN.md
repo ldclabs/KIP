@@ -6,22 +6,22 @@
 
 **默认开发版本：KIP 2.0，规范性草案。** 仓库根目录承载当前协议与工具。KIP [v1.0-RC11](./v1/README_CN.md) 已冻结，供历史查阅与迁移参考；切换默认入口不会升级现有部署，也不代表 2.0 协议已成为稳定版。
 
-- **范围已冻结。** 新契约只有连同引擎证据才能进入草案；更正、简化和新证据不受此门槛限制（[规范状态](./SPECIFICATION_CN.md#规范状态-status)）。
+- **范围已冻结并按层发布。** 新契约只有连同引擎证据才能进入草案；更正、简化和新证据不受此门槛限制。`KIP-Core`、`memory_basic` 与 `kip://domains/general@1.0.0` 构成 2.0 稳定基线冻结边界，更高阶的学习与持久化运行时伴随规范独立演进（[规范状态](./SPECIFICATION_CN.md#规范状态-status)）。
 - **名称稳定，修订以摘要区分。** 只有一个记忆包 `kip://profiles/cognitive-memory@2.0.0`、一个通用领域包 `kip://domains/general@1.0.0`、一个标准投影策略 `kip:memory-default`、一个标准强度策略 `kip:strength-half-life-30d`，Schema ID 为 `urn:kip:2.0:schema:*`。草案修订以内容摘要标识；不再保留早先的草案包。
-- **两个参考引擎通过完整的引擎套件**：27 组测试中的 449 个用例，没有标记为待定的用例。[套件清单](./conformance/engine-suite/manifest.json)记录了通过验证的引擎修订。
+- **两个参考引擎通过已验证的引擎基线**：在记录的 `anda-db` 修订上通过 27 组 449 个用例，另新增 18 个 `pending_engine` 用例（共 29 组 467 个用例）覆盖 §66.4 字面量宾语命题检索、`SCHEMA-023` 与 `RT-035`。[套件清单](./conformance/engine-suite/manifest.json)记录了通过验证的引擎修订与待验证夹具。
 - **不宣称任何学习成效。** 引擎运行、有界模型与结构测试，与实测的 Brain 行为是不同的证据；在 [Brain 评测](./brain/BrainEvaluation_CN.md)实际测量之前，后者保持 `not_run`。
 
 最近一次修订改了什么、如何验证，见[修订记录](./KIP-2.0-Memory-Brain-Resolution_CN.md)。
 
 ## 从这里开始
 
-- **接入智能体：** [记忆接口](./KIP-2.0-Memory-Interface_CN.md)与[智能体记忆速查卡](./brain/MemoryInterface_CN.md)。
+- **接入智能体：** [记忆接口](./KIP-2.0-Memory-Interface_CN.md)、[智能体记忆速查卡](./brain/MemoryInterface_CN.md)、原生 [KIP 2.0 MCP Server](./packages/kip-mcp/README.md)（`@ldclabs/kip-mcp`）以及 [KIP 2.0 Agent Skill](./skill/kip-memory/SKILL.md)。
 - **实现协议：** [主规范](./SPECIFICATION_CN.md)、[语法参考](./KIPSyntax_CN.md)与[一致性检查](./conformance/README.md)。
 - **运行一个 Brain：** [Anda Brain](https://github.com/ldclabs/anda-brain) 是提供记忆接口的记忆服务，见[实现](#实现)。
-- **开发工具：** [TypeScript 语言工具包](./packages/kip-lang/README.md)（`@ldclabs/kip-lang`）和 [VS Code 扩展](./packages/vscode-kip/README.md)，均面向 KIP 2.0。
+- **开发工具：** [TypeScript 语言工具包](./packages/kip-lang/README.md)（`@ldclabs/kip-lang`）、[MCP Server](./packages/kip-mcp/README.md)（`@ldclabs/kip-mcp`）和 [VS Code 扩展](./packages/vscode-kip/README.md)，均面向 KIP 2.0。
 - **现有 v1 用户：** [历史归档](./v1/README_CN.md)、[部署迁移指南](./migration/KIP-2.0-Migration-from-1.x_CN.md)与[仓库路径变更](./migration/Repository-Layout_CN.md)。
 
-归档的 MCP Server 和 Skill 使用 v1 接口；原生 v2 集成请从上述当前记忆接口和传输契约开始。
+归档在 `v1/` 下的 MCP Server 和 Skill 使用旧版 v1 接口；原生 v2 集成请使用上述 `@ldclabs/kip-mcp` 与 `skill/kip-memory/`。
 
 <p align="center">
   <picture>
@@ -112,7 +112,7 @@ KIP 不定义具体的准入阈值、打断策略、显著性算法、巩固调�
 | [`anda_kip`](https://github.com/ldclabs/anda-db/tree/main/rs/anda_kip) | Rust 解析器、请求/响应类型和面向模型的函数定义；随包提供本仓库的语法速查卡、Profile 和 Brain 角色卡，供模型提示词使用 | — |
 | [Anda Brain](https://github.com/ldclabs/anda-brain) | 自托管记忆服务：基于 Rust 引擎的 Formation / Recall / Maintenance 智能体，在 `memory_basic` 级别提供记忆接口，并附带面向接口与可靠性向量的[测试适配器](https://github.com/ldclabs/anda-brain/tree/main/anda_brain/conformance) | 一份针对早先修订的[历史证据记录](./conformance/Brain-Implementation-Evidence.md)；未记录当前的测试运行 |
 | [Anda Brain Worker](https://github.com/ldclabs/anda-brain/tree/main/anda-brain-worker) | 基于 `kip-do`、运行在 Cloudflare Workers 上的精简 Brain，同样提供 `memory_basic` | — |
-| [`@ldclabs/kip-lang`](./packages/kip-lang/README.md)、[`vscode-kip`](./packages/vscode-kip/README.md) | 本仓库的 TypeScript 工具包（词法、语法、格式化、诊断、降级、规范 JSON、`MemorySession`）与 VS Code 扩展 | 各自的测试套件；它们不执行 KIP |
+| [`@ldclabs/kip-lang`](./packages/kip-lang/README.md)、[`@ldclabs/kip-mcp`](./packages/kip-mcp/README.md)、[`vscode-kip`](./packages/vscode-kip/README.md) | 本仓库的 TypeScript 工具包（词法、语法、格式化、诊断、降级、规范 JSON、`MemorySession`、热路径 ExecAst 构建器）、原生 KIP 2.0 MCP Server 与 VS Code 扩展 | 各自的测试套件；它们不执行 KIP |
 
 ## 文档索引
 
@@ -133,7 +133,7 @@ KIP 不定义具体的准入阈值、打断策略、显著性算法、巩固调�
 | [📊 Brain 评测](./brain/BrainEvaluation_CN.md) | 独立的协议、可靠性与行为学习发布门禁（[English](./brain/BrainEvaluation.md)） |
 | [🤖 `$self` / ⚙️ `$system`](./SelfInstructions_CN.md) | 单智能体提示词对，基于 Brain 2.0 的精简增量（[`$system`](./SystemInstructions_CN.md)） |
 | [🔤 语法与 Schema](./grammar/) | 规范性 EBNF，以及[传输层 Schema](./schemas/) |
-| [🧪 一致性测试](./conformance/README.md) | 449 个可执行引擎用例、344 个父向量、30 个认知、20 个记忆接口与 17 个可靠性场景，以及可执行契约模型 |
+| [🧪 一致性测试](./conformance/README.md) | 467 个可执行引擎用例（449 个已验证、18 个 `pending_engine`）、344 个父向量、30 个认知、21 个记忆接口与 17 个可靠性场景，以及可执行契约模型 |
 | [🔬 形式化验证](./formal/README_CN.md) | Alloy、TLA+ 与 Python 模型（包含世界时间继承），以及其证明结论（[English](./formal/README.md)） |
 | [🔀 从 1.x 迁移](./migration/KIP-2.0-Migration-from-1.x_CN.md) | 升级变更点与遗留语义迁移约束（[English](./migration/KIP-2.0-Migration-from-1.x.md)） |
 | [📋 修订记录](./KIP-2.0-Memory-Brain-Resolution_CN.md) | 最近一次修订的清单与验证；早前版本：[可靠性](./KIP-2.0-Reliability-Resolution_CN.md)、[评审决议](./KIP-2.0-Review-Resolution_CN.md) |
@@ -152,7 +152,8 @@ KIP 不定义具体的准入阈值、打断策略、显著性算法、巩固调�
 | [`brain/`](./brain/) | 参考 Brain 策略、角色卡、可选伴随文档与评测协议 |
 | [`conformance/`](./conformance/) | 引擎套件、向量、固件、参考模型、适配器运行器与摘要工具 |
 | [`formal/`](./formal/) | 有界的 Alloy、TLA+ 与 Python 模型及其报告 |
-| [`packages/`](./packages/) | `@ldclabs/kip-lang` 与 VS Code 扩展（pnpm 工作区） |
+| [`packages/`](./packages/) | `@ldclabs/kip-lang`、`@ldclabs/kip-mcp` 与 VS Code 扩展（pnpm 工作区） |
+| [`skill/`](./skill/kip-memory/SKILL.md) | 原生 KIP 2.0 Agent Skill（`skill/kip-memory/SKILL.md`） |
 | [`migration/`](./migration/)、[`post/`](./post/)、[`diagrams/`](./diagrams/) | 迁移指南、文章与图示；不具规范效力 |
 | [`design/`](./design/)、[`v1/`](./v1/) | 已冻结的统合前设计笔记与 KIP 1.x 归档 |
 

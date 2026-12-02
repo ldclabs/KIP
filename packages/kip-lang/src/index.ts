@@ -1,7 +1,12 @@
 export { tokenize } from './lexer.js'
 export { canonicalize, parseCanonicalJson } from './canonical.js'
 export { parseTimestamp, parseTimePoint } from './timestamp.js'
-export { MemorySession, deriveIdempotencyKey } from './memory-session.js'
+export {
+  MemorySession,
+  deriveIdempotencyKey,
+  assertValidDigest,
+  validateSourceCapture
+} from './memory-session.js'
 export type {
   MemorySessionScope,
   MemorySessionSnapshot,
@@ -12,6 +17,7 @@ export type {
   MemoryBudget,
   MemoryRequestOptions,
   MemoryMutationOptions,
+  SourceCapture,
   MemoryObserveInput,
   MemoryRecallInput,
   MemoryReviseInput,
@@ -19,7 +25,7 @@ export type {
   MemoryForgetInput
 } from './memory-session.js'
 export { parse } from './parser.js'
-export type { ParseResult } from './parser.js'
+export type { ParseOptions, ParseResult } from './parser.js'
 export { format } from './formatter.js'
 export type { FormatOptions } from './formatter.js'
 export { diagnose, validateExecutable } from './diagnostics.js'
@@ -29,6 +35,8 @@ export { analyzeSemantics } from './semantics.js'
 export {
   TokenType,
   KEYWORDS,
+  FILTER_FUNCTIONS,
+  UPDATE_FUNCTIONS,
   FUNCTIONS,
   AGGREGATES,
   isKeyword,
@@ -240,4 +248,22 @@ export type {
   ExportCapsuleCommand
 } from './exec-ast.js'
 
+export {
+  buildAssertOperation,
+  buildEntityBriefingQuery,
+  buildBeliefSlotQuery,
+  HOT_PATH_TOOL_SCHEMAS
+} from './builders.js'
+export type {
+  AssertMode,
+  AssertStance,
+  ExplanationLevel,
+  AssertTimeBound,
+  AssertTimePoint,
+  AssertValidTime,
+  AssertBuilderInput,
+  EntityBriefingBuilderInput,
+  BeliefSlotBuilderInput,
+  BuiltAstOperation
+} from './builders.js'
 export { PARSER_VERSION, KIP_SPEC_REVISION } from './version.js'

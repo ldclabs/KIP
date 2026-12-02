@@ -4,7 +4,16 @@ import { readFile, readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
-import { canonicalize, parseCanonicalJson, parse, lower, MemorySession, deriveIdempotencyKey } from '../dist/index.js'
+import {
+  canonicalize,
+  parseCanonicalJson,
+  parse,
+  lower,
+  MemorySession,
+  deriveIdempotencyKey,
+  assertValidDigest,
+  validateSourceCapture
+} from '../dist/index.js'
 import { IntakeLedger, advanceProgress, processingBarrier, recallEligibility, scopeMatches,
   validateBundles, channels, routeRevision, attentionAfter, commitmentReviewKey } from '../../../conformance/reference/memory-interface.mjs'
 import { project } from '../../../conformance/reference/contracts.mjs'
@@ -232,7 +241,7 @@ test('MIF: portable binding vectors are independently asserted and schema-valid'
   vectorAjv.addSchema(vectorSchema)
   vectorAjv.addSchema(reportSchema)
   const files = (await readdir(new URL('conformance/vectors/interface/', base))).filter(name => name.endsWith('.json'))
-  assert.equal(files.length, 20)
+  assert.equal(files.length, 21)
   const ids = new Set()
   for (const name of files) {
     const vector = await json('conformance/vectors/interface/' + name)
@@ -371,9 +380,15 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
     outstanding: []
   })
 
-  const obs1 = session.observe({ source_ref: source.ref }, {
-    // A host can still have the capture digest on the first attempt, then only its handle on retry.
-    source_digest: source.digest,
+  const captured = validateSourceCapture({ source_ref: source.ref, source_digest: source.digest })
+  assert.deepEqual(captured, { source_ref: source.ref, source_digest: source.digest })
+  assert.equal(assertValidDigest(source.digest), source.digest)
+  for (const badDigest of ['', 'sha256:short', 'md5:' + 'a'.repeat(32), 'sha256:' + 'A'.repeat(64)]) {
+    assert.throws(() => assertValidDigest(badDigest), RangeError)
+    assert.throws(() => validateSourceCapture({ source_ref: source.ref, source_digest: badDigest }), RangeError)
+  }
+
+  const obs1 = session.observe({ source_ref: captured.source_ref }, {
     request_id: 'req-1',
     budget: { max_output_tokens: 800, deadline_ms: 2000 }
   })
@@ -392,7 +407,7 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
   const receipt = ledger.admit(admission, obs1, source)
   assert.deepEqual(ledger.admit(admission, obs2, null), receipt)
   const changedSource = { ...source, digest: 'sha256:' + 'b'.repeat(64) }
-  const changed = restored.observe({ source_ref: source.ref }, { source_digest: changedSource.digest })
+  const changed = restored.observe({ source_ref: source.ref })
   assert.throws(() => ledger.admit(admission, changed, changedSource), /IdempotencyConflict/)
   assert.equal(ledger.snapshot().records.length, 1)
 
@@ -417,6 +432,13 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
   assert.ok(validate('Request')(rec), JSON.stringify(validate('Request').errors))
   assert.deepEqual(rec.input.after, ['receipt-1'])
   assert.equal(Object.hasOwn(rec, 'idempotency_key'), false)
+
+  // MIF-021: target_ref-only recall validates cleanly for deterministic entity briefing.
+  const entityBriefing = session.recall({ target_ref: 'C-alice', mode: 'answer' })
+  assert.ok(validate('Request')(entityBriefing), JSON.stringify(validate('Request').errors))
+  assert.equal(entityBriefing.input.query, undefined)
+  assert.equal(entityBriefing.input.target_ref, 'C-alice')
+  assert.deepEqual(entityBriefing.input.after, ['receipt-1'])
 
   // Scope normalization makes context_refs order-independent and matches Node's SHA-256 over JCS bytes.
   const k1 = deriveIdempotencyKey('observe', 'personal://alice', { context_refs: ['b', 'a'] }, { source_ref: 's1' })

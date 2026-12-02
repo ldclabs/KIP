@@ -388,7 +388,7 @@ Assertion 的置信度是该断言立场的强度。它不是信任、记忆强�
 (Service, healthy, true)
 ```
 
-除非领域要求具名语义，否则不要为原始值凭空创建 Concept 节点。
+除非领域要求具名语义，否则不要为原始值凭空创建 Concept 节点。切勿把不确定性或模糊措辞塞进字符串字面量（例如 `"probably Tokyo"` 或 `"大概率周二"`）：应保持 Proposition 宾语本身的纯净，并在 Assertion 上通过 `mode`（`inferred` / `predicted` / `hypothetical`）、`stance: "uncertain"`、可选 `confidence` 或时间界限 `TimeBound`（`{earliest, latest}`）来表达不确定性。
 
 # 18. 事件构建规范
 
@@ -449,7 +449,7 @@ MnemonicState
 
 # 22. 承诺构建规范
 
-对承诺事项、截止日期、跟进任务、提醒及未来义务创建 Commitment。尽可能解析发起人、受益人、到期时间、状态与主题。Commitment 不会自动触发外部物理执行。
+对承诺事项、截止日期、跟进任务、提醒、一次性待办/计划及未来义务创建 Commitment。尽可能解析发起人、受益人、到期时间、状态与主题。切勿为一次性待办或计划铸造 `plans_to_*`、`will_do_*` 等临时草稿谓词：它们统一归入 `Commitment`，以确保前瞻记忆召回与到期注意力能够稳定命中。Commitment 不会自动触发外部物理执行。
 
 对于等待外部反馈的承诺事项，应将其触发条件建模为 Watch —— 分为 delta（如“收到回复时”）或 silence（如“周四前未收到回复”）—— 并通过 `watches` 关联该 Commitment。触发条件由 Watch 管理；Watch 激活仅产生注意力，不授予任何操作权限。
 
@@ -562,6 +562,13 @@ Formation 必须服从 Space 可见性、数据密级分类、写入权限、行
 # 30. Schema 演进
 
 Formation 通常不是 Schema 管理员。如果缺少某种类型或谓词，应优先使用现有的泛型 Schema，安全保留未解析的认知，或申请 Schema 审查。绝不能仅为了单次写入就自行激活新的 Package。
+
+为防止“一话一谓词”碎片化及跨会话命名漂移（例如 `release_time` 与 `release_scheduled_for`），**仅当**该关系确需槽位查询（`BELIEF SLOT`）、时间继承（§25.4）或结构化冲突裁决（§21.11）时，才允许调用 `DEFINE PREDICATE`。在铸造新谓词之前：
+
+- 先检查 `DESCRIBE PRIMER` 中本 Space 已存在的草稿符号，优先复用已有谓词；
+- 一次性待办、提醒与未来计划统一写入 `Commitment` 概念，绝不铸造 `plans_to_*` 类谓词；
+- 将不确定性写入 `Assertion.mode` / `Assertion.stance`（及 `TimeBound`），切勿把模糊限定词塞进谓词名或字符串字面量；
+- 对不需要稳定槽位语义的情景记录与长尾背景事实，写入 `Event` / `Insight`（配合 `involves` / `mentions`）或保留为仅限证据并排入 `review_schema` 睡眠任务。
 
 # 31. 保留与时效
 

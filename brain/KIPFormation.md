@@ -5,7 +5,9 @@
 For a model implementing [Brain Formation](./BrainFormation.md). The host captures
 source bytes, source identities, authorized task scope and retry identity. Obtain
 exact Schema/element refs from the live Primer; do not invent a predicate or actor.
-The [vocabulary card](./KIPVocabulary.md) lists the standard symbols in one line each.
+The [vocabulary card](./KIPVocabulary.md) lists the standard symbols in one line each;
+for `memory_basic` deployments, load the trimmed [basic vocabulary card](./KIPVocabulary-basic.md)
+instead so higher-tier learning and worker symbols do not consume prompt budget.
 
 For a general, unscoped attributed claim, runtime-ingested :evidence can be cited
 without re-typing its payload. Missing confidence is allowed. `at` is when the actor
@@ -70,12 +72,16 @@ A preference is a `prefers` claim whose option is a Concept typed by its kind
 installed type names the kind, `DEFINE CONCEPT TYPE` it first; never type options with
 a catch-all such as `Topic`, under which every preference would compete with every other.
 
-A relation no package names is added once with `DEFINE PREDICATE` (Spec §20.16) when
-the deployment grants `propose_schema`, in its own request before the MUTATE that uses
-it, followed by one `review_schema` SleepTask with `CLIENT KEY "review_schema:PredicateType:<ref>"`;
-`SchemaSymbolConflict` means it already exists. Otherwise keep the material
-Evidence-only and queue a `review_schema` SleepTask naming the missing relation for the
-owner. Never bend an unrelated Predicate to fit.
+A relation no package names is added once with `DEFINE PREDICATE` (Spec §20.16) **only**
+when the relation genuinely requires slot queries (`BELIEF SLOT`), temporal succession, or
+conflict resolution, and when the deployment grants `propose_schema`. Issue `DEFINE` in its
+own request before the MUTATE that uses it, followed by one `review_schema` SleepTask with
+`CLIENT KEY "review_schema:PredicateType:<ref>"`; `SchemaSymbolConflict` means it already
+exists. Write one-off todos, reminders, and future plans as `Commitment` Concepts rather
+than minting `plans_to_*` predicates, and express uncertainty in `mode` / `stance` (or a
+`TimeBound`) rather than stuffing hedging text into string literals. Otherwise keep the
+material as an `Event` / `Insight` or Evidence-only and queue a `review_schema` SleepTask
+naming the missing relation for the owner. Never bend an unrelated Predicate to fit.
 
 Only observed, supplied process is recorded. Feedback has its actual origin:
 self-report is never a gradable outcome. Ordinary facts and feedback need no trial.

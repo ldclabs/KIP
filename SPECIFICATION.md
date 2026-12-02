@@ -14,6 +14,8 @@ During the draft, artifact identities are stable names — `kip://profiles/cogni
 
 The scope of 2.0 is frozen: a new contract enters this draft only together with engine evidence for it — an executable case in `conformance/engine-suite/` — or a measured Brain result under `brain/BrainEvaluation.md`. During the draft the case MAY enter marked `pending_engine` in the suite manifest, so that a correction is not blocked until an engine has implemented the uncorrected behavior; the release requires every case verified by a real engine. Corrections, simplifications and evidence do not need that gate.
 
+**Layered release policy:** To prevent empirical learning gates from blocking stabilization of the proven core runtime, KIP 2.0 freezes by layer (§89). The stable 2.0 baseline freezes `KIP-Core`, the `memory_basic` Memory Interface level (`profiles/memory-bundles.json`), and `kip://domains/general@1.0.0` once every baseline engine-suite case is verified by real engines. Higher-order extensions — `memory_experience`, `memory_learning`, `brain/KIP-2.0-Validated-Learning.md`, and `brain/KIP-2.0-Brain-Runtime.md` — remain independently evolving extension drafts until they pass the empirical ablation and reliable-runtime gates in `brain/BrainEvaluation.md`, without splitting or renaming existing package symbol identities.
+
 The ten `design/` notes and `KIP-2.0-Architecture.md` are informative. The `design/` notes are **frozen** as of 2026-09-02: they are the pre-consolidation drafts, are no longer maintained, and where they differ from this Specification they are out of date.
 
 The following artifacts are normative companions to this Specification:
@@ -3265,7 +3267,9 @@ Successful state-changing commit Receipt SHOULD include:
 
 ## 33.3 Signed Receipt
 
-A runtime MAY support cryptographically signed Receipts.
+A runtime MAY support cryptographically signed Receipts (advertised as `signed_receipts`, §67.4).
+
+When present, each signature entry in `Receipt.proofs` MUST conform to the interoperable `SignatureProof` envelope (`schemas/kip-common.schema.json#/$defs/SignatureProof`), carrying `algorithm`, `key_id`, `signer`, `covered_digest` (matching `receipt_digest` under the mandatory `kip-jcs-safe-v1` + `sha256` baseline, or an explicitly negotiated digest algorithm), unpadded base64url `signature`, and an optional `hybrid_proof` slot for classical + post-quantum dual verification (for example `ed25519` paired with `ml-dsa-65`). A verifier MUST reject a `SignatureProof` whose `covered_digest` does not match the Receipt's recomputed digest or whose algorithm is unsupported.
 
 A signed Receipt proves what the Nexus attested it committed, not the objective truth of Assertions inside the transaction.
 
@@ -5464,7 +5468,7 @@ retrieval.score
 retrieval.mode
 ```
 
-Concept grounding MUST include visible `name` and `aliases` text (§10.2); Schema-defined descriptions and other salient text SHOULD also be indexed, with the participating fields documented. Proposition grounding SHOULD include the Predicate's visible name/description. Search over other kinds MUST document its grounding fields. These fields assist discovery; none makes a display name an identity selector.
+Concept grounding MUST include visible `name` and `aliases` text (§10.2); Schema-defined descriptions and other salient text SHOULD also be indexed, with the participating fields documented. Proposition grounding MUST include the Predicate's visible local name/description and visible string literal object text, and SHOULD include visible display names of referenced subject and object Concepts when permitted under current Governance; a hidden Concept's name MUST NOT leak into a Proposition search hit or score. Search over other kinds MUST document its grounding fields. These fields assist discovery; none makes a display name an identity selector.
 
 `retrieval.score` is a transient normalized relevance value in `[0, 1]`, with higher values more relevant. It MUST NOT be persisted into the element, `_system`, a Facet, or Assertion confidence. A raw index score on a different scale must be normalized for this field; its normalization/ranking semantics SHOULD be disclosed (§66.5). Scores are not assumed comparable across queries, modes, or implementations.
 
@@ -6634,7 +6638,9 @@ KIP-CognitiveMemory    KIP-Core plus the standard Profile package, dependency va
 
 The areas `KIP-Schema`, `KIP-Epistemic`, `KIP-Governance`, `KIP-Transactions`, `KIP-KQL`, `KIP-KML`, `KIP-META` and `KIP-Runtime` partition the KIP-Core requirements for test selection and diagnosis. Each area's section lists what KIP-Core requires of it; features that are capabilities (§67.4) are named there only as such. A conformance report MAY list per-area results; passing an area claims nothing by itself.
 
-Everything else is a capability (§67.4), advertised and measured only where advertised: Capsule support (§95), historical reads (§100), high-assurance hardening (§101), KIP 1.x migration (§103), and the optional features of the registry. The Memory Interface binding has its own levels (companion §2) — `memory_basic`, `memory_experience` and `memory_learning` — which a Brain claims on top of the Nexus level it runs on; durable workers and Capsule exchange are capabilities a binding advertises, not levels. The Brain Runtime and Validated Learning companions define capabilities, not levels.
+Everything else is a capability (§67.4), advertised and measured only where advertised: Capsule support (§95), historical reads (§100), high-assurance hardening (§101), KIP 1.x migration (§103), and the optional features of the registry. The Memory Interface binding has its own levels (companion §2) — `memory_basic`, `memory_experience` and `memory_learning` — which a Brain claims on top of the Nexus level it runs on; durable workers and Capsule exchange are capabilities a binding advertises, not levels. The Brain Runtime and Validated Learning companions define capabilities, not levels. `profiles/memory-bundles.json` declares the cumulative symbol allowlist of `kip://profiles/cognitive-memory@2.0.0` for each level without splitting package lineage, so a `memory_basic` deployment need not expose higher-tier learning or worker symbols to a model prompt.
+
+Under the layered release policy (Status), the stable 2.0 release boundary covers `KIP-Core`, `memory_basic`, and `kip://domains/general@1.0.0`. The extension layer (`KIP-CognitiveMemory` advanced features beyond `memory_basic`, `memory_experience`, `memory_learning`, `brain/KIP-2.0-Validated-Learning.md`, and `brain/KIP-2.0-Brain-Runtime.md`) advances independently and freezes only after passing its empirical gates in `brain/BrainEvaluation.md`.
 
 A runtime MUST NOT claim a level on the strength of model or reference-oracle results; a claim rests on the executable engine suite (`conformance/engine-suite/`) and the applicable vectors run against the engine itself.
 

@@ -191,10 +191,13 @@ For each fact-like v1 Proposition:
 ```text
 v1 Proposition
 → canonical v2 Proposition
-+ migrated positive Assertion
++ auditable migration-source Evidence anchor (when finer source Evidence is unavailable)
++ migrated positive Assertion citing that Evidence
 ```
 
 The v2 Proposition is truth-neutral. The migrated Assertion preserves legacy fact-like intent.
+
+Under KIP 2.0 projection policies that require independent evidence support, migrating surviving v1 facts into bare Assertions without any cited Evidence causes those facts to degrade wholesale to `insufficient`. Whenever a surviving valid v1 fact lacks a finer-grained original source artifact (§15), the migrator MUST synthesize an auditable migration-source `Evidence` anchor (carrying the frozen v1 snapshot digest, source Nexus identifier, legacy Proposition ID, and migration timestamp, with `evidence_class: "document"` or `"observation"` per deployment policy) and cite it on the migrated Assertion via `("evidence", ?migration_evidence) {role: "support"}`. That anchor proves the fact existed in the migrated v1 snapshot; it does NOT upgrade legacy data into fresh direct observation or objective truth, and the migrated Assertion SHOULD use `mode: "imported"` (or a justified registered mode when actor attribution is verified) with provenance recorded in the migration Activity (§36).
 
 Use only registered native Assertion modes. Preserve migration origin in Activity/import provenance rather than inventing an unregistered mode value.
 
@@ -254,7 +257,7 @@ trace ID
 human feedback
 ```
 
-A generic source string such as `"web"` or `"conversation"` is not automatically a specific Evidence event. Preserve it as legacy annotation/external reference if stronger reconstruction is impossible.
+A generic source string such as `"web"` or `"conversation"` is not automatically a specific Evidence event. Preserve it as legacy annotation/external reference, and attach an auditable migration-source `Evidence` anchor referencing the frozen v1 snapshot digest and legacy record ID (§11) so migrated valid facts retain traceable provenance without silently degrading to `insufficient` or fabricating an original primary observation.
 
 # 16. Time Mapping
 
@@ -345,12 +348,16 @@ Legacy Preference often combines claim, pattern summary, evidence counters, conf
 Separate:
 
 ```text
-truth-sensitive preference → Proposition + Assertion(s); asserted_at = when it was
-                              stated (Spec §13.2), the option typed by its kind
-summary/stability           → Insight about the option kind, derived through an Activity
-observations                → Evidence where recoverable
-mnemonic state              → MnemonicState on the Insight
+categorizable preference   → Proposition + Assertion(s); asserted_at = when it was
+                             stated (Spec §13.2), the option typed by its specific kind
+uncategorizable preference → Insight (about the subject/domain, with legacy provenance)
+                             rather than a single catch-all prefers Concept Type
+summary/stability          → Insight about the option kind, derived through an Activity
+observations               → Evidence where recoverable (or migration-source anchor, §11)
+mnemonic state             → MnemonicState on the Insight
 ```
+
+Because `prefers` is `functional_by: "object_type"`, migrating heterogeneous legacy preferences whose option kind cannot be reliably classified into a single catch-all Concept Type (such as `Topic` or a generic `LegacyPreferenceOption`) causes unrelated preferences (for example dark mode vs concise responses) to collide in the same slot and falsely project as `contested`. Any legacy preference that cannot be mapped to a concrete, cohesive option Concept Type MUST therefore be migrated as an `Insight` with explicit provenance and a migration warning rather than forced into a shared `prefers` partition.
 
 # 25. Insight Migration
 

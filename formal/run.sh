@@ -90,9 +90,12 @@ else
       echo "$cfg: FAIL — TLC error"; echo "$out" | tail -5; fail=1
     fi
   }
-  run_tlc KipTransactions_spec.cfg     pass
-  run_tlc KipTransactions_toctou.cfg   violate
-  run_tlc KipTransactions_noretain.cfg violate
+  run_tlc KipTransactions_spec.cfg                 pass
+  run_tlc KipTransactions_multielem_spec.cfg       pass
+  run_tlc KipTransactions_toctou.cfg               violate
+  run_tlc KipTransactions_noretain.cfg             violate
+  run_tlc KipTransactions_plane_false_conflict.cfg violate
+  run_tlc KipTransactions_plane_witness.cfg        violate
   cd "$HERE"
 fi
 
@@ -140,6 +143,7 @@ run_py "$HERE/purge/check_purge.py" "spec"
 run_py "$HERE/purge/check_purge.py" "bug: hold after policy"        --hold-after-policy
 run_py "$HERE/purge/check_purge.py" "bug: no stub"                  --no-stub
 run_py "$HERE/purge/check_purge.py" "bug: payload purge drops citations" --payload-drops-citations
+run_py "$HERE/purge/check_purge.py" "bug: stub drops provenance root group" --stub-drops-root-group
 
 echo "==================== 8. World time: succession, time bounds, memory-default ===================="
 run_py "$HERE/temporal/check_temporal.py" "spec"

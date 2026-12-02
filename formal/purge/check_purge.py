@@ -36,12 +36,20 @@ Properties (checked after every operation on every path):
                            and a second PURGE PAYLOAD is no_effect.
   P6 NoResurrection      — a stub never becomes live again; a purged payload
                            never comes back.
+  P7 StubPreservesRoots  — stubbing an Evidence root under PURGE (or purging
+                           its payload) preserves its provenance_root_group
+                           identity (§23, §60.3): correlated citations sharing
+                           that root still collapse to one independent root
+                           (no corroboration inflation) and distinct roots
+                           remain distinct (no false collapse).
 
 Bug-injection modes (each MUST produce a counterexample):
   --hold-after-policy        evaluate the hold after the reference policy, so
                              a cascade erases a held dependent        → P1
   --no-stub                  element purge leaves nothing behind      → P3
   --payload-drops-citations  PURGE PAYLOAD removes citations           → P5
+  --stub-drops-root-group    stubbing Evidence drops its provenance
+                             root group (splitting or losing roots)   → P7
 """
 
 import sys
@@ -49,13 +57,46 @@ from itertools import product
 
 ELEMENTS = ("E1", "E2", "A1", "ACT", "C1")
 EVIDENCE = {"E1", "E2"}
+# Initial canonical provenance_root_group for each primary Evidence root (§23).
+ROOT_GROUPS = {"E1": "root:E1", "E2": "root:E2"}
 # required references: (from, to); optional: (from, to)
 REQUIRED = {("A1", "E1"), ("ACT", "E1"), ("ACT", "E2"), ("ACT", "A1")}
 OPTIONAL = {("C1", "E1")}
 POLICIES = ("deny_if_referenced", "tombstone_reference", "authorized_cascade")
 MAX_OPS = 3
 
-MODE = {"hold_after_policy": False, "no_stub": False, "payload_drops_citations": False}
+MODE = {
+    "hold_after_policy": False,
+    "no_stub": False,
+    "payload_drops_citations": False,
+    "stub_drops_root_group": False,
+}
+
+
+def provenance_root_group(status, evidence_id, citation_tag):
+    """Returns the §23 provenance_root_group observed for a citation to evidence_id."""
+    if status[evidence_id] == "erased":
+        return None
+    if status[evidence_id] == "stub" and MODE["stub_drops_root_group"]:
+        # BUG: losing the digest stub's provenance_root_group makes each citation
+        # appear as a distinct opaque root, inflating corroboration counts.
+        return f"opaque:{citation_tag}"
+    return ROOT_GROUPS[evidence_id]
+
+
+def independent_root_count(status, refs):
+    """Counts independent provenance roots across correlated and distinct citations."""
+    # Direct citation (A1 -> E1) and derived citation (ACT -> E1) share root E1,
+    # while (ACT -> E2) contributes an independent second root E2.
+    correlated_e1 = {
+        provenance_root_group(status, "E1", "A1->E1"),
+        provenance_root_group(status, "E1", "ACT->E1"),
+    } - {None}
+    distinct_e1_e2 = {
+        provenance_root_group(status, "E1", "A1->E1"),
+        provenance_root_group(status, "E2", "ACT->E2"),
+    } - {None}
+    return len(correlated_e1), len(distinct_e1_e2)
 
 
 def initial(holds):
@@ -164,11 +205,27 @@ def check(before, after, op, result, failures, witnesses):
             failures.append(("P6", op, e))
         if p0[e] == "purged" and p1[e] == "present":
             failures.append(("P6", op, e, "payload resurrected"))
+    # P7: §23 + §60.3 — stubbing or payload-purging Evidence preserves provenance_root_group
+    # so correlated citations never inflate independent roots and distinct roots stay distinct.
+    if s1["E1"] != "erased" and s1["E2"] != "erased":
+        corr_before, dist_before = independent_root_count(s0, r0)
+        corr_after, dist_after = independent_root_count(s1, r1)
+        if corr_after != 1 or corr_after != corr_before:
+            failures.append(("P7", op, "correlated root count changed", corr_before, corr_after))
+        if dist_after != 2 or dist_after != dist_before:
+            failures.append(("P7", op, "independent root count changed", dist_before, dist_after))
+        if s1["E1"] == "stub" or s1["E2"] == "stub":
+            witnesses["stub_root_group_checked"] = True
 
 
 def explore():
     failures = []
-    witnesses = {"cascade_erases_unheld": False, "payload_purged": False, "hold_blocks_cascade": False}
+    witnesses = {
+        "cascade_erases_unheld": False,
+        "payload_purged": False,
+        "hold_blocks_cascade": False,
+        "stub_root_group_checked": False,
+    }
     ops = [("purge", x, pol) for x in ELEMENTS for pol in POLICIES] + [("payload", e) for e in EVIDENCE]
     states = 0
     for k in range(len(ELEMENTS) + 1):
@@ -224,7 +281,7 @@ def main(argv):
     if not all(witnesses.values()):
         print(f"FAIL — witness unreachable: {witnesses}")
         return 1
-    print("P1–P6 hold on the bounded domain. PASS")
+    print("P1–P7 hold on the bounded domain. PASS")
     return 0
 
 

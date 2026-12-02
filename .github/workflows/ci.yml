@@ -1,6 +1,6 @@
 name: CI
 
-# Unit tests and checks for both workspace packages. Runs on every push to main
+# Unit tests and checks for all workspace packages. Runs on every push to main
 # and every pull request that touches a package, the current protocol, or shared
 # workspace files. The frozen v1 archive is outside the active workspace.
 # Publishing lives in the separate kip-lang.yml / vscode-kip.yml workflows.
@@ -17,6 +17,7 @@ on:
       - "conformance/**"
       - "formal/**"
       - "migration/**"
+      - "skill/**"
       - "v2/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -32,6 +33,7 @@ on:
       - "conformance/**"
       - "formal/**"
       - "migration/**"
+      - "skill/**"
       - "v2/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -69,6 +71,9 @@ jobs:
       - name: Test @ldclabs/kip-lang
         run: pnpm --filter @ldclabs/kip-lang test
 
+      - name: Test @ldclabs/kip-mcp
+        run: pnpm --filter @ldclabs/kip-mcp test
+
       - name: Verify canonical artifact digests
         run: node conformance/update-digests.mjs
 
@@ -101,6 +106,7 @@ jobs:
           python3 formal/purge/check_purge.py --hold-after-policy
           python3 formal/purge/check_purge.py --no-stub
           python3 formal/purge/check_purge.py --payload-drops-citations
+          python3 formal/purge/check_purge.py --stub-drops-root-group
           python3 formal/temporal/check_temporal.py
           for mode in --cross-actor --agreeing-cuts --no-start-bound --arrival-order --outrank-observation --infer-succeeds --recency-first; do
             python3 formal/temporal/check_temporal.py $mode
@@ -139,7 +145,9 @@ jobs:
         run: pnpm --filter vscode-kip build
 
       - name: Package (.vsix)
-        run: pnpm --filter vscode-kip package
+        run: |
+          rm -f packages/vscode-kip/*.vsix
+          pnpm --filter vscode-kip package
 
       - name: Upload VSIX artifact
         uses: actions/upload-artifact@v4

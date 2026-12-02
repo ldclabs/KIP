@@ -29,6 +29,36 @@
         "MUTATE"
       ],
       "validated_standing": false,
+      "symbols": {
+        "concept_types": [
+          "Person",
+          "Event",
+          "Insight",
+          "Commitment",
+          "Watch",
+          "SelfModel",
+          "WorkingState"
+        ],
+        "predicates": [
+          "prefers",
+          "same_as"
+        ],
+        "facets": [
+          "MemoryScope",
+          "RecallCoverage",
+          "RecordingRepair",
+          "CompressionRecord"
+        ],
+        "structural_fields": [
+          "involves",
+          "mentions",
+          "derived_from",
+          "committed_to",
+          "owed_to",
+          "watches",
+          "about"
+        ]
+      },
       "notes": "Runs on a KIP-Core Nexus with the standard memory package activated: prefers, Commitment and Watch are its symbols, without requiring the dependency-validity and computed-strength engine features of KIP-CognitiveMemory. Dependency validity (Spec §57.6) binds every derived artifact the Brain writes; a Brain that writes none needs no DependencyBasis. Payload-only forgetting uses PURGE PAYLOAD, which KIP-Core already requires. Channels of unadvertised levels still require an authoritative scoped absence or irrelevance determination before not_applicable; retained relevant content that cannot be served makes coverage incomplete.",
       "nexus_package": "kip://profiles/cognitive-memory@2.0.0"
     },
@@ -44,7 +74,55 @@
         "failure_recall",
         "immutable_procedural_candidates"
       ],
-      "validated_standing": false
+      "validated_standing": false,
+      "symbols": {
+        "concept_types": [
+          "Person",
+          "Event",
+          "Experience",
+          "ExperienceStep",
+          "Insight",
+          "Commitment",
+          "Skill",
+          "SkillRevision",
+          "SleepTask",
+          "Watch",
+          "SelfModel",
+          "WorkingState"
+        ],
+        "predicates": [
+          "prefers",
+          "caused_by",
+          "same_as"
+        ],
+        "facets": [
+          "MnemonicState",
+          "DecisionRecord",
+          "DependencyBasis",
+          "CompressionRecord",
+          "RecallCoverage",
+          "MemoryScope",
+          "RecordingRepair",
+          "ProcedureAssessment"
+        ],
+        "structural_fields": [
+          "experienced_by",
+          "has_step",
+          "involves",
+          "mentions",
+          "derived_from",
+          "compiled_from",
+          "compiled_by",
+          "consolidated_to",
+          "committed_to",
+          "owed_to",
+          "assigned_to",
+          "watches",
+          "about",
+          "current_revision",
+          "revision_of"
+        ]
+      }
     },
     "memory_learning": {
       "requires": [
@@ -61,7 +139,81 @@
         "replayable_evaluations",
         "validated_standing"
       ],
-      "validated_standing": true
+      "validated_standing": true,
+      "symbols": {
+        "concept_types": [
+          "Person",
+          "Event",
+          "Experience",
+          "ExperienceStep",
+          "Insight",
+          "Commitment",
+          "Skill",
+          "SkillRevision",
+          "SleepTask",
+          "Watch",
+          "SelfModel",
+          "WorkingState"
+        ],
+        "predicates": [
+          "prefers",
+          "caused_by",
+          "same_as"
+        ],
+        "facets": [
+          "MnemonicState",
+          "GradingState",
+          "OutcomeRecord",
+          "DecisionRecord",
+          "DependencyBasis",
+          "AttemptRecord",
+          "TrialRecord",
+          "EvaluationRecord",
+          "CompressionRecord",
+          "RecallCoverage",
+          "MemoryScope",
+          "RecordingRepair",
+          "ProcedureAssessment"
+        ],
+        "structural_fields": [
+          "experienced_by",
+          "has_step",
+          "involves",
+          "mentions",
+          "derived_from",
+          "compiled_from",
+          "compiled_by",
+          "consolidated_to",
+          "committed_to",
+          "owed_to",
+          "assigned_to",
+          "watches",
+          "about",
+          "current_revision",
+          "revision_of",
+          "current_trial",
+          "current_evaluation"
+        ]
+      }
+    }
+  },
+  "capability_symbols": {
+    "durable_brain_runtime": {
+      "concept_types": [
+        "SleepTask"
+      ],
+      "facets": [
+        "WatchState",
+        "LeaseState"
+      ],
+      "structural_fields": [
+        "assigned_to"
+      ]
+    },
+    "capsule_import": {
+      "facets": [
+        "RestoreReport"
+      ]
     }
   }
 }

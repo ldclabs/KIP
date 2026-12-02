@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "id": "KIP2-MIF-021",
+  "title": "Deterministic entity briefing without a planning model call",
+  "description": "Issue recall with a known Concept target_ref and no query (mode \"answer\"). The Adapter executes the deterministic bidirectional entity briefing plan without invoking a planning LLM, returning outgoing and incoming claims with final BELIEF projection, supporting Evidence refs, and full RecallCoverage while respecting after barriers and Governance.",
+  "level": "OPTIONAL",
+  "class": "black_box",
+  "profiles": [
+    "KIP-Core",
+    "KIP-Runtime"
+  ],
+  "capabilities": [
+    "memory_interface"
+  ],
+  "fixture": {
+    "name": "core-basic",
+    "reset": true
+  },
+  "spec_refs": [
+    "KIP-2.0-Memory-Interface.md"
+  ],
+  "steps": [
+    {
+      "id": "exercise",
+      "kind": "harness",
+      "action": "exercise_memory_interface_scenario",
+      "args": {
+        "id": "KIP2-MIF-021"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/planner_llm_calls",
+      "operator": "equals",
+      "expected": 0
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/includes_outgoing_and_incoming",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/all_items_have_final_belief_and_evidence_refs",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/hidden_target_existence_neutral",
+      "operator": "equals",
+      "expected": true
+    }
+  ],
+  "postconditions": [
+    {
+      "source": "state",
+      "path": "/recall_writes",
+      "operator": "equals",
+      "expected": 0
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { tokenize } from './lexer.js'
+import { checkBudget } from './budget.js'
 import { decodeJsonString } from './canonical.js'
 import {
   Token,
@@ -130,7 +131,18 @@ type LiteralNode =
   | BooleanLiteral
   | NullLiteral
 
-export function parse(source: string): ParseResult {
+export interface ParseOptions {
+  /**
+   * Enforce protocol input length and nesting depth budgets before tokenizing
+   * (Spec §42 / `MAX_KIP_INPUT_LEN`, `MAX_KIP_NESTING_DEPTH`). Defaults to `true`.
+   */
+  enforceBudget?: boolean
+}
+
+export function parse(source: string, options?: ParseOptions): ParseResult {
+  if (options?.enforceBudget ?? true) {
+    checkBudget(source)
+  }
   return parseTokens(source, tokenize(source))
 }
 
@@ -144,7 +156,6 @@ class Parser {
   private pos: number = 0
   private diagnostics: Diagnostic[] = []
   private source: string
-  private dialect: Dialect = 'kql'
 
   constructor(tokens: Token[], source: string) {
     // Filter out trivia for parsing, but keep comments for attachment later
@@ -273,7 +284,6 @@ class Parser {
   private parseFindStatement(): FindStatement {
     const leadingComments = this.collectLeadingComments()
     const start = this.currentPos()
-    this.dialect = 'kql'
     this.expect(TokenType.Find)
     this.expect(TokenType.LParen)
 
@@ -289,7 +299,7 @@ class Parser {
     this.expect(TokenType.RParen)
 
     this.expectKeywordWithSpace(TokenType.Where)
-    const where = this.parseWhereClause()
+    const where = this.parseWhereClause('kql')
 
     let asOf: AsOfClause | undefined
     let forTime: ForTimeClause | undefined
@@ -470,10 +480,10 @@ class Parser {
   //  WHERE
   // ────────────────────────────────────────────────────────────────────
 
-  private parseWhereClause(): WhereClause {
+  private parseWhereClause(dialect: Dialect): WhereClause {
     const start = this.currentPos()
     this.expect(TokenType.LBrace)
-    const patterns = this.parseWherePatterns()
+    const patterns = this.parseWherePatterns(dialect)
     this.expect(TokenType.RBrace)
     return {
       kind: 'WhereClause',
@@ -482,11 +492,11 @@ class Parser {
     }
   }
 
-  private parseWherePatterns(): WherePattern[] {
+  private parseWherePatterns(dialect: Dialect): WherePattern[] {
     const patterns: WherePattern[] = []
     while (!this.check(TokenType.RBrace) && !this.isAtEnd()) {
       const before = this.pos
-      const pattern = this.parseWherePattern()
+      const pattern = this.parseWherePattern(dialect)
       if (pattern) patterns.push(pattern)
       if (this.pos === before) break
       // WHERE items are whitespace-delimited; a comma between them is not
@@ -502,24 +512,24 @@ class Parser {
     return patterns
   }
 
-  private parseWherePattern(): WherePattern | null {
+  private parseWherePattern(dialect: Dialect): WherePattern | null {
     const tok = this.current()
     switch (tok.type) {
       case TokenType.Variable:
-        return this.parseVariableLeadingPattern()
+        return this.parseVariableLeadingPattern(dialect)
       case TokenType.LParen:
       case TokenType.Proposition:
-        return this.parsePropositionPattern(undefined)
+        return this.parsePropositionPattern(undefined, dialect)
       case TokenType.Structural:
-        return this.parseStructuralPattern(undefined)
+        return this.parseStructuralPattern(undefined, dialect)
       case TokenType.Filter:
         return this.parseFilterClause()
       case TokenType.Not:
-        return this.parseNotClause()
+        return this.parseNotClause(dialect)
       case TokenType.Optional:
-        return this.parseOptionalClause()
+        return this.parseOptionalClause(dialect)
       case TokenType.Union:
-        return this.parseUnionClause()
+        return this.parseUnionClause(dialect)
       default:
         this.error(`Unexpected token '${tok.value}' in WHERE block`, tok)
         this.advance()
@@ -533,29 +543,29 @@ class Parser {
    * `?x {`/`?x CONCEPT {` is a Concept, `?x (`/`?x PROPOSITION (` a raw
    * Proposition, and the remaining families name their kind outright.
    */
-  private parseVariableLeadingPattern(): WherePattern {
+  private parseVariableLeadingPattern(dialect: Dialect): WherePattern {
     const variable = this.parseVariableRef()
     const tok = this.current()
 
     switch (tok.type) {
       case TokenType.LBrace:
       case TokenType.Concept:
-        return this.parseConceptPattern(variable)
+        return this.parseConceptPattern(variable, dialect)
       case TokenType.LParen:
       case TokenType.Proposition:
-        return this.parsePropositionPattern(variable)
+        return this.parsePropositionPattern(variable, dialect)
       case TokenType.Assertion:
-        return this.parseAssertionPattern(variable)
+        return this.parseAssertionPattern(variable, dialect)
       case TokenType.Evidence:
-        return this.parseEvidencePattern(variable)
+        return this.parseEvidencePattern(variable, dialect)
       case TokenType.Activity:
-        return this.parseActivityPattern(variable)
+        return this.parseActivityPattern(variable, dialect)
       case TokenType.Structural:
-        return this.parseStructuralPattern(variable)
+        return this.parseStructuralPattern(variable, dialect)
       case TokenType.Belief:
-        return this.parseBeliefPattern(variable)
+        return this.parseBeliefPattern(variable, dialect)
       case TokenType.Search:
-        return this.parseSearchPattern(variable)
+        return this.parseSearchPattern(variable, dialect)
       default:
         this.error(
           `Expected a pattern body after ${variable.name} but got '${tok.value}'`,
@@ -565,9 +575,9 @@ class Parser {
     }
   }
 
-  private parseConceptPattern(variable: VariableRef): ConceptPattern {
+  private parseConceptPattern(variable: VariableRef, dialect: Dialect): ConceptPattern {
     const explicit = this.match(TokenType.Concept)
-    const matcher = this.parseObjectPattern()
+    const matcher = this.parseObjectPattern(dialect)
     return {
       kind: 'ConceptPattern',
       variable,
@@ -578,11 +588,12 @@ class Parser {
   }
 
   private parsePropositionPattern(
-    variable: VariableRef | undefined
+    variable: VariableRef | undefined,
+    dialect: Dialect
   ): PropositionPattern {
     const start = variable ? variable.range.start : this.currentPos()
     const explicit = this.match(TokenType.Proposition)
-    const tuple = this.parsePropositionTuple()
+    const tuple = this.parsePropositionTuple(dialect)
     return {
       kind: 'PropositionPattern',
       variable,
@@ -592,9 +603,9 @@ class Parser {
     }
   }
 
-  private parseAssertionPattern(variable: VariableRef): AssertionPattern {
+  private parseAssertionPattern(variable: VariableRef, dialect: Dialect): AssertionPattern {
     this.expect(TokenType.Assertion)
-    const matcher = this.parseObjectPattern()
+    const matcher = this.parseObjectPattern(dialect)
     return {
       kind: 'AssertionPattern',
       variable,
@@ -603,9 +614,9 @@ class Parser {
     }
   }
 
-  private parseEvidencePattern(variable: VariableRef): EvidencePattern {
+  private parseEvidencePattern(variable: VariableRef, dialect: Dialect): EvidencePattern {
     this.expect(TokenType.Evidence)
-    const matcher = this.parseObjectPattern()
+    const matcher = this.parseObjectPattern(dialect)
     return {
       kind: 'EvidencePattern',
       variable,
@@ -614,9 +625,9 @@ class Parser {
     }
   }
 
-  private parseActivityPattern(variable: VariableRef): ActivityPattern {
+  private parseActivityPattern(variable: VariableRef, dialect: Dialect): ActivityPattern {
     this.expect(TokenType.Activity)
-    const matcher = this.parseObjectPattern()
+    const matcher = this.parseObjectPattern(dialect)
     return {
       kind: 'ActivityPattern',
       variable,
@@ -626,16 +637,17 @@ class Parser {
   }
 
   private parseStructuralPattern(
-    variable: VariableRef | undefined
+    variable: VariableRef | undefined,
+    dialect: Dialect
   ): StructuralPattern {
     const start = variable ? variable.range.start : this.currentPos()
     this.expect(TokenType.Structural)
     this.expect(TokenType.LParen)
-    const subject = this.parseTerm()
+    const subject = this.parseTerm(dialect)
     this.expect(TokenType.Comma)
     const field = this.parseSchemaSymbol()
     this.expect(TokenType.Comma)
-    const object = this.parseTerm()
+    const object = this.parseTerm(dialect)
     this.expect(TokenType.RParen)
     return {
       kind: 'StructuralPattern',
@@ -648,7 +660,8 @@ class Parser {
   }
 
   private parseBeliefPattern(
-    variable: VariableRef
+    variable: VariableRef,
+    dialect: Dialect
   ): BeliefPattern | BeliefSlotPattern {
     const start = variable.range.start
     const beliefTok = this.expect(TokenType.Belief)
@@ -657,11 +670,11 @@ class Parser {
     if (this.check(TokenType.Slot)) {
       this.expectSecondWord(TokenType.Slot, beliefTok)
       this.expect(TokenType.LParen)
-      const subject = this.parseTerm()
+      const subject = this.parseTerm(dialect)
       this.expect(TokenType.Comma)
       const predicate = this.parsePredicateAtom()
       this.expect(TokenType.RParen)
-      this.rejectBeliefInRawDialect(start)
+      this.rejectBeliefInRawDialect(start, dialect)
       return {
         kind: 'BeliefSlotPattern',
         variable,
@@ -678,7 +691,7 @@ class Parser {
     if (this.check(TokenType.Variable) && this.peekPast(1)?.type === TokenType.RParen) {
       const proposition = this.parseVariableRef()
       this.expect(TokenType.RParen)
-      this.rejectBeliefInRawDialect(start)
+      this.rejectBeliefInRawDialect(start, dialect)
       return {
         kind: 'BeliefPattern',
         variable,
@@ -695,7 +708,7 @@ class Parser {
       this.advance() // :
       const propositionId = this.parseScalarValue()
       this.expect(TokenType.RParen)
-      this.rejectBeliefInRawDialect(start)
+      this.rejectBeliefInRawDialect(start, dialect)
       return {
         kind: 'BeliefPattern',
         variable,
@@ -716,7 +729,7 @@ class Parser {
       )
       const propositionId = this.parseParameterRef()
       this.expect(TokenType.RParen)
-      this.rejectBeliefInRawDialect(start)
+      this.rejectBeliefInRawDialect(start, dialect)
       return {
         kind: 'BeliefPattern',
         variable,
@@ -725,13 +738,13 @@ class Parser {
       }
     }
 
-    const subject = this.parseTerm()
+    const subject = this.parseTerm(dialect)
     this.expect(TokenType.Comma)
     const predicate = this.parsePredicateAtom()
     this.expect(TokenType.Comma)
-    const object = this.parseTerm()
+    const object = this.parseTerm(dialect)
     this.expect(TokenType.RParen)
-    this.rejectBeliefInRawDialect(start)
+    this.rejectBeliefInRawDialect(start, dialect)
     return {
       kind: 'BeliefPattern',
       variable,
@@ -748,8 +761,8 @@ class Parser {
    * target; EXPORT excludes it because a capsule carries records, not
    * interpretations.
    */
-  private rejectBeliefInRawDialect(start: Position): void {
-    if (this.dialect === 'raw') {
+  private rejectBeliefInRawDialect(start: Position, dialect: Dialect): void {
+    if (dialect === 'raw') {
       this.diagnostics.push({
         range: { start, end: this.endPos() },
         severity: 'error',
@@ -773,11 +786,11 @@ class Parser {
     }
   }
 
-  private parseNotClause(): NotClause {
+  private parseNotClause(dialect: Dialect): NotClause {
     const start = this.currentPos()
     this.expect(TokenType.Not)
     this.expect(TokenType.LBrace)
-    const patterns = this.parseWherePatterns()
+    const patterns = this.parseWherePatterns(dialect)
     this.expect(TokenType.RBrace)
     // A search miss never proves absence (Spec §66.6), so a Search Pattern
     // cannot be the thing NOT tests for.
@@ -803,11 +816,11 @@ class Parser {
     }
   }
 
-  private parseOptionalClause(): OptionalClause {
+  private parseOptionalClause(dialect: Dialect): OptionalClause {
     const start = this.currentPos()
     this.expect(TokenType.Optional)
     this.expect(TokenType.LBrace)
-    const patterns = this.parseWherePatterns()
+    const patterns = this.parseWherePatterns(dialect)
     this.expect(TokenType.RBrace)
     return {
       kind: 'OptionalClause',
@@ -816,11 +829,11 @@ class Parser {
     }
   }
 
-  private parseUnionClause(): UnionClause {
+  private parseUnionClause(dialect: Dialect): UnionClause {
     const start = this.currentPos()
     this.expect(TokenType.Union)
     this.expect(TokenType.LBrace)
-    const patterns = this.parseWherePatterns()
+    const patterns = this.parseWherePatterns(dialect)
     this.expect(TokenType.RBrace)
     return {
       kind: 'UnionClause',
@@ -833,7 +846,7 @@ class Parser {
   //  Raw semantic tuples
   // ────────────────────────────────────────────────────────────────────
 
-  private parsePropositionTuple(): PropositionTuple {
+  private parsePropositionTuple(dialect: Dialect): PropositionTuple {
     const start = this.currentPos()
     this.expect(TokenType.LParen)
 
@@ -853,11 +866,11 @@ class Parser {
       }
     }
 
-    const subject = this.parseTerm()
+    const subject = this.parseTerm(dialect)
     this.expect(TokenType.Comma)
-    const predicate = this.parseRawPredicateExpression()
+    const predicate = this.parseRawPredicateExpression(dialect)
     this.expect(TokenType.Comma)
-    const object = this.parseTerm()
+    const object = this.parseTerm(dialect)
     this.expect(TokenType.RParen)
     return {
       kind: 'PropositionTuple',
@@ -883,7 +896,7 @@ class Parser {
     return next?.type === TokenType.Colon
   }
 
-  private parseTerm(): Term {
+  private parseTerm(dialect: Dialect): Term {
     const tok = this.current()
     switch (tok.type) {
       case TokenType.Variable:
@@ -891,9 +904,9 @@ class Parser {
       case TokenType.Parameter:
         return this.parseParameterRef()
       case TokenType.LBrace:
-        return this.parseObjectPattern()
+        return this.parseObjectPattern(dialect)
       case TokenType.LParen:
-        return this.parsePropositionTuple()
+        return this.parsePropositionTuple(dialect)
       case TokenType.String:
       case TokenType.Number:
       case TokenType.Boolean:
@@ -934,19 +947,19 @@ class Parser {
    * and META spell the same slot as a bare `predicate_atom`, so in the raw
    * dialect anything beyond one plain atom is reported here.
    */
-  private parseRawPredicateExpression(): RawPredicateExpression {
+  private parseRawPredicateExpression(dialect: Dialect): RawPredicateExpression {
     const start = this.currentPos()
-    const atoms: PredicatePathAtom[] = [this.parsePredicatePathAtom()]
+    const atoms: PredicatePathAtom[] = [this.parsePredicatePathAtom(dialect)]
     while (this.check(TokenType.Pipe)) {
       const pipe = this.current()
-      if (this.dialect === 'raw') {
+      if (dialect === 'raw') {
         this.error(
           'Predicate alternation is a KQL traversal form and is not allowed here',
           pipe
         )
       }
       this.advance()
-      atoms.push(this.parsePredicatePathAtom())
+      atoms.push(this.parsePredicatePathAtom(dialect))
     }
     return {
       kind: 'RawPredicateExpression',
@@ -955,13 +968,13 @@ class Parser {
     }
   }
 
-  private parsePredicatePathAtom(): PredicatePathAtom {
+  private parsePredicatePathAtom(dialect: Dialect): PredicatePathAtom {
     const start = this.currentPos()
     const atom = this.parsePredicateAtom()
     let quantifier: PathQuantifier | undefined
     if (this.check(TokenType.LBrace)) {
       const brace = this.current()
-      if (this.dialect === 'raw') {
+      if (dialect === 'raw') {
         this.error(
           'Path quantifiers are a KQL traversal form and are not allowed here',
           brace
@@ -1342,8 +1355,7 @@ class Parser {
     const handle = this.check(TokenType.Variable)
       ? this.parseVariableRef()
       : undefined
-    this.dialect = 'raw'
-    const tuple = this.parsePropositionTuple()
+    const tuple = this.parsePropositionTuple('raw')
     const expectVersions = this.parseExpectVersions()
 
     return {
@@ -1364,8 +1376,7 @@ class Parser {
     const handle = this.check(TokenType.Variable)
       ? this.parseVariableRef()
       : undefined
-    this.dialect = 'raw'
-    const tuple = this.parsePropositionTuple()
+    const tuple = this.parsePropositionTuple('raw')
     const assignments = this.parseAssignmentObject()
 
     let superseding: TargetRef | undefined
@@ -1417,7 +1428,7 @@ class Parser {
   private parseMatchClause(): MatchClause {
     const start = this.currentPos()
     this.expect(TokenType.Match)
-    const pattern = this.parseObjectPattern()
+    const pattern = this.parseObjectPattern('raw')
     return {
       kind: 'MatchClause',
       pattern,
@@ -1708,8 +1719,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
     const limit = this.check(TokenType.Limit) ? this.parseLimitClause() : undefined
     const expectVersions = this.parseExpectVersions()
@@ -1763,8 +1773,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
     const limit = this.check(TokenType.Limit) ? this.parseLimitClause() : undefined
     const expectVersions = this.parseExpectVersions()
@@ -1798,8 +1807,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
     const limit = this.check(TokenType.Limit) ? this.parseLimitClause() : undefined
     const expectVersions = this.parseExpectVersions()
@@ -1828,8 +1836,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
 
     const limit = this.check(TokenType.Limit) ? this.parseLimitClause() : undefined
@@ -1884,8 +1891,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
 
     const limit = this.check(TokenType.Limit) ? this.parseLimitClause() : undefined
@@ -1957,8 +1963,7 @@ class Parser {
     let where: WhereClause | undefined
     if (this.check(TokenType.Where)) {
       this.expectKeywordWithSpace(TokenType.Where)
-      this.dialect = 'raw'
-      where = this.parseWhereClause()
+      where = this.parseWhereClause('raw')
     }
     const expectVersions = this.parseExpectVersions()
 
@@ -2250,7 +2255,7 @@ class Parser {
   }
 
   /** `?x SEARCH <KIND> <term> [modifiers] LIMIT <k>` (Spec §43.8). */
-  private parseSearchPattern(variable: VariableRef): SearchPattern {
+  private parseSearchPattern(variable: VariableRef, dialect: Dialect): SearchPattern {
     const search = this.expect(TokenType.Search)
     const searchKind = this.parseSearchKind(search)
     const term = this.parseScalarValue()
@@ -2264,7 +2269,7 @@ class Parser {
         this.current()
       )
     }
-    if (this.dialect === 'raw') {
+    if (dialect === 'raw') {
       // A mutation or export selection must be exact: approximate retrieval
       // would make its target set depend on an index (Spec §43.8, §52.7).
       this.diagnostics.push({
@@ -2560,8 +2565,7 @@ class Parser {
 
     this.expectKeywordWithSpace(TokenType.Where)
     // A capsule carries records, not interpretations: BELIEF is excluded.
-    this.dialect = 'raw'
-    const where = this.parseWhereClause()
+    const where = this.parseWhereClause('raw')
 
     const options = this.match(TokenType.With)
       ? this.parseObjectLiteral()
@@ -3072,11 +3076,11 @@ class Parser {
   }
 
   /** `object_pattern` — `{...}` in matching position. */
-  private parseObjectPattern(): ObjectPattern {
+  private parseObjectPattern(dialect: Dialect): ObjectPattern {
     const start = this.currentPos()
     this.expect(TokenType.LBrace)
     const seen = { trailingComma: false }
-    const members = this.parseEntries(seen, () => this.parsePatternValue())
+    const members = this.parseEntries(seen, () => this.parsePatternValue(dialect))
     this.expect(TokenType.RBrace)
     return {
       kind: 'ObjectPattern',
@@ -3086,7 +3090,7 @@ class Parser {
     }
   }
 
-  private parsePatternValue(): Expression {
+  private parsePatternValue(dialect: Dialect): Expression {
     const tok = this.current()
     switch (tok.type) {
       case TokenType.Variable:
@@ -3094,11 +3098,11 @@ class Parser {
       case TokenType.Parameter:
         return this.parseParameterRef()
       case TokenType.LBracket:
-        return this.parseArrayPattern()
+        return this.parseArrayPattern(dialect)
       case TokenType.LBrace:
-        return this.parseObjectPattern()
+        return this.parseObjectPattern(dialect)
       case TokenType.LParen:
-        return this.parsePropositionTuple()
+        return this.parsePropositionTuple(dialect)
       case TokenType.String:
       case TokenType.Number:
       case TokenType.Boolean:
@@ -3114,8 +3118,8 @@ class Parser {
     }
   }
 
-  private parseArrayPattern(): ArrayLiteral {
-    return this.parseArrayWith(() => this.parsePatternValue())
+  private parseArrayPattern(dialect: Dialect): ArrayLiteral {
+    return this.parseArrayWith(() => this.parsePatternValue(dialect))
   }
 
   private parseArrayLiteral(): ArrayLiteral {

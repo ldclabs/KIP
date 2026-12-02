@@ -18,6 +18,16 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/kip-mcp:
+    dependencies:
+      '@ldclabs/kip-lang':
+        specifier: workspace:*
+        version: link:../kip-lang
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/vscode-kip:
     devDependencies:
       '@ldclabs/kip-lang':

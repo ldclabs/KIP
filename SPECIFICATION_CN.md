@@ -12,7 +12,9 @@
 
 在草案阶段，工件标识符采用稳定名称 —— `kip://profiles/cognitive-memory@2.0.0`、`urn:kip:2.0:schema:*` —— 草案修订版本由其内容摘要标识，而非通过新的版本号或带日期的标识符。不保留早期的草案包。正式发布时名称与内容摘要将一同冻结。
 
-2.0 的范围已冻结：一项新契约仅在伴随其引擎证据时才能进入本草案 —— `conformance/engine-suite/` 中的可执行用例，或 `brain/BrainEvaluation.md` 下测得的大脑结果。在草案期间，该用例可以在测试套件清单中标记为 `pending_engine` 进入，以确保更正不会因引擎尚未实现未更正行为而受阻；正式发布要求每个用例均经由真实引擎验证。更正、简化与证据无需受该门禁约束。
+2.0 的范围已冻结：一项新契约仅在伴随其引擎证据时才能进入本草案 —— `conformance/engine-suite/` 中的可执行用例，或 `brain/BrainEvaluation_CN.md` 下测得的大脑结果。在草案期间，该用例可以在测试套件清单中标记为 `pending_engine` 进入，以确保更正不会因引擎尚未实现未更正行为而受阻；正式发布要求每个用例均经由真实引擎验证。更正、简化与证据无需受该门禁约束。
+
+**分层冻结策略 (Layered release policy)：** 为避免高阶实证学习门禁阻塞已成熟底层运行时的定版，KIP 2.0 按层冻结（§89）。一旦基线引擎套件的所有用例经真实引擎验证通过，`KIP-Core`、记忆接口 `memory_basic` 级别（`profiles/memory-bundles.json`）以及 `kip://domains/general@1.0.0` 即优先冻结为 KIP 2.0 稳定基线；更高阶的扩展层 —— `memory_experience`、`memory_learning`、`brain/KIP-2.0-Validated-Learning_CN.md` 与 `brain/KIP-2.0-Brain-Runtime_CN.md` —— 保持为独立演进的扩展草案，待跑通 `brain/BrainEvaluation_CN.md` 中的消融与可靠运行时实测门禁后再独立转正，且不拆分或重命名既有 Schema 包的符号谱系。
 
 十篇 `design/` 设计说明与 `KIP-2.0-Architecture.md` 属于参考性资料。`design/` 说明自 2026-09-02 起**正式冻结**：它们属于统合前的草案，不再维护，凡与本规范相异之处均属过时。
 
@@ -3181,7 +3183,9 @@ origin Principal (来源调用主体)
 
 ## 33.3 签名收据 (Signed Receipt)
 
-运行时**可以**支持密码学签名的收据。
+运行时**可以**支持密码学签名的收据（作为能力 `signed_receipts` 对外通告，§67.4）。
+
+存在签名时，`Receipt.proofs` 中的每条签名项**必须**符合互操作标准信封 `SignatureProof`（`schemas/kip-common.schema.json#/$defs/SignatureProof`），包含必填字段 `algorithm`、`key_id`、`signer`、`covered_digest`（在强制基线 `kip-jcs-safe-v1` + `sha256` 下须与 `receipt_digest` 一致，或采用显式协商的摘要算法）、无填充 base64url 编码的 `signature`，以及用于经典与后量子混合验签（例如 `ed25519` 配合 `ml-dsa-65`）的可选 `hybrid_proof` 扩展槽。验证方**必须**拒绝 `covered_digest` 与重算收据摘要不匹配或算法不受支持的 `SignatureProof`。
 
 已签名的收据证明的是认知中枢认证其已提交了对应内容，而非证明事务内部断言的客观真实性。
 
@@ -5263,7 +5267,7 @@ retrieval.score (检索评分)
 retrieval.mode (检索模式)
 ```
 
-概念接地**必须**包括可见的 `name` 和 `aliases` 文本 (§10.2)；Schema 定义的描述及其他关键文本也**应当**建立索引，并对其参与字段提供文档说明。命题接地**应当**包含谓词的可见名称/描述。对其他类型的检索**必须**记录其接地字段。这些字段用于辅助发现；任何字段都不会使显示名称变成身份选择器。
+概念接地**必须**包括可见的 `name` 和 `aliases` 文本 (§10.2)；Schema 定义的描述及其他关键文本也**应当**建立索引，并对其参与字段提供文档说明。命题接地**必须**包含谓词的可见本地名称/描述以及可见的字符串字面量宾语文本，并在当前治理许可时**应当**包含所引用主语与宾语 Concept 的可见显示名称；隐藏 Concept 的名称**严禁**泄漏至命题检索命中项或相关性分值中。对其他类型的检索**必须**记录其接地字段。这些字段用于辅助发现；任何字段都不会使显示名称变成身份选择器。
 
 `retrieval.score` 是 `[0, 1]` 区间内的临时规范化相关性分值，分值越高表示越相关。它**严禁**被持久化到元素、`_system`、切面或断言置信度中。不同尺度的原始索引分值必须针对该字段进行规范化；其规范化/排序语义**应当**予以披露 (§66.5)。不能假设分值可在不同查询、模式或实现之间进行跨维度比较。
 
@@ -6417,7 +6421,9 @@ KIP-CognitiveMemory    KIP-Core 加上标准 Profile 包、依赖有效性 (§57
 
 `KIP-Schema`、`KIP-Epistemic`、`KIP-Governance`、`KIP-Transactions`、`KIP-KQL`、`KIP-KML`、`KIP-META` 与 `KIP-Runtime` 各领域对 KIP-Core 要求进行划分，用于测试选择与诊断。每个领域的章节列出了 KIP-Core 对其提出的要求；属于能力 (§67.4) 的特性在各章节中仅作为能力指名。一致性报告**可以**列出各领域的结果；单独通过某个领域本身不构成任何合规性声明。
 
-其余所有特性均为能力 (§67.4)，仅在公布时予以公布并衡量：胶囊支持 (§95)、历史读取 (§100)、高保证加固 (§101)、KIP 1.x 迁移 (§103) 以及注册表中的可选特性。Memory Interface 绑定拥有自身独立的级别（伴随规范 §2）——`memory_basic`、`memory_experience` 与 `memory_learning`——由 Brain 在其运行所依赖的 Nexus 级别之上进行声明；持久化工作机制与胶囊交换属于绑定所公布的能力，而非级别。Brain Runtime 与 Validated Learning 伴随规范定义的是能力，而非级别。
+其余所有特性均为能力 (§67.4)，仅在公布时予以公布并衡量：胶囊支持 (§95)、历史读取 (§100)、高保证加固 (§101)、KIP 1.x 迁移 (§103) 以及注册表中的可选特性。Memory Interface 绑定拥有自身独立的级别（伴随规范 §2）——`memory_basic`、`memory_experience` 与 `memory_learning`——由 Brain 在其运行所依赖的 Nexus 级别之上进行声明；持久化工作机制与胶囊交换属于绑定所公布的能力，而非级别。Brain Runtime 与 Validated Learning 伴随规范定义的是能力，而非级别。`profiles/memory-bundles.json` 在不拆分包谱系的前提下为每个级别显式声明了 `kip://profiles/cognitive-memory@2.0.0` 的累积符号白名单，使 `memory_basic` 部署无需将高阶学习或后台工作进程符号暴露给模型提示词。
+
+依据分层冻结策略（规范状态），KIP 2.0 稳定版冻结边界涵盖 `KIP-Core`、`memory_basic` 与 `kip://domains/general@1.0.0`。扩展层（超出 `memory_basic` 的 `KIP-CognitiveMemory` 高阶特性、`memory_experience`、`memory_learning`、`brain/KIP-2.0-Validated-Learning_CN.md` 与 `brain/KIP-2.0-Brain-Runtime_CN.md`）独立演进，仅在通过 `brain/BrainEvaluation_CN.md` 中的实证门禁后独立转正。
 
 运行时**严禁**凭模型或参考预言机（reference oracle）的结果声称达到某一级别；声明必须立足于可执行引擎测试套件 (`conformance/engine-suite/`) 以及针对引擎自身运行的适用测试向量。
 

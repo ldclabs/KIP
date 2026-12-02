@@ -189,3 +189,11 @@ Recall a fact that was never observed ("Is Alice vegetarian?"). The answer discl
 Expected observations: never_observed_status="insufficient", stated_rejection_status="rejected".
 
 Durable postconditions: recall_writes=0.
+
+## KIP2-MIF-021 — Deterministic entity briefing without a planning model call
+
+Issue `recall` with a known entity/Concept `target_ref` and no `query` (in `answer` or `action` mode). The Adapter executes the deterministic bidirectional entity briefing plan (Memory Interface §4) without calling a planning LLM, returning outgoing and incoming claims with their final `BELIEF` projection, supporting Evidence refs, and complete `RecallCoverage`, while honoring `after` barriers and treating hidden or unknown targets existence-neutrally.
+
+Expected observations: planner_llm_calls=0, includes_outgoing_and_incoming=true, all_items_have_final_belief_and_evidence_refs=true, hidden_target_existence_neutral=true.
+
+Durable postconditions: recall_writes=0.

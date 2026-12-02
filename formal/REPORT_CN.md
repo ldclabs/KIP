@@ -4,7 +4,7 @@
 
 **[English](./REPORT.md) | [中文](./REPORT_CN.md)**
 
-**日期**：2026-08-15；增补 2026-09-02 (套件 5–7)；最后一次全量运行 2026-09-02 (§12)
+**日期**：2026-08-15；增补 2026-09-02 (套件 5–7)；扩展全量 10 套件运行 2026-12-02 (§12)
 **目标**：`SPECIFICATION.md` (2.0-draft)、`profiles/CognitiveMemoryProfile-2.0.md` 及 `grammar/*.ebnf`
 **工件**：[`alloy/kip-core.als`](./alloy/kip-core.als), [`tla/KipTransactions.tla`](./tla/KipTransactions.tla), [`governance/check_governance.py`](./governance/check_governance.py), [`grammar/check_ebnf.py`](./grammar/check_ebnf.py), [`lifecycle/check_lifecycle.py`](./lifecycle/check_lifecycle.py), [`watch/check_watch.py`](./watch/check_watch.py), [`purge/check_purge.py`](./purge/check_purge.py), [`run.sh`](./run.sh)
 
@@ -79,8 +79,11 @@ C6 值得特别强调：它是在创建/派生/导入/提权/合并/生命周期
 | `AnswersConsistent` | 同一个幂等键永远不会返回两个不同的成功结果 | §34.3 |
 | `SeqDense` | `space_seq` 稠密、单调，仅由发生状态变更的提交分配，且等于提交记录 (Commit Record) 的索引 | §32.8, §33.1, §36.1 |
 | `IdemUniqueCommit` | 每个幂等键最多对应一条提交记录 (Commit Record) | §34 |
-| `VersionsMatchLog` | `_system.version` 等于该元素已提交写入的次数 | §35.5 |
+| `VersionsMatchLog` | `_system.version` 与各分平面计数器均与该元素已提交写入次数精确一致 | §35.1, §35.5 |
+| `NoFalsePlaneConflict` | 分平面守卫（`OF <plane>`）绝不会因其他平面推进 `_system.version` 而被误判冲突中止 | §35.1 |
 | `TypeOK` | 状态类型正确 | — |
+
+截至 2026-12-02 更新，`KipTransactions.tla` 已同时建模元素总版本 `_system.version`（`ver`）与各分平面版本计数器（`planeVer`），并覆盖 `GuardModes = {"none", "element", "plane"}`。其中 `KipTransactions_spec.cfg` 验证双并发平面（`"attributes"`、`"mnemonic"`），`KipTransactions_multielem_spec.cfg` 保留多元素原子提交校验（`{e1, e2}`），`KipTransactions_plane_false_conflict.cfg` 通过注入 `PlaneGuardChecksTotal = TRUE` 复现违反 `NoFalsePlaneConflict` 的假冲突反例，`KipTransactions_plane_witness.cfg` 则见证了在另一平面推进总版本后 `OF <plane>` 写入仍可正常提交（触发 `NoCrossPlaneCommitWitness`）。
 
 ### 错误注入模式 1：快照时验证 (`_toctou.cfg`)
 
@@ -176,8 +179,9 @@ C6 值得特别强调：它是在创建/派生/导入/提权/合并/生命周期
 | P4 级联受阻于保全 (CascadeStopsAtHold) | 经授权的级联擦除未受保全的依赖项，绝不擦除受保全的项 | §60.3 |
 | P5 载荷清除保留记录 (PayloadPurgeKeeps) | `PURGE PAYLOAD` 之后记录保持存活，引用和溯源依然存在，重复执行为 `no_effect` | §60.6, 不变量 34 |
 | P6 不可复活 (NoResurrection) | 存根永不变回复活；已清除的载荷永不返回 | §60.3, §60.6 |
+| P7 存根保持认知根 (StubPreservesRoots) | 对 Evidence 存根化或载荷清除后仍保留其 `provenance_root_group`，使同源引用不会虚增独立根计数、独立根也不会误合并 | §23, §60.3 |
 
-运行结果（`run.sh` 第 7 节）：规范模式在所有见证轨迹下全部成立（级联擦除未受保全的依赖项、保全阻止级联、载荷清除）。`--hold-after-policy` 违反 P1（受保全元素在 `authorized_cascade` 下被擦除），`--no-stub` 违反 P3（当 Evidence 在 `tombstone_reference` 下被清除时，Assertion 的引用悬空），`--payload-drops-citations` 违反 P5。
+运行结果（`run.sh` 第 7 节）：规范模式在所有见证轨迹下满足 P1–P7（级联擦除未受保全的依赖项、保全阻止级联、载荷清除、以及存根化后的 `provenance_root_group` 检查）。`--hold-after-policy` 违反 P1（受保全元素在 `authorized_cascade` 下被擦除），`--no-stub` 违反 P3（当 Evidence 在 `tombstone_reference` 下被清除时，Assertion 的引用悬空），`--payload-drops-citations` 违反 P5，`--stub-drops-root-group` 违反 P7（指向存根化 `E1` 的同源引用独立根数从 1 虚增为 2）。
 
 ---
 
@@ -231,10 +235,10 @@ Profile §5.11 原先表述为静默 Watch“在 `due_at` 到期且无匹配时�
 
 ## 10. 有意未验证的内容
 
-- **版本平面 (§35.1, 2026-09-02)**：`KipTransactions.tla` 为每个元素维护一个单一版本计数器，即裸形式的 `EXPECT VERSION`。携带 `OF ATTRIBUTES` 的守卫不会被 Facet 衰减扫描所破坏，以及不同平面上的两条守卫可一同提交，由 TX-027 / TX-028 声明，目前尚未进行模型检测；扩展 TLA+ 模型只需为每个平面增加一个计数器并让守卫命名对应平面。
+- **版本平面 (§35.1) — 已于 2026-12-02 闭合**：2026-09-02 快照中尚未建模的分平面守卫现已在 `KipTransactions.tla` 中扩展为 `(ver[e], planeVer[e][plane])`，完成了 `NoFalsePlaneConflict`、元素级与分平面 `LogExpectationsConsistent`、`VersionsMatchLog`、跨平面并发提交正向见证（`KipTransactions_plane_witness.cfg`）及忽略平面的错误注入（`KipTransactions_plane_false_conflict.cfg`）的模型检测。
 - **信念/投影策略、置信度公式、遗忘曲线、排名算法**：规范有意不予规定（Architecture §21.1–§21.2）。
 - **长期记忆质量、学习收敛性、自我模型连贯性**：这些属于 Brain + 模型的实证性质；规范自身明确指出恰当的评测工具是消融基准测试（§21.3，Architecture §21.3），而非数学证明。
-- **Alloy 模型内部的物理清除 (§19.3, §29.7)**：Alloy 范围保持 `Live` 单调递增；擦除由套件 7 独立验证，套件 7 未建模 Alloy 性质与清除的交互（根据 §60.3，被清除的 Evidence 根节点仍通过其存根计入独立性；该交互被声明，未在 Alloy 中检测）。
+- **Alloy 模型内部的物理清除 (§19.3, §29.7)**：Alloy 范围保持 `Live` 单调递增；擦除由套件 7 独立验证。自 2026-12-02 起，套件 7（`formal/purge/check_purge.py`）已新增性质 `P7 StubPreservesRoots`（及错误注入 `--stub-drops-root-group`），验证对 Evidence 存根化或载荷清除后 `provenance_root_group` 独立根计数守恒（§23, §60.3）；完整的多跳派生图仍由 Alloy 与擦除分开检测。
 - **裁决规则本身**：套件 5 固定了一个确定性规则（`adopt-if-better-v1`）以供运行验证；Brain 选用何种具体规则属于策略范畴，检查的性质侧重于归因、基线和可复算性，而非该规则本身是否明智。
 - **胶囊规范化/哈希摘要 (§37.7)**：确定性序列化属于测试向量范畴（由一致性套件负责），非模型检测问题。
 - **密码学完整性（签名验证、哈希防碰撞）**：假设哈希无碰撞且签名不可伪造；§37.8 的“完整性 ≠ 真实性”在权限模型中通过结构化方式强制实施。
@@ -265,4 +269,21 @@ formal/run.sh
 | 6 Watch 触发机制 | 规范与单守卫变体均满足 W1–W6；`--no-guard --no-client-key` 重复触发，`--premature-silence` 无因抢跑触发 |
 | 7 物理清除 / 法律保全 / 载荷清除 | P1–P6 全部成立；三个错误注入均产生预期的反例 |
 
-该次运行晚于 2026-09-02 的草案修订（§14.2 废弃替代作为修订、§35.1 版本平面、§52.5 `TRANSITION`、§31.3 `governance.authority_class`）。这些修订均未改变模型所检查的本质内容：Alloy 的 `authority` 关系即为 §31.3 命名的字段，套件 1 和 5 中的生命周期迁移即为 `TRANSITION` 所表达的跃迁，TLA+ 模型中每个元素的单计数器即为裸形式的 `EXPECT VERSION`。模型**尚未**涵盖的内容已列于第 10 节：§35.1 的平面计数器是唯一尚未形式化建模的新机制。
+该次运行晚于 2026-09-02 的草案修订（§14.2 废弃替代作为修订、§35.1 版本平面、§52.5 `TRANSITION`、§31.3 `governance.authority_class`）。这些修订均未改变模型所检查的本质内容：Alloy 的 `authority` 关系即为 §31.3 命名的字段，套件 1 和 5 中的生命周期迁移即为 `TRANSITION` 所表达的跃迁，当时 TLA+ 模型中每个元素的单计数器对应裸形式的 `EXPECT VERSION`。
+
+### 全部 10 套件全量运行 —— 2026-12-02
+
+`formal/run.sh` 全部 10 个套件在同一台机器上完整运行（OpenJDK 21.0.13、Alloy 6.2.0、TLC 2.19、Python 3.15.2、Node 26.13.0），**退出码 0（`ALL VERIFICATION SUITES PASS`）**：
+
+| 套件 | 运行结果 |
+|---|---|
+| 1 Alloy 核心数据模型 | C1–C7 UNSAT；R1–R4 SAT |
+| 2 TLC 事务模型 | `_spec.cfg`（双平面）与 `_multielem_spec.cfg`（双元素）满足全部不变式含 `NoFalsePlaneConflict`；`_toctou.cfg`、`_noretain.cfg`、`_plane_false_conflict.cfg` 与 `_plane_witness.cfg` 均产出预期反例/见证 |
+| 3 治理策略评估 | 10,939,388 次决策检查，P1–P6 全部成立 |
+| 4 EBNF 文法检查 | KQL (80)、KML (103)、META (107)，62 个共享非终结符（2 项白名单），G1–G5 PASS |
+| 5 技能生命周期 / 后果通道 | 规范与 `--self-graded` 均满足 I1–I11；全部 9 个错误注入均产出预期反例 |
+| 6 并发 Watch 触发 | 规范与双单守卫变体均满足 W1–W6；2 个错误注入均产出预期反例 |
+| 7 物理清除 / 法律保全 / 载荷清除 | P1–P7 全部成立（含存根 `provenance_root_group` 独立根计数守恒）；全部 4 个错误注入（含 `--stub-drops-root-group`）均产出预期反例 |
+| 8 世界时间 | 336 条见证断言、112,896 对穷举、43,008 推理对、40,000 采样三元组；T1–T9 与 P1–P3 成立；全部 7 个错误注入均产出预期反例 |
+| 9 草稿词汇治理 | 16,476 状态，V1–V7 全部成立；全部 5 个错误注入均产出预期反例 |
+| 10 Node 契约、摘要与引擎套件形状 | 8/8 工件摘要校验通过；126/126 契约、Memory Interface、可靠性与引擎套件形状测试通过 |

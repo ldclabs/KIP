@@ -157,17 +157,29 @@ function lowerOrderItem(item: OrderItem): OrderByItem {
   return { variable, direction, aggregation: func, ...(distinct ? { distinct } : {}) }
 }
 
+type WhereDialect = 'kql' | 'raw'
+
 export function lowerWhere(clause: { patterns: WherePattern[] }): WhereClause[] {
-  return clause.patterns.map(lowerWherePattern)
+  return clause.patterns.map((pattern) => lowerWherePattern(pattern, 'kql'))
 }
 
-function lowerWherePattern(pattern: WherePattern): WhereClause {
+/**
+ * Lowers a raw selection WHERE block (KML mutations and EXPORT CAPSULE).
+ * Rejects KQL-only forms: SearchPattern (approximate retrieval), virtual
+ * BELIEF / BELIEF SLOT projections, and predicate path/alternation traversals
+ * (Spec §43.8, §52.7, Invariant 48).
+ */
+export function lowerRawWhere(clause: { patterns: WherePattern[] }): WhereClause[] {
+  return clause.patterns.map((pattern) => lowerWherePattern(pattern, 'raw'))
+}
+
+function lowerWherePattern(pattern: WherePattern, dialect: WhereDialect): WhereClause {
   switch (pattern.kind) {
     case 'ConceptPattern':
       return {
         Concept: {
           variable: varName(pattern.variable.name, pattern.variable.range),
-          matcher: lowerObjectMatcher(pattern.matcher)
+          matcher: lowerObjectMatcher(pattern.matcher, dialect)
         }
       }
 
@@ -177,7 +189,7 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
           variable: pattern.variable
             ? varName(pattern.variable.name, pattern.variable.range)
             : null,
-          matcher: lowerPropositionMatcher(pattern.tuple)
+          matcher: lowerPropositionMatcher(pattern.tuple, dialect)
         }
       }
 
@@ -185,7 +197,7 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
       return {
         Assertion: {
           variable: varName(pattern.variable.name, pattern.variable.range),
-          matcher: lowerObjectMatcher(pattern.matcher)
+          matcher: lowerObjectMatcher(pattern.matcher, dialect)
         }
       }
 
@@ -193,7 +205,7 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
       return {
         Evidence: {
           variable: varName(pattern.variable.name, pattern.variable.range),
-          matcher: lowerObjectMatcher(pattern.matcher)
+          matcher: lowerObjectMatcher(pattern.matcher, dialect)
         }
       }
 
@@ -201,7 +213,7 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
       return {
         Activity: {
           variable: varName(pattern.variable.name, pattern.variable.range),
-          matcher: lowerObjectMatcher(pattern.matcher)
+          matcher: lowerObjectMatcher(pattern.matcher, dialect)
         }
       }
 
@@ -211,13 +223,19 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
           variable: pattern.variable
             ? varName(pattern.variable.name, pattern.variable.range)
             : null,
-          subject: lowerTerm(pattern.subject),
+          subject: lowerTerm(pattern.subject, dialect),
           field: lowerSymbol(pattern.field),
-          object: lowerTerm(pattern.object)
+          object: lowerTerm(pattern.object, dialect)
         }
       }
 
     case 'BeliefPattern': {
+      if (dialect === 'raw') {
+        throw invalidSyntax(
+          'BELIEF is a read-only Epistemic Projection and cannot appear in a mutation or export selection',
+          pattern.range
+        )
+      }
       let target: BeliefTarget
       if (pattern.proposition) {
         target = {
@@ -238,9 +256,9 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
         }
         target = {
           Tuple: {
-            subject: lowerPropositionSubject(pattern.subject),
+            subject: lowerPropositionSubject(pattern.subject, dialect),
             predicate: { Atom: lowerPredAtom(pattern.predicate) },
-            object: lowerTerm(pattern.object)
+            object: lowerTerm(pattern.object, dialect)
           }
         }
       }
@@ -253,15 +271,27 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
     }
 
     case 'BeliefSlotPattern':
+      if (dialect === 'raw') {
+        throw invalidSyntax(
+          'BELIEF SLOT is a read-only Epistemic Projection and cannot appear in a mutation or export selection',
+          pattern.range
+        )
+      }
       return {
         BeliefSlot: {
           variable: varName(pattern.variable.name, pattern.variable.range),
-          subject: lowerPropositionSubject(pattern.subject),
+          subject: lowerPropositionSubject(pattern.subject, dialect),
           predicate: lowerPredAtom(pattern.predicate)
         }
       }
 
     case 'SearchPattern':
+      if (dialect === 'raw') {
+        throw invalidSyntax(
+          'a Search Pattern is approximate and cannot select mutation or export targets (Spec §43.8, §52.7)',
+          pattern.range
+        )
+      }
       if (!pattern.limit) {
         throw invalidSyntax(
           'a Search Pattern requires LIMIT: it bounds the candidate set (Spec §43.8)',
@@ -291,13 +321,13 @@ function lowerWherePattern(pattern: WherePattern): WhereClause {
           pattern.range
         )
       }
-      return { Not: pattern.patterns.map(lowerWherePattern) }
+      return { Not: pattern.patterns.map((p) => lowerWherePattern(p, dialect)) }
 
     case 'OptionalClause':
-      return { Optional: pattern.patterns.map(lowerWherePattern) }
+      return { Optional: pattern.patterns.map((p) => lowerWherePattern(p, dialect)) }
 
     case 'UnionClause':
-      return { Union: pattern.patterns.map(lowerWherePattern) }
+      return { Union: pattern.patterns.map((p) => lowerWherePattern(p, dialect)) }
   }
 }
 
@@ -305,12 +335,15 @@ export function containsSearch(patterns: WherePattern[]): boolean {
   return patterns.some(
     (pattern) =>
       pattern.kind === 'SearchPattern' ||
-      ((pattern.kind === 'OptionalClause' || pattern.kind === 'UnionClause') &&
+      ((pattern.kind === 'OptionalClause' || pattern.kind === 'UnionClause' || pattern.kind === 'NotClause') &&
         containsSearch(pattern.patterns))
   )
 }
 
-export function lowerPropositionMatcher(tuple: PropositionTuple): PropositionMatcher {
+export function lowerPropositionMatcher(
+  tuple: PropositionTuple,
+  dialect: WhereDialect = 'kql'
+): PropositionMatcher {
   if (tuple.id) return { Id: lowerScalar(tuple.id) }
   if (!tuple.subject || !tuple.predicate || !tuple.object) {
     throw invalidSyntax(
@@ -318,11 +351,18 @@ export function lowerPropositionMatcher(tuple: PropositionTuple): PropositionMat
       tuple.range
     )
   }
+  const predicate = lowerPredicate(tuple.predicate)
+  if (dialect === 'raw' && 'Path' in predicate) {
+    throw invalidSyntax(
+      'predicate alternation and hop quantifiers are KQL traversal forms and are not allowed in mutation or export selections',
+      tuple.predicate.range
+    )
+  }
   return {
     Tuple: {
-      subject: lowerPropositionSubject(tuple.subject),
-      predicate: lowerPredicate(tuple.predicate),
-      object: lowerTerm(tuple.object)
+      subject: lowerPropositionSubject(tuple.subject, dialect),
+      predicate,
+      object: lowerTerm(tuple.object, dialect)
     }
   }
 }
@@ -391,23 +431,23 @@ function lowerPredAtom(atom: PredicateAtom): PredAtom {
   }
 }
 
-export function lowerTerm(term: CstTerm): Term {
+export function lowerTerm(term: CstTerm, dialect: WhereDialect = 'kql'): Term {
   switch (term.kind) {
     case 'VariableRef':
       return { Variable: varName(term.name, term.range) }
     case 'ParameterRef':
       return { Param: paramName(term.name) }
     case 'ObjectPattern':
-      return { Match: lowerObjectMatcher(term) }
+      return { Match: lowerObjectMatcher(term, dialect) }
     case 'PropositionTuple':
-      return { Proposition: lowerPropositionMatcher(term) }
+      return { Proposition: lowerPropositionMatcher(term, dialect) }
     default:
       return { Literal: lowerKipValue(term) }
   }
 }
 
 /** A Proposition subject is always an Element reference, never a Literal. */
-function lowerPropositionSubject(term: CstTerm): Term {
+function lowerPropositionSubject(term: CstTerm, dialect: WhereDialect = 'kql'): Term {
   switch (term.kind) {
     case 'StringLiteral':
     case 'NumberLiteral':
@@ -418,26 +458,33 @@ function lowerPropositionSubject(term: CstTerm): Term {
         term.range
       )
     default:
-      return lowerTerm(term)
+      return lowerTerm(term, dialect)
   }
 }
 
-export function lowerObjectMatcher(pattern: ObjectPattern): ObjectMatcher {
-  return Object.fromEntries(lowerEntries(pattern.members, lowerMatchValue))
+export function lowerObjectMatcher(
+  pattern: ObjectPattern,
+  dialect: WhereDialect = 'kql'
+): ObjectMatcher {
+  return Object.fromEntries(lowerEntries(pattern.members, (expr) => lowerMatchValue(expr, dialect)))
 }
 
-export function lowerMatchValue(expr: Expression): MatchValue {
+export function lowerRawObjectMatcher(pattern: ObjectPattern): ObjectMatcher {
+  return lowerObjectMatcher(pattern, 'raw')
+}
+
+export function lowerMatchValue(expr: Expression, dialect: WhereDialect = 'kql'): MatchValue {
   switch (expr.kind) {
     case 'VariableRef':
       return { Variable: varName(expr.name, expr.range) }
     case 'ParameterRef':
       return { Param: paramName(expr.name) }
     case 'ArrayLiteral':
-      return { Array: expr.elements.map(lowerMatchValue) }
+      return { Array: expr.elements.map((el) => lowerMatchValue(el, dialect)) }
     case 'ObjectPattern':
-      return { Match: lowerObjectMatcher(expr) }
+      return { Match: lowerObjectMatcher(expr, dialect) }
     case 'PropositionTuple':
-      return { Proposition: lowerPropositionMatcher(expr) }
+      return { Proposition: lowerPropositionMatcher(expr, dialect) }
     default:
       return { Literal: lowerKipValue(expr) }
   }

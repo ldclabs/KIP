@@ -206,9 +206,9 @@ verify signatures.
 | Export                             | Description                                              |
 | ---------------------------------- | -------------------------------------------------------- |
 | `tokenize(source)`                 | Tokenize KIP source into `Token[]`                       |
-| `parse(source)`                    | Parse into `{ ast: Program, diagnostics: Diagnostic[] }` |
+| `parse(source, options?)`          | Parse into `{ ast: Program, diagnostics: Diagnostic[] }` (enforces protocol budget by default) |
 | `format(source, options?)`         | AST-based formatting with comment preservation           |
-| `diagnose(source)`                 | Return syntax, static-semantic, and executable diagnostics |
+| `diagnose(source, options?)`       | Return budget, syntax, static-semantic, and executable diagnostics |
 | `validateExecutable(program)`      | Check every parsed statement can lower to executable AST |
 | `analyzeSemantics(program)`        | Spec SHOULD/MUST checks decidable without a live schema  |
 | `parseCanonicalJson(source)`       | Strictly decode portable JSON before binding or hashing  |
@@ -216,15 +216,20 @@ verify signatures.
 | `lower(program)`                   | Lower one command to the executable `Command` AST        |
 | `lowerAll(program)`                | Lower every command in a multi-statement program         |
 | `lowerStatement(statement)`        | Lower a single statement                                 |
+| `buildAssertOperation(input)`      | Build a validated hot-path KML `ASSERT` `Operation` AST  |
+| `buildEntityBriefingQuery(input)`  | Build the deterministic bidirectional entity briefing KQL `Operation` AST |
+| `buildBeliefSlotQuery(input)`      | Build a deterministic `BELIEF SLOT` KQL `Operation` AST  |
+| `HOT_PATH_TOOL_SCHEMAS`            | Flat model-facing JSON Schemas (no `oneOf`/`anyOf`/`allOf`) for hot-path builders |
 | `parseTimestamp(value)`            | Strict UTC-millisecond Timestamp, real calendar date     |
 | `parseTimePoint(value)`            | A `valid_time` endpoint: instant, time bound or null     |
 | `MemorySession`                    | Build scoped requests for all five Memory Interface intents and retain receipt barriers and the attention cursor |
 | `deriveIdempotencyKey(...)`        | Derive a retry key from the operation, Space, scope and logical input |
+| `assertValidDigest(digest)` / `validateSourceCapture(...)` | Host-side strict `sha256:<64 hex>` capture validation |
 | `checkBudget(source)`              | Enforce length and nesting ceilings (`KIP_4002`)         |
 | `checkBatchBudget(count)`          | Enforce the command-count ceiling (`KIP_4002`)           |
-| `KipSyntaxError`                   | Thrown by `lower` / `checkBudget`, carries a KIP code    |
+| `KipSyntaxError`                   | Thrown by `lower` / `checkBudget` / `parse`, carries a KIP code |
 | `TokenType`                        | Enum of all token types                                  |
-| `KEYWORDS` / `FUNCTIONS`           | Keyword map and built-in function set                    |
+| `KEYWORDS` / `FILTER_FUNCTIONS` / `UPDATE_FUNCTIONS` / `FUNCTIONS` | Keyword map and context-separated built-in function sets |
 | `PARSER_VERSION` / `KIP_SPEC_REVISION` | Grammar version and the spec revision it targets     |
 
 ### AST Node Types

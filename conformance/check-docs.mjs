@@ -16,13 +16,15 @@ const MAINTAINED_DIRS = ['', 'brain', 'profiles', 'conformance', 'formal', 'migr
 const ENGLISH_ONLY = new Set([
   'AGENTS.md',
   'brain/KIPVocabulary.md',
+  'brain/KIPVocabulary-basic.md',
   'conformance/README.md',
   'conformance/Brain-Implementation-Evidence.md',
   'conformance/KIP-2.0-Cognitive-Tests.md',
   'conformance/KIP-2.0-Conformance-Tests.md',
   'conformance/KIP-2.0-Memory-Interface-Tests.md',
   'conformance/KIP-2.0-Reliability-Tests.md',
-  'conformance/engine-suite/README.md'
+  'conformance/engine-suite/README.md',
+  'skill/kip-memory/SKILL.md'
 ])
 
 function collectMarkdownFiles() {
@@ -38,6 +40,9 @@ function collectMarkdownFiles() {
   }
   if (existsSync(path.join(root, 'conformance/engine-suite/README.md'))) {
     files.push('conformance/engine-suite/README.md')
+  }
+  if (existsSync(path.join(root, 'skill/kip-memory/SKILL.md'))) {
+    files.push('skill/kip-memory/SKILL.md')
   }
   return files.sort()
 }

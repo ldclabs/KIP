@@ -86,5 +86,31 @@ for (const pin of pinned) {
   }
   if (changed) await writeFile(new URL(pin.file, base), JSON.stringify(doc, null, 2) + '\n')
 }
+// Keep embedded Capsule fixtures inside engine-suite pinned to current package & canonical digest.
+{
+  const fixtureFile = 'conformance/engine-suite/draft-promotion-and-capsule.json'
+  const fixtureUrl = new URL(fixtureFile, base)
+  const fixture = parseCanonicalJson(await readFile(fixtureUrl, 'utf8'))
+  const memory = parseCanonicalJson(await readFile(new URL('profiles/cognitive-memory-2.0.0.schema.json', base), 'utf8'))
+  let changed = false
+  for (const c of fixture.cases ?? []) {
+    const cap = c.params?.capsule
+    if (!cap) continue
+    for (const dep of cap.payload?.schema_dependencies ?? []) {
+      if (dep.package_ref !== 'kip://profiles/cognitive-memory@2.0.0') continue
+      if (dep.content_digest !== memory.integrity.content_digest) {
+        if (write) { dep.content_digest = memory.integrity.content_digest; changed = true }
+        else { failures++; console.error('FAIL embedded capsule dependency digest:', fixtureFile) }
+      }
+    }
+    const { integrity, ...body } = cap
+    const digest = hash(body)
+    if (integrity.digest_profile !== 'kip-jcs-safe-v1' || integrity.content_digest !== digest) {
+      if (write) { integrity.digest_profile = 'kip-jcs-safe-v1'; integrity.content_digest = digest; changed = true }
+      else { failures++; console.error('FAIL embedded capsule digest:', fixtureFile) }
+    }
+  }
+  if (changed) await writeFile(fixtureUrl, JSON.stringify(fixture, null, 2) + '\n')
+}
 if (failures) process.exitCode = 1
 else console.log(`${write ? 'Updated' : 'Verified'} ${files.length} artifact digests.`)

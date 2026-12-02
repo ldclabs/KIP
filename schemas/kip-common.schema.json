@@ -15,6 +15,91 @@
       "type": "string",
       "pattern": "^sha256:[0-9a-f]{64}$"
     },
+    "AgileDigest": {
+      "type": "string",
+      "description": "Algorithm-agile digest covering the mandatory sha256 baseline and negotiated stronger/PQ-era hash algorithms.",
+      "pattern": "^(?:sha256:[0-9a-f]{64}|sha384:[0-9a-f]{96}|sha512:[0-9a-f]{128}|sha3-256:[0-9a-f]{64}|sha3-512:[0-9a-f]{128}|blake3:[0-9a-f]{64})$"
+    },
+    "Base64Url": {
+      "type": "string",
+      "description": "Unpadded RFC 4648 base64url byte string.",
+      "pattern": "^[A-Za-z0-9_-]{16,16384}$"
+    },
+    "SignatureAlgorithm": {
+      "type": "string",
+      "description": "Registered or negotiated signature algorithm identifier (for example ed25519, ecdsa-p256-sha256, ml-dsa-65, ml-dsa-87, or a hybrid scheme such as ed25519+ml-dsa-65).",
+      "pattern": "^[a-z0-9][a-z0-9.+_-]{1,63}$"
+    },
+    "SignatureProofComponent": {
+      "type": "object",
+      "description": "Companion signature proof for classical + post-quantum hybrid verification (for example ed25519 paired with ml-dsa-65).",
+      "properties": {
+        "algorithm": {
+          "$ref": "#/$defs/SignatureAlgorithm"
+        },
+        "key_id": {
+          "$ref": "#/$defs/Ref"
+        },
+        "signer": {
+          "$ref": "#/$defs/Ref"
+        },
+        "covered_digest": {
+          "$ref": "#/$defs/AgileDigest"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64Url"
+        },
+        "signed_at": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "algorithm",
+        "key_id",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "SignatureProof": {
+      "type": "object",
+      "description": "Standard interoperable signature envelope for Capsules, Schema Packages, Policies, and Signed Receipts (Spec §33.3, §37.8). Baseline canonicalization remains kip-jcs-safe-v1 + sha256; hybrid_proof enables classical + post-quantum dual verification.",
+      "properties": {
+        "algorithm": {
+          "$ref": "#/$defs/SignatureAlgorithm"
+        },
+        "key_id": {
+          "$ref": "#/$defs/Ref"
+        },
+        "signer": {
+          "$ref": "#/$defs/Ref"
+        },
+        "covered_digest": {
+          "$ref": "#/$defs/AgileDigest"
+        },
+        "signature": {
+          "$ref": "#/$defs/Base64Url"
+        },
+        "signed_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "hybrid_proof": {
+          "$ref": "#/$defs/SignatureProofComponent"
+        }
+      },
+      "required": [
+        "algorithm",
+        "key_id",
+        "signer",
+        "covered_digest",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
     "ArtifactPin": {
       "type": "object",
       "properties": {

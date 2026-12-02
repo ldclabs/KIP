@@ -10,7 +10,7 @@
 DESCRIBE PRIMER MODE "compact"
 ```
 
-[词汇速查卡](./KIPVocabulary.md)（仅英文，由 Schema 包生成）以每个符号一行的形式列出标准类型、谓词、Facet 与结构字段；Primer 会补充本 Space 自己的草稿符号。
+[词汇速查卡](./KIPVocabulary.md)（仅英文，由 Schema 包生成）以每个符号一行的形式列出标准类型、谓词、Facet 与结构字段；对于 `memory_basic` 部署，请优先加载按级别裁剪的[基础词汇速查卡](./KIPVocabulary-basic.md)（约 6 KB，替代 100 KB+ 的完整规范与 Profile），并由 Primer 补充本 Space 自己的草稿符号。
 
 接地不熟悉的实体，保留歧义性。关键字搜索是基线；仅在声明支持时使用语义/混合搜索。搜索未命中并非规范意义上的不存在。
 
@@ -47,7 +47,7 @@ FOR TIME :world_time
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "ledger"}
 ```
 
-读取某个已知实体的全部记录时，用一条有界查询而不是搜索：两个方向的声明，按新到旧，每条附带最终信念和做出它的 Assertion。用游标分页；没有可见声明的实体返回零行，这并不代表不存在。
+读取某个已知实体的全部记录时，用一条有界查询而不是搜索：两个方向的声明，按新到旧，每条附带最终信念和做出它的 Assertion（亦对应记忆接口 §4 中仅传 `target_ref` 的确定性无模型实体简报契约，或 `@ldclabs/kip-lang` 的 `buildEntityBriefingQuery` 构建器）。用游标分页；没有可见声明的实体返回零行，这并不代表不存在。
 
 ```kip
 FIND(?p, ?belief.status, ?a)

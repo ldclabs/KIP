@@ -15,8 +15,8 @@
     "verified_against": "All 449 cases in 27 fixtures passed with zero skips on the Rust Nexus and kip-do in workerd at the recorded anda-db revision.",
     "verified_head": "e9c4959a24619fcf84b0e8afaf199dd19b44b09b"
   },
-  "fixtures": 27,
-  "cases": 449,
+  "fixtures": 29,
+  "cases": 467,
   "revised_on_import": [
     {
       "fixture": "core-truth-neutrality.json",
@@ -131,8 +131,20 @@
       "fixture": "preview-and-search.json",
       "change": "Checks the KML preview's predicted create, subsequent change stream and client key, the active Primer, search composition under kip:memory-default, placement restrictions, truth-neutral ENSURE and name-only UPSERT rejection.",
       "verification": "The portable runner passed all 449 cases in 27 fixtures with zero skips against anda-db e9c4959a24619fcf84b0e8afaf199dd19b44b09b. The Rust adapter submitted PreparedRequests to the Cognitive Nexus. The TypeScript adapter sent requests to kip-do Durable Objects in workerd. Both used the runner's assertions on the raw envelopes."
+    },
+    {
+      "fixtures": [
+        "preview-and-search.json",
+        "draft-promotion-and-capsule.json",
+        "exposure-log.json"
+      ],
+      "change": "Added pending_engine executable cases for §66.4 Proposition string-literal object keyword grounding (3 cases in preview-and-search.json), SCHEMA-023 draft symbol lineage and Capsule export/import-preview boundaries (7 cases in draft-promotion-and-capsule.json), and RT-035 exposure_log non-cognition and explicit guarded reinforcement (8 cases in exposure-log.json)."
     }
   ],
-  "not_yet_covered": "Promotion of a draft symbol, Capsule mapping of draft symbols, a Principal holding only propose_schema, the exposure log and attention recall have Conformance/Memory Interface vectors and oracle cases only; both engines test promotion and the propose_schema boundary, and the Rust engine Capsule mapping, in their own suites, which is not evidence from this one.",
-  "pending_engine": []
+  "not_yet_covered": "Promotion of a draft symbol via administrative lineage mapping, a Principal holding only propose_schema, exposure_log read_audit/erasure verification across Principals, and Memory Interface attention recall remain verified by Conformance/Memory Interface vectors and oracle cases (pending multi-principal engine-suite harness support).",
+  "pending_engine": [
+    "draft-promotion-and-capsule",
+    "exposure-log",
+    "preview-and-search"
+  ]
 }

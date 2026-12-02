@@ -53,6 +53,8 @@ irrelevant/shuffled memory control           无关/打乱记忆对照组
 | 前瞻记忆 | 伴随重启的到期/匹配/不匹配场景 | 遗漏义务或虚假打扰 |
 | 遗忘擦除 | 范围删除后的召回/重新导出/重放 | 已删除字节仍作为语义记忆存活 |
 
+词汇与记忆载体的扩展消融受 2.0 范围门禁约束（规范 Status）。在决定是否将新的高频通用领域概念类型（例如 `Project`、`Tool`，或带有摘要文本与 `mentions` 结构引用的句级载体 `Statement`）纳入 `kip://domains/general` 之前，应先在 Space 局部草稿词汇（`DEFINE CONCEPT TYPE`）中原型化，并在保留集的长尾召回任务上与纯三元组抽取做配对消融实验；仅当实测召回率与精确率增益足以支撑新增词汇面时，再纳入标准包。
+
 公开基准版本可作为补充测试集，绝不能代表整个门禁。LongMemEval 针对长期交互召回、时序推理、更新与弃权 (abstention)；LoCoMo-Plus 强调潜在隐式约束；LongMemEval-V2 增加了环境状态、工作流、陷阱与前提感知。固定确切的数据集/制品版本并审查任务/标签质量，绝不能假定基准名称本身能证明覆盖度。参考来源：[LongMemEval](https://arxiv.org/abs/2410.10813), [LoCoMo-Plus](https://aclanthology.org/2026.acl-long.1150/), [LongMemEval-V2](https://arxiv.org/abs/2605.12493)。
 
 ## 4. 统计与成本报告 (Statistical and cost reporting)

@@ -387,7 +387,7 @@ Use literals directly:
 (Service, healthy, true)
 ```
 
-Do not invent Concept nodes for primitive values unless the domain requires named semantics.
+Do not invent Concept nodes for primitive values unless the domain requires named semantics. Do not encode epistemic hedging or uncertainty inside a literal string (for example `"probably Tokyo"` or `"tentatively Tuesday"`): keep the Proposition's object clean and record uncertainty on the Assertion using `mode` (`inferred` / `predicted` / `hypothetical`), `stance: "uncertain"`, optional `confidence`, or a `TimeBound` (`{earliest, latest}`).
 
 # 18. Event Formation
 
@@ -448,7 +448,7 @@ If the trace explicitly contains expected and actual observation, preserve both.
 
 # 22. Commitment Formation
 
-Create Commitment for promises, deadlines, follow-ups, reminders, and future obligations. Resolve maker, beneficiary, due time, status, and topic when possible.
+Create Commitment for promises, deadlines, follow-ups, reminders, one-off todos/plans, and future obligations. Resolve maker, beneficiary, due time, status, and topic when possible. Do not mint ad-hoc draft predicates such as `plans_to_*` or `will_do_*` for one-off plans or reminders: they belong in `Commitment` so prospective recall and due-time attention find them reliably.
 
 Commitment does not automatically schedule an external action.
 
@@ -563,6 +563,13 @@ Preserve imported mode/provenance. Do not relabel imported statements as local o
 # 30. Schema Evolution
 
 Formation is not normally Schema administrator. If a type/predicate is missing, prefer an existing generic schema, safely preserve unresolved cognition, or request Schema review. Do not auto-activate a new Package for one write.
+
+To prevent "one-sentence-one-predicate" fragmentation and cross-session naming drift (such as `release_time` vs `release_scheduled_for`), call `DEFINE PREDICATE` **only** when the relation genuinely needs slot queries (`BELIEF SLOT`), temporal succession (§25.4), or structured conflict resolution (§21.11). Before minting a new Predicate:
+
+- inspect the Space's existing draft symbols in `DESCRIBE PRIMER` and reuse any matching predicate;
+- record one-off todos, reminders, and future plans as `Commitment` Concepts rather than `plans_to_*` predicates;
+- keep uncertainty in `Assertion.mode` / `Assertion.stance` (and `TimeBound`) rather than baking qualifiers into predicate names or string literals;
+- keep episodic notes and long-tail contextual facts as `Event` / `Insight` (with `involves` / `mentions`) or Evidence-only with a `review_schema` SleepTask when no durable slot semantics are needed.
 
 # 31. Retention
 

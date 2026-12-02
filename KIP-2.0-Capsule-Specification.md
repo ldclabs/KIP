@@ -111,6 +111,8 @@ The reference canonicalizer and golden vectors are shipped with `packages/kip-la
 
 A Capsule signature proves that a signer attested to a content digest/scope.
 
+When `capsule_signatures` is advertised, every entry in `integrity.signatures` MUST conform to `schemas/kip-common.schema.json#/$defs/SignatureProof` (`algorithm`, `key_id`, `signer`, `covered_digest`, unpadded base64url `signature`, and optional `signed_at`, `scope`, and `hybrid_proof`). `kip-jcs-safe-v1` with `sha256` remains the mandatory baseline digest; `algorithm`, `covered_digest`, and `hybrid_proof` provide explicit algorithm agility across classical (`ed25519`, `ecdsa-p256-sha256`), post-quantum (`ml-dsa-65`, `ml-dsa-87`), and hybrid schemes. When `hybrid_proof` is present, a verifier claiming hybrid verification MUST verify both the primary proof and `hybrid_proof` against the artifact digest; unknown algorithms MUST fail verification explicitly rather than silently pass.
+
 It does not prove:
 
 ```text

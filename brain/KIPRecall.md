@@ -13,7 +13,9 @@ DESCRIBE PRIMER MODE "compact"
 ```
 
 The [vocabulary card](./KIPVocabulary.md) lists the standard types, Predicates, Facets and
-Structural Fields in one line each; the Primer adds this Space's own draft symbols.
+Structural Fields in one line each; for `memory_basic` deployments, load the trimmed
+[basic vocabulary card](./KIPVocabulary-basic.md) instead (~6 KB vs 100 KB+ for the full
+specification and Profile), and let `DESCRIBE PRIMER` add this Space's own draft symbols.
 
 Ground unfamiliar entities, preserving ambiguity. Keyword is the baseline; use
 semantic/hybrid only where advertised. A search miss is not canonical absence.
@@ -59,7 +61,9 @@ WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "l
 
 To read everything held about one known entity, use one bounded query instead of a
 search: claims in both directions, newest first, each with its final belief and the
-Assertion that made it. Page with the cursor; an entity with no visible claim returns
+Assertion that made it (also available as a deterministic, model-free `recall` with
+`target_ref` and no `query` in Memory Interface §4, or via `buildEntityBriefingQuery` in
+`@ldclabs/kip-lang`). Page with the cursor; an entity with no visible claim returns
 no rows, which is not absence.
 
 ```kip

@@ -1,0 +1,166 @@
+{
+  "name": "exposure-log",
+  "status": "pending_engine",
+  "description": "Exposure log non-cognition contract (RT-035, Spec §59.1, §66.8, Invariant 49): reads and search exposures allocate no space_seq, emit no Change Envelopes, create no Evidence or Activity elements, and never implicitly alter MnemonicState memory_strength or utility. Reinforcement reaches MnemonicState only through an explicit guarded mutation.",
+  "setup": [
+    "MUTATE {\n  CREATE CONCEPT ?alice {\n    TYPE \"Person\"\n    NAME \"Alice\"\n    SET FACET \"MnemonicState\" {\n      memory_strength: 0.5,\n      salience: 0.5,\n      utility: 0.4,\n      last_metabolized_at: \"2026-09-01T00:00:00.000Z\"\n    }\n  }\n}",
+    {
+      "command": "FIND(?alice.id) WHERE { ?alice CONCEPT {name: \"Alice\"} }",
+      "capture": {
+        "alice": "/0"
+      }
+    },
+    {
+      "command": "DESCRIBE PRIMER",
+      "capture": {
+        "before_reads": "/space/seq"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "reading a Concept returns its stored MnemonicState without mutating it",
+      "command": "FIND(?c.name, ?c.facets[\"MnemonicState\"].memory_strength, ?c.facets[\"MnemonicState\"].utility) WHERE { ?c CONCEPT {id: :alice} }",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": [
+          [
+            "Alice",
+            0.5,
+            0.4
+          ]
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "keyword SEARCH retrieval is read-only under exposure_log",
+      "command": "SEARCH CONCEPT \"Alice\" WITH TYPE \"Person\" MODE \"keyword\" LIMIT 5",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result_contains": [
+          {
+            "kind": "concept"
+          }
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "reads and exposures emit zero Change Stream envelopes and allocate no space_seq",
+      "command": "CHANGES AFTER SEQ :before_reads",
+      "envelope": {
+        "requires": {
+          "exposure_log": true,
+          "change_stream": true
+        }
+      },
+      "expect": {
+        "result": []
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "exposure records never appear as Evidence elements",
+      "command": "FIND(COUNT(?e)) WHERE { ?e EVIDENCE {} }",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": [
+          0
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "exposure records never appear as Activity elements",
+      "command": "FIND(COUNT(?a)) WHERE { ?a ACTIVITY {} }",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": [
+          0
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "MnemonicState strength and utility remain unchanged after repeated reads",
+      "command": "FIND(?c.facets[\"MnemonicState\"].memory_strength, ?c.facets[\"MnemonicState\"].utility) WHERE { ?c CONCEPT {id: :alice} }",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": [
+          [
+            0.5,
+            0.4
+          ]
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "explicit guarded maintenance mutation updates MnemonicState",
+      "command": "UPDATE ?c SET FACET \"MnemonicState\" { memory_strength: CLAMP(ADD(?c.facets[\"MnemonicState\"].memory_strength, 0.1), 0, 1) } WHERE { ?c CONCEPT {id: :alice} } EXPECT VERSION 1 OF FACET \"MnemonicState\"",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "the explicit guarded reinforcement is persisted",
+      "command": "FIND(?c.facets[\"MnemonicState\"].memory_strength) WHERE { ?c CONCEPT {id: :alice} }",
+      "envelope": {
+        "requires": {
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": [
+          0.6
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    }
+  ]
+}

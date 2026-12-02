@@ -97,6 +97,8 @@ integrity (完整性)
 
 胶囊签名证明了签名者对该内容摘要及范围进行了公证确认。
 
+当声明支持 `capsule_signatures` 时，`integrity.signatures` 中的每条签名项**必须**符合 `schemas/kip-common.schema.json#/$defs/SignatureProof`（必填 `algorithm`、`key_id`、`signer`、`covered_digest`、无填充 base64url 编码的 `signature`，以及可选的 `signed_at`、`scope` 与 `hybrid_proof`）。`kip-jcs-safe-v1` 配合 `sha256` 保持为强制基线摘要；`algorithm`、`covered_digest` 与 `hybrid_proof` 为经典算法（`ed25519`、`ecdsa-p256-sha256`）、后量子算法（`ml-dsa-65`、`ml-dsa-87`）与混合签名方案提供标准化的算法敏捷性互操作格式。当存在 `hybrid_proof` 时，声明混合验签能力的验证方**必须**同时验证主签名与 `hybrid_proof` 对工件摘要的有效性；遇到未知算法**必须**显式失败，严禁静默放行。
+
 签名绝不证明：
 
 ```text

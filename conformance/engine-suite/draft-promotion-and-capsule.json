@@ -1,0 +1,245 @@
+{
+  "name": "draft-promotion-and-capsule",
+  "status": "pending_engine",
+  "description": "Draft symbol lineage and Capsule portability boundaries (SCHEMA-023, META-023, Spec §20.16, Capsule §41.7): draft symbols keep exact kip://local/draft@0.0.0/... references in stored elements and exported Capsules, exporting is cognitively read-only, and previewing an import of a Capsule referencing an unmapped foreign draft symbol fails SchemaPackageUnavailable without mutating destination vocabulary.",
+  "setup": [
+    "MUTATE {\n  CREATE CONCEPT ?ada { TYPE \"Person\" NAME \"Ada\" }\n  CREATE CONCEPT ?grace { TYPE \"Person\" NAME \"Grace\" }\n}",
+    {
+      "command": "FIND(?ada.id, ?grace.id) WHERE { ?ada CONCEPT {name: \"Ada\"} ?grace CONCEPT {name: \"Grace\"} }",
+      "capture": {
+        "ada": "/0/0",
+        "grace": "/0/1"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "DEFINE creates a Space-local draft Predicate for export testing",
+      "command": "DEFINE PREDICATE \"draft_mentors\" {\n  description: \"Space-local draft mentoring relation.\",\n  subject: {concept_types: [\"Person\"]},\n  object: {concept_types: [\"Person\"]}\n}",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "ref": "kip://local/draft@0.0.0/draft_mentors"
+        }
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "assert a claim under the draft Predicate",
+      "command": "ASSERT (:ada, \"draft_mentors\", :grace) { by: :ada, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\" }",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "stored Proposition retains exact kip://local/draft@0.0.0/draft_mentors reference",
+      "command": "FIND(?p.predicate_ref) WHERE { ?p PROPOSITION (:ada, \"draft_mentors\", :grace) }",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "result": [
+          "kip://local/draft@0.0.0/draft_mentors"
+        ]
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "DESCRIBE SCHEMA ENVIRONMENT lists the active draft package",
+      "command": "DESCRIBE SCHEMA ENVIRONMENT",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "packages": [
+            {
+              "package_ref": "kip://local/draft@0.0.0"
+            }
+          ]
+        }
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "EXPORT CAPSULE retains exact draft symbol references without rewriting them",
+      "command": "EXPORT CAPSULE ?p WHERE { ?p PROPOSITION (:ada, \"draft_mentors\", :grace) } WITH {closure: \"referential\"}",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true,
+          "capsule_export": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "format": "KIP-Cognitive-Capsule",
+          "payload": {
+            "records": [
+              {
+                "kind": "proposition",
+                "predicate_ref": "kip://local/draft@0.0.0/draft_mentors"
+              }
+            ]
+          }
+        }
+      },
+      "vectors": [
+        "SCHEMA-023",
+        "META-023"
+      ]
+    },
+    {
+      "name": "PREVIEW IMPORT CAPSULE with an unmapped foreign draft symbol fails SchemaPackageUnavailable",
+      "command": "PREVIEW IMPORT CAPSULE :capsule INTO \"current\"",
+      "params": {
+        "capsule": {
+          "format": "KIP-Cognitive-Capsule",
+          "format_version": "2.0-draft",
+          "payload": {
+            "manifest": {
+              "kind": "snapshot",
+              "closure": "closed",
+              "roots": [
+                "P1"
+              ]
+            },
+            "source": {
+              "space_id": "foreign://space",
+              "snapshot_seq": 1
+            },
+            "schema_dependencies": [
+              {
+                "package_ref": "kip://core@2.0.0"
+              },
+              {
+                "package_ref": "kip://profiles/cognitive-memory@2.0.0",
+                "content_digest": "sha256:20308d37c3b42db5bbd87772192e4c744b488f40387e1d9255c9e3a944135ec0"
+              }
+            ],
+            "records": [
+              {
+                "id": "C1",
+                "kind": "concept",
+                "space_id": "foreign://space",
+                "schema_ref": "kip://profiles/cognitive-memory@2.0.0/Person",
+                "name": "Foreign A",
+                "attributes": {},
+                "_system": {
+                  "version": 1,
+                  "state": "active",
+                  "origin": {
+                    "principal_id": "foreign-owner",
+                    "channel": "fixture",
+                    "import_id": null
+                  }
+                }
+              },
+              {
+                "id": "C2",
+                "kind": "concept",
+                "space_id": "foreign://space",
+                "schema_ref": "kip://profiles/cognitive-memory@2.0.0/Person",
+                "name": "Foreign B",
+                "attributes": {},
+                "_system": {
+                  "version": 1,
+                  "state": "active",
+                  "origin": {
+                    "principal_id": "foreign-owner",
+                    "channel": "fixture",
+                    "import_id": null
+                  }
+                }
+              },
+              {
+                "id": "P1",
+                "kind": "proposition",
+                "space_id": "foreign://space",
+                "subject": {
+                  "id": "C1"
+                },
+                "predicate_ref": "kip://local/draft@0.0.0/unmapped_foreign_rel",
+                "object": {
+                  "id": "C2"
+                },
+                "_system": {
+                  "version": 1,
+                  "state": "active",
+                  "origin": {
+                    "principal_id": "foreign-owner",
+                    "channel": "fixture",
+                    "import_id": null
+                  }
+                }
+              }
+            ],
+            "external_refs": [],
+            "blobs": {},
+            "handling": {}
+          },
+          "integrity": {
+            "digest_profile": "kip-jcs-safe-v1",
+            "content_digest": "sha256:e766abd22f266ed753d7a72ec9da4eeb6f25683f1e86a4b8bc3c917683340641",
+            "signatures": []
+          }
+        }
+      },
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true,
+          "capsule_import": true
+        }
+      },
+      "expect": {
+        "error": "SchemaPackageUnavailable",
+        "alternative_errors": [
+          "SchemaSymbolNotFound"
+        ]
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "failed import preview leaves destination draft vocabulary unchanged",
+      "command": "FIND(COUNT(?p)) WHERE { ?p PROPOSITION (?s, \"draft_mentors\", ?o) }",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "result": [
+          1
+        ]
+      },
+      "vectors": [
+        "SCHEMA-023"
+      ]
+    }
+  ]
+}

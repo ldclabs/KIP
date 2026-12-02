@@ -1,0 +1,53 @@
+{
+  "name": "@ldclabs/kip-mcp",
+  "version": "0.1.0",
+  "description": "Native KIP 2.0 Memory Interface MCP Server built on @ldclabs/kip-lang MemorySession with flat tool schemas and on-demand syntax/vocabulary resources",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "kip-mcp": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "pretest": "pnpm --filter @ldclabs/kip-lang build && tsc -p tsconfig.json",
+    "test": "node --test"
+  },
+  "keywords": [
+    "kip",
+    "kip-2.0",
+    "mcp",
+    "model-context-protocol",
+    "agent-memory",
+    "cognitive-nexus"
+  ],
+  "author": "LDC Labs",
+  "license": "MIT",
+  "homepage": "https://github.com/ldclabs/KIP/tree/main/packages/kip-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ldclabs/KIP.git",
+    "directory": "packages/kip-mcp"
+  },
+  "dependencies": {
+    "@ldclabs/kip-lang": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

@@ -562,9 +562,9 @@
         "proofs": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": true
-          }
+            "$ref": "urn:kip:2.0:schema:common#/$defs/SignatureProof"
+          },
+          "description": "Standard SignatureProof entries attesting to receipt_digest when signed_receipts is supported (Spec §33.3)."
         },
         "extensions": {
           "$ref": "#/$defs/Extensions"

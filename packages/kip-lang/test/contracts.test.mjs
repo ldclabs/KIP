@@ -250,6 +250,47 @@ test('MEM-011/012: published shapes and pinned package schemas validate independ
   }
   const capsule=await json('conformance/fixtures/capsules/valid-snapshot.json')
   assert.ok(ajv.validate('urn:kip:2.0:schema:capsule',capsule),JSON.stringify(ajv.errors))
+  // Standard SignatureProof envelope: classical ed25519, PQ ml-dsa-65, and hybrid_proof validate; unstructured objects fail.
+  const classicalSig = {
+    algorithm: 'ed25519',
+    key_id: 'key:signer:1',
+    signer: 'principal:exporter',
+    covered_digest: capsule.integrity.content_digest,
+    signature: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    signed_at: '2026-09-24T12:00:00.000Z'
+  }
+  const hybridSig = {
+    ...classicalSig,
+    algorithm: 'ed25519+ml-dsa-65',
+    hybrid_proof: {
+      algorithm: 'ml-dsa-65',
+      key_id: 'key:signer:pq-1',
+      covered_digest: 'sha3-256:' + 'b'.repeat(64),
+      signature: 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
+    }
+  }
+  const signedCapsule = structuredClone(capsule)
+  signedCapsule.integrity.signatures = [classicalSig, hybridSig]
+  assert.ok(ajv.validate('urn:kip:2.0:schema:capsule', signedCapsule), JSON.stringify(ajv.errors))
+  const unstructuredSigCapsule = structuredClone(capsule)
+  unstructuredSigCapsule.integrity.signatures = [{ raw: 'unstructured' }]
+  assert.equal(ajv.validate('urn:kip:2.0:schema:capsule', unstructuredSigCapsule), false)
+  const badBase64Capsule = structuredClone(capsule)
+  badBase64Capsule.integrity.signatures = [{ ...classicalSig, signature: 'not+valid/base64==' }]
+  assert.equal(ajv.validate('urn:kip:2.0:schema:capsule', badBase64Capsule), false)
+  const receiptValidate = ajv.getSchema('urn:kip:2.0:schema:response#/$defs/Receipt')
+  assert.ok(receiptValidate({
+    tx_id: 'tx-1', space_id: 'personal', snapshot_seq: 1, space_seq: 2,
+    committed_at: '2026-09-24T12:00:00.000Z', status: 'committed',
+    receipt_digest: 'sha256:' + 'c'.repeat(64),
+    proofs: [{ ...classicalSig, covered_digest: 'sha256:' + 'c'.repeat(64) }]
+  }), JSON.stringify(receiptValidate.errors))
+  assert.equal(receiptValidate({
+    tx_id: 'tx-1', space_id: 'personal', snapshot_seq: 1, space_seq: 2,
+    committed_at: '2026-09-24T12:00:00.000Z', status: 'committed',
+    receipt_digest: 'sha256:' + 'c'.repeat(64),
+    proofs: [{ arbitrary: true }]
+  }), false)
   const illegal=structuredClone(capsule);illegal.payload.records[0].confidence=1
   assert.equal(ajv.validate('urn:kip:2.0:schema:capsule',illegal),false)
   for (const [name,value] of Object.entries(cases.records)) {
@@ -501,8 +542,15 @@ test('a value-only correction preserves earlier answers without backdating asser
 })
 
 test('the vocabulary card is generated from the Schema packages and names every symbol once', async () => {
-  const { CARD, renderVocabularyCard, loadPackages } = await import('../../../conformance/vocabulary-card.mjs')
+  const {
+    CARD,
+    BASIC_CARD,
+    renderVocabularyCard,
+    loadPackages,
+    loadBundles
+  } = await import('../../../conformance/vocabulary-card.mjs')
   const packages = await loadPackages()
+  const bundles = await loadBundles()
   const card = await readFile(new URL(CARD, base), 'utf8')
   assert.equal(card, renderVocabularyCard(packages), 'run: node conformance/vocabulary-card.mjs --write')
   const bullets = [...card.matchAll(/^- `([^`]+)`/gm)].map(match => match[1])
@@ -512,4 +560,36 @@ test('the vocabulary card is generated from the Schema packages and names every 
   // A record Facet is abbreviated to the contract that defines it; that document must exist.
   for (const [, path] of card.matchAll(/record defined in (\S+\.md) §/g))
     await readFile(new URL(path, base), 'utf8')
+
+  // Tiered bundle allowlists in memory-bundles.json are cumulative and cover every symbol of cognitive-memory@2.0.0.
+  const memoryPkg = packages.find(pkg => pkg.manifest.package_ref === 'kip://profiles/cognitive-memory@2.0.0')
+  const kinds = ['concept_types', 'predicates', 'facets', 'structural_fields']
+  for (const kind of kinds) {
+    const pkgSet = new Set(Object.keys(memoryPkg.definitions[kind] ?? {}))
+    const basic = new Set(bundles.bundles.memory_basic.symbols[kind] ?? [])
+    const exp = new Set(bundles.bundles.memory_experience.symbols[kind] ?? [])
+    const learn = new Set(bundles.bundles.memory_learning.symbols[kind] ?? [])
+    const cap = new Set(
+      Object.values(bundles.capability_symbols ?? {}).flatMap(entry => entry[kind] ?? [])
+    )
+    for (const sym of basic) assert.ok(exp.has(sym), `memory_experience missing basic ${kind}.${sym}`)
+    for (const sym of exp) assert.ok(learn.has(sym), `memory_learning missing experience ${kind}.${sym}`)
+    const covered = new Set([...learn, ...cap])
+    assert.deepEqual([...covered].sort(), [...pkgSet].sort(), `memory-bundles.json ${kind} coverage mismatch`)
+  }
+
+  // The basic vocabulary card omits higher-tier learning and durable-worker symbols.
+  const basicCard = await readFile(new URL(BASIC_CARD, base), 'utf8')
+  assert.equal(
+    basicCard,
+    renderVocabularyCard(packages, { bundle: 'memory_basic', bundles }),
+    'run: node conformance/vocabulary-card.mjs --write'
+  )
+  const basicBullets = new Set([...basicCard.matchAll(/^- `([^`]+)`/gm)].map(match => match[1]))
+  for (const omitted of ['Experience', 'Skill', 'TrialRecord', 'EvaluationRecord', 'LeaseState', 'WatchState']) {
+    assert.equal(basicBullets.has(omitted), false, `basic card should omit ${omitted}`)
+  }
+  for (const kept of ['Person', 'Commitment', 'Watch', 'prefers', 'lives_in', 'MemoryScope']) {
+    assert.equal(basicBullets.has(kept), true, `basic card should include ${kept}`)
+  }
 })

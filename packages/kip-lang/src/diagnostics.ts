@@ -1,6 +1,8 @@
 import type { Range } from './token.js'
 import { tokenize } from './lexer.js'
+import { checkBudget } from './budget.js'
 import { parseTokens } from './parser.js'
+import type { ParseOptions } from './parser.js'
 import { analyzeSemantics } from './semantics.js'
 import { lowerStatement } from './lower.js'
 import { KipSyntaxError } from './errors.js'
@@ -16,16 +18,37 @@ export interface Diagnostic {
 
 /**
  * Runs diagnostics on KIP source code.
- * Combines lexer and parser errors with schema-independent semantic and
- * executable-AST validation.
+ * Enforces protocol input budgets by default (`KIP_4002`), then combines lexer
+ * and parser errors with schema-independent semantic and executable-AST checks.
  */
-export function diagnose(source: string): Diagnostic[] {
-  return analyzeSource(source).diagnostics
+export function diagnose(source: string, options?: ParseOptions): Diagnostic[] {
+  return analyzeSource(source, options).diagnostics
 }
 
 /** Keep the tokens and tree so the formatter can use the exact input we checked. */
-export function analyzeSource(source: string) {
+export function analyzeSource(source: string, options?: ParseOptions) {
   const diagnostics: Diagnostic[] = []
+
+  if (options?.enforceBudget ?? true) {
+    try {
+      checkBudget(source)
+    } catch (error) {
+      if (!(error instanceof KipSyntaxError)) throw error
+      const zero = { line: 0, column: 0 }
+      const range = error.range ?? { start: zero, end: zero }
+      diagnostics.push({
+        range,
+        severity: 'error',
+        message: error.message,
+        code: error.code
+      })
+      return {
+        tokens: [],
+        ast: { kind: 'Program' as const, statements: [], range: { start: zero, end: zero } },
+        diagnostics
+      }
+    }
+  }
 
   // Phase 1: Lexer-level diagnostics
   const tokens = tokenize(source)

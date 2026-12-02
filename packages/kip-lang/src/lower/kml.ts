@@ -45,8 +45,8 @@ import type {
 import type { Range } from "../token.js"
 import {
   lowerExpectVersions,
-  lowerObjectMatcher,
-  lowerWhere,
+  lowerRawObjectMatcher,
+  lowerRawWhere,
   requireStructuralTuple
 } from "./kql.js"
 import {
@@ -286,7 +286,7 @@ export function lowerMutationClause(
           SetRetention: {
             target: lowerElementRef(stmt.target),
             values: lowerAssignments(stmt.assignments, null),
-            where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+            where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
             limit: stmt.limit ? lowerScalar(stmt.limit.value) : null,
             expect_versions: lowerExpectVersions(stmt.expectVersions)
           }
@@ -302,7 +302,7 @@ export function lowerMutationClause(
           MergeConcept: {
             source: lowerElementRef(stmt.source),
             into: lowerElementRef(stmt.into),
-            where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+            where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
             expect_versions: lowerExpectVersions(stmt.expectVersions)
           }
         }
@@ -355,7 +355,7 @@ function hasStableIdentity(match: ObjectMatcher): boolean {
 }
 
 function lowerUpsertConcept(stmt: UpsertConceptStatement): ConceptUpsert {
-  const match = stmt.match ? lowerObjectMatcher(stmt.match.pattern) : null
+  const match = stmt.match ? lowerRawObjectMatcher(stmt.match.pattern) : null
 
   // Identity for an upsert is `id` or `key`, spelled as a literal or a
   // parameter. Three things are refused here, and they are the same mistake at
@@ -634,7 +634,7 @@ function lowerTransition(stmt: TransitionStatement): Transition {
     by: stmt.by ? lowerElementRef(stmt.by) : null,
     set_fields: setFields,
     set_structural: setStructural,
-    where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+    where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
     limit: stmt.limit ? lowerScalar(stmt.limit.value) : null,
     expect_versions: lowerExpectVersions(stmt.expectVersions)
   }
@@ -649,7 +649,7 @@ function lowerPurge(stmt: PurgeStatement) {
   }
   return {
     target: lowerElementRef(stmt.target),
-    where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+    where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
     limit: stmt.limit ? lowerScalar(stmt.limit.value) : null,
     expect_versions: lowerExpectVersions(stmt.expectVersions),
     reference_policy: stmt.referencePolicy
@@ -668,7 +668,7 @@ function lowerPurgePayload(stmt: PurgePayloadStatement) {
   }
   return {
     target: lowerElementRef(stmt.target),
-    where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+    where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
     limit: stmt.limit ? lowerScalar(stmt.limit.value) : null,
     expect_versions: lowerExpectVersions(stmt.expectVersions),
     confirm: 'PURGE'
@@ -699,7 +699,7 @@ function lowerUpdate(stmt: CstUpdateStatement) {
   return {
     target,
     actions,
-    where_clauses: stmt.where ? lowerWhere(stmt.where) : null,
+    where_clauses: stmt.where ? lowerRawWhere(stmt.where) : null,
     limit: stmt.limit ? lowerScalar(stmt.limit.value) : null,
     expect_versions: lowerExpectVersions(stmt.expectVersions)
   }

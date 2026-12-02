@@ -1,6 +1,7 @@
 {
   "name": "preview-and-search",
-  "description": "Executable cases for protocol introspection (META-001, META-003), side-effect-free PREVIEW (META-015, Invariant 26), KQL Search Pattern composition and placement bans (KQL-032, KQL-033, Invariant 48), and KML truth-neutral ENSURE / safe UPSERT boundaries (KML-003, KML-004).",
+  "status": "pending_engine",
+  "description": "Executable cases for protocol introspection (META-001, META-003), side-effect-free PREVIEW (META-015, Invariant 26), KQL Search Pattern composition, §66.4 Proposition literal-object grounding and placement bans (KQL-032, KQL-033, META-007, Invariant 48), and KML truth-neutral ENSURE / safe UPSERT boundaries (KML-003, KML-004).",
   "packages": [
     {
       "format": "KIP-Schema-Package",
@@ -14,12 +15,32 @@
             "kind": "ConceptType",
             "description": "A preference option used by these fixtures."
           }
+        },
+        "predicates": {
+          "note": {
+            "kind": "PredicateType",
+            "description": "A short literal annotation recorded on a Person.",
+            "subject": {
+              "concept_types": [
+                "kip://profiles/cognitive-memory@2.0.0/Person"
+              ]
+            },
+            "object": {
+              "literal_types": [
+                "string"
+              ]
+            }
+          }
         }
       }
     }
   ],
   "setup": [
     "MUTATE {\n  CREATE CONCEPT ?alice { TYPE \"Person\" NAME \"Alice\" SET FIELDS {key: \"person:alice\"} }\n  CREATE CONCEPT ?dark { TYPE \"Option\" NAME \"Dark\" }\n  ASSERT (?alice, \"prefers\", ?dark) { by: ?alice, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\" }\n}",
+    {
+      "command": "FIND(?alice.id) WHERE { ?alice CONCEPT {name: \"Alice\"} }",
+      "capture": { "alice": "/0" }
+    },
     {
       "command": "DESCRIBE PRIMER",
       "capture": { "primer_space": "/space/id", "before_preview": "/space/seq" }
@@ -201,6 +222,48 @@
       },
       "vectors": [
         "KML-003"
+      ]
+    },
+    {
+      "name": "assert a literal-object Proposition for §66.4 keyword grounding",
+      "command": "ASSERT (:alice, \"note\", \"prefers quiet Kyoto cafes\") { by: :alice, mode: \"stated\", at: \"2026-09-02T00:00:00.000Z\" }",
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "META-007"
+      ]
+    },
+    {
+      "name": "SEARCH PROPOSITION keyword grounding matches visible string literal object text (§66.4)",
+      "command": "SEARCH PROPOSITION \"Kyoto\" WITH PREDICATE \"note\" MODE \"keyword\" LIMIT 5",
+      "expect": {
+        "result_contains": [
+          {
+            "kind": "proposition"
+          }
+        ]
+      },
+      "vectors": [
+        "META-007"
+      ]
+    },
+    {
+      "name": "Search Pattern over Proposition literal object composes with BELIEF (§66.4)",
+      "command": "FIND(?p.object, ?b.status) WHERE { ?p SEARCH PROPOSITION \"Kyoto\" WITH PREDICATE \"note\" MODE \"keyword\" LIMIT 5 ?b BELIEF (?p) } FOR TIME \"2026-09-10T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\"}",
+      "expect": {
+        "result": [
+          [
+            "prefers quiet Kyoto cafes",
+            "accepted"
+          ]
+        ]
+      },
+      "vectors": [
+        "KQL-032",
+        "META-007"
       ]
     }
   ]

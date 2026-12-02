@@ -2,7 +2,7 @@
 
 **[English](./KIPFormation.md) | [中文](./KIPFormation_CN.md)**
 
-面向实现 [Brain Formation](./BrainFormation_CN.md) 的模型。宿主捕获源字节、源标识、授权任务范围与重试标识。从在线 Primer 获取确切的 Schema/元素引用；切勿捏造谓词或行动者。[词汇速查卡](./KIPVocabulary.md)（仅英文）以每个符号一行的形式列出标准符号。
+面向实现 [Brain Formation](./BrainFormation_CN.md) 的模型。宿主捕获源字节、源标识、授权任务范围与重试标识。从在线 Primer 获取确切的 Schema/元素引用；切勿捏造谓词或行动者。[词汇速查卡](./KIPVocabulary.md)（仅英文）以每个符号一行的形式列出标准符号；对于 `memory_basic` 部署，请优先加载按级别裁剪的[基础词汇速查卡](./KIPVocabulary-basic.md)（仅英文），以免高阶学习与后台工作进程符号占用提示词预算。
 
 对于通用的、未限定范围的归因主张，可直接引用运行时摄入的 `:evidence`，而无需重新输入其载荷内容。允许省略置信度 (confidence)。`at` 是行动者提出该主张的时间 —— 亦即源数据的观测时间 —— 绝非本次写入执行的时间：它是该主张的起始键，因此即使是很晚才处理的旧消息也必须携带其旧时间。
 
@@ -40,7 +40,7 @@ ASSERT (:subject, :predicate, :new_value) {
 
 偏好是一条 `prefers` 主张，其选项为按类别分类的 Concept（如 `ColorScheme`、`Editor`）：同一类别的新偏好将继承替代旧偏好。当已安装的类型中没有对应类别时，先使用 `DEFINE CONCEPT TYPE`；切勿使用 `Topic` 这种包罗万象的类别来为选项分类，否则每项偏好都会与其他所有偏好相互竞争。
 
-当部署环境授予了 `propose_schema` 权限时，未在任何 package 中定义的关系统一通过 `DEFINE PREDICATE`（规范 §20.16）添加一次：在使用它的 MUTATE 之前单独发出请求，随后以 `CLIENT KEY "review_schema:PredicateType:<ref>"` 排入一个 `review_schema` 睡眠任务；`SchemaSymbolConflict` 表示它已存在。否则将该素材保留为仅限证据，并排入一个指名所缺关系的 `review_schema` 睡眠任务交给所有者。切勿强行扭曲无关的 Predicate 来迁就数据。
+当部署环境授予了 `propose_schema` 权限时，**仅当**某项未在任何 package 中定义的关系确需槽位查询（`BELIEF SLOT`）、时间继承或冲突裁决时，才允许通过 `DEFINE PREDICATE`（规范 §20.16）添加一次：在使用它的 MUTATE 之前单独发出请求，随后以 `CLIENT KEY "review_schema:PredicateType:<ref>"` 排入一个 `review_schema` 睡眠任务；`SchemaSymbolConflict` 表示它已存在。一次性待办、提醒与未来计划统一写入 `Commitment` 而非铸造 `plans_to_*` 谓词；不确定性统一写入 `mode` / `stance`（或 `TimeBound`），切勿塞进字符串字面量。其余情形将该素材写入 `Event` / `Insight` 或保留为仅限证据，并排入一个指名所缺关系的 `review_schema` 睡眠任务交给所有者。切勿强行扭曲无关的 Predicate 来迁就数据。
 
 仅记录所观测到、由外部提供的过程。反馈保持其真实来源：自述绝非可评分的客观结果。普通事实与反馈无需试验。切勿为了填满可选字段而人为编造置信度、显著性或效用。
 

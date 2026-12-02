@@ -1,7 +1,9 @@
 import {
   AGGREGATES,
+  FILTER_FUNCTIONS,
   FUNCTIONS,
   KEYWORDS,
+  UPDATE_FUNCTIONS,
   parse,
   tokenize,
   TokenType,
@@ -9,6 +11,10 @@ import {
   type Range,
   type Statement
 } from '@ldclabs/kip-lang'
+import { STANDARD_VOCABULARY } from './vocabulary.generated.js'
+
+export { STANDARD_VOCABULARY }
+export type { GeneratedVocabularyEntry } from './vocabulary.generated.js'
 
 export type SymbolCategory =
   | 'keyword'
@@ -20,6 +26,8 @@ export type SymbolCategory =
   | 'structural_field'
   | 'variable'
   | 'parameter'
+
+export type CompletionFunctionScope = 'all' | 'filter' | 'update' | 'aggregate'
 
 export interface VocabularyEntry {
   name: string
@@ -40,75 +48,6 @@ export interface QuickFixEdit {
   range: Range
   text: string
 }
-
-/** Standard KIP 2.0 vocabulary from cognitive-memory@2.0.0 and general@1.0.0. */
-export const STANDARD_VOCABULARY: VocabularyEntry[] = [
-  // Concept types (cognitive-memory@2.0.0)
-  { name: 'Person', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Semantic person/actor used in cognitive content; never an authenticated Principal or ActorBinding.' },
-  { name: 'Event', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Compact episodic anchor describing what happened in a bounded situation.' },
-  { name: 'Experience', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Bounded goal-directed trajectory through state, action, observation, feedback, and outcome.' },
-  { name: 'ExperienceStep', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'One ordered externally representable step of an Experience trajectory.' },
-  { name: 'Insight', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Declarative lesson derived from Evidence or Experience.' },
-  { name: 'Commitment', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Prospective memory artifact for an obligation, promise, reminder, follow-up, or intended future action.' },
-  { name: 'Skill', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Stable Skill identity, display state and current lifecycle cache (`proposed` -> `trialed` -> `adopted` -> `revoked`).' },
-  { name: 'SkillRevision', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Immutable behavior of a stable Skill bound by `behavior_digest` and `task_family`.' },
-  { name: 'SleepTask', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Durable maintenance work item for a Brain maintenance process.' },
-  { name: 'Watch', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Durable attention state evaluated against committed changes (delta) or silence before `due_at`. Firing grants nothing.' },
-  { name: 'SelfModel', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Derived cognition describing the Brain/agent model of its identity, capabilities, limitations, and goals.' },
-  { name: 'WorkingState', category: 'concept_type', detail: 'kip://profiles/cognitive-memory@2.0.0', documentation: 'Derived, versioned digest of what matters now stamped with `basis_seq`.' },
-  // Concept types (general@1.0.0)
-  { name: 'Place', category: 'concept_type', detail: 'kip://domains/general@1.0.0', documentation: 'A named geographic location: a city, a region, a country, a venue.' },
-  { name: 'Organization', category: 'concept_type', detail: 'kip://domains/general@1.0.0', documentation: 'A company, institution, team or community.' },
-  { name: 'Topic', category: 'concept_type', detail: 'kip://domains/general@1.0.0', documentation: 'A subject of interest or expertise.' },
-  // Predicates
-  { name: 'prefers', category: 'predicate', detail: 'Person -> Concept (functional_by object_type)', documentation: 'Subject prefers the object over other options of the same Concept Type lineage. Newer preference succeeds older within one kind.' },
-  { name: 'caused_by', category: 'predicate', detail: 'ExperienceStep -> ExperienceStep', documentation: 'Effect-to-cause semantic claim between ExperienceSteps (truth-sensitive Proposition + Assertion).' },
-  { name: 'same_as', category: 'predicate', detail: 'Concept -> Concept', documentation: 'Unverified identity claim feeding identity review; never auto-merges Concepts.' },
-  { name: 'lives_in', category: 'predicate', detail: 'Person -> Place (functional)', documentation: 'Primary place of residence. A move is one new Assertion; temporal succession ends the older residence.' },
-  { name: 'located_in', category: 'predicate', detail: 'Place -> Place (functional)', documentation: 'The smaller place lies within the larger one.' },
-  { name: 'works_for', category: 'predicate', detail: 'Person -> Organization', documentation: 'Subject works for the organization (multi-valued).' },
-  { name: 'member_of', category: 'predicate', detail: 'Person -> Organization', documentation: 'Subject belongs to the organization, team, or community.' },
-  { name: 'knows', category: 'predicate', detail: 'Person -> Person', documentation: 'Subject is acquainted with the other person (directed).' },
-  { name: 'timezone', category: 'predicate', detail: 'Person -> string (functional)', documentation: 'Current timezone as an IANA name or UTC offset string.' },
-  { name: 'speaks', category: 'predicate', detail: 'Person -> string', documentation: 'Language the subject speaks as a BCP 47 tag.' },
-  { name: 'interested_in', category: 'predicate', detail: 'Person -> Topic', documentation: 'Subject has an interest in the topic.' },
-  // Facets (cognitive-memory@2.0.0)
-  { name: 'MnemonicState', category: 'facet', detail: 'Facet on Concept', documentation: 'Mutable mnemonic state (`memory_strength`, `salience`, `utility`, `last_metabolized_at`, `strength_policy`; computed `effective_strength`).' },
-  { name: 'GradingState', category: 'facet', detail: 'Computed read-only Facet on Skill', documentation: 'Computed view of the Skill EvaluationRecord: independent attempt counts, never raw observations.' },
-  { name: 'OutcomeRecord', category: 'facet', detail: 'Facet on Evidence', documentation: 'Instrumented consequence record linked to an attempt and `action_gate` decision.' },
-  { name: 'DecisionRecord', category: 'facet', detail: 'Facet on Activity', documentation: 'Immutable record distinguishing retrieved items from what actually influenced a decision.' },
-  { name: 'DependencyBasis', category: 'facet', detail: 'Facet on Activity', documentation: 'Provenance and projection basis pins used to compute `_system.dependency_validity`.' },
-  { name: 'AttemptRecord', category: 'facet', detail: 'Facet on Activity', documentation: 'Immutable record of an independent Skill execution attempt (Validated Learning §2).' },
-  { name: 'TrialRecord', category: 'facet', detail: 'Facet on Activity', documentation: 'Immutable record defining a comparable Skill trial (Validated Learning §4).' },
-  { name: 'EvaluationRecord', category: 'facet', detail: 'Facet on Activity', documentation: 'Replayable Skill evaluation record backing `GradingState` and lifecycle standing (Validated Learning §4).' },
-  { name: 'WatchState', category: 'facet', detail: 'Facet on Watch', documentation: 'Durable Watch evaluation and firing state (Brain Runtime §2).' },
-  { name: 'LeaseState', category: 'facet', detail: 'Facet on SleepTask', documentation: 'Durable worker lease and fencing state (Brain Runtime §3).' },
-  { name: 'CompressionRecord', category: 'facet', detail: 'Facet on Activity', documentation: 'Audit record of bounded memory compression or summarization (Profile §10.1).' },
-  { name: 'RecallCoverage', category: 'facet', detail: 'Facet on Activity', documentation: 'Declared per-channel recall coverage and completeness record (Profile §20.2).' },
-  { name: 'MemoryScope', category: 'facet', detail: 'Facet on Concept | Assertion | Evidence | Activity', documentation: 'Task/context scope metadata without replacing Governance ownership.' },
-  { name: 'RecordingRepair', category: 'facet', detail: 'Facet on Activity', documentation: 'Audited repair of a misrecorded extraction without forging actor withdrawal.' },
-  { name: 'ProcedureAssessment', category: 'facet', detail: 'Facet on Activity', documentation: 'Applicability assessment of a Skill; never promotes or authorizes a procedure (Validated Learning §5).' },
-  { name: 'RestoreReport', category: 'facet', detail: 'Facet on Activity', documentation: 'Audit report recording Capsule import mapping and outcomes (Capsule Specification §41.7).' },
-  // Structural fields (Core + cognitive-memory@2.0.0)
-  { name: 'evidence', category: 'structural_field', detail: 'Core structural field', documentation: 'Links an Assertion to supporting or challenging Evidence (`{role: "support" | "challenge"}`).' },
-  { name: 'experienced_by', category: 'structural_field', detail: 'Experience -> Person', documentation: 'Primary semantic actor who experienced the trajectory.' },
-  { name: 'has_step', category: 'structural_field', detail: 'Experience -> ExperienceStep (ordered)', documentation: 'Ordered Experience trajectory membership.' },
-  { name: 'involves', category: 'structural_field', detail: 'Event | Experience -> Concept', documentation: 'Contextual participation without claiming stronger domain semantics.' },
-  { name: 'mentions', category: 'structural_field', detail: 'Event | Experience | Insight -> Concept', documentation: 'Retrieval/context mention without a stronger semantic claim.' },
-  { name: 'derived_from', category: 'structural_field', detail: 'memory product -> any element (computed, read-only)', documentation: 'Computed: inputs of every terminal Activity whose outputs include this artifact.' },
-  { name: 'compiled_from', category: 'structural_field', detail: 'Skill | SkillRevision -> Experience (computed, read-only)', documentation: 'Computed: Experience inputs of the compilation Activity that produced this Skill or SkillRevision.' },
-  { name: 'compiled_by', category: 'structural_field', detail: 'Skill | SkillRevision -> Activity (computed, read-only)', documentation: 'Computed: compilation Activity that produced this Skill or SkillRevision.' },
-  { name: 'consolidated_to', category: 'structural_field', detail: 'Event | Experience -> Concept (computed, read-only)', documentation: 'Computed: outputs of consolidation Activities that took this Event or Experience as input.' },
-  { name: 'committed_to', category: 'structural_field', detail: 'Commitment -> Person', documentation: 'Semantic maker/owner of a Commitment.' },
-  { name: 'owed_to', category: 'structural_field', detail: 'Commitment -> Person', documentation: 'Beneficiary/counterparty of a Commitment.' },
-  { name: 'assigned_to', category: 'structural_field', detail: 'SleepTask | Watch -> Concept', documentation: 'Semantic SleepTask/Watch assignment; never Governance permission.' },
-  { name: 'watches', category: 'structural_field', detail: 'Watch -> any element', documentation: 'The cognition a Watch observes. Topology only; claims nothing about it.' },
-  { name: 'about', category: 'structural_field', detail: 'memory product -> Concept', documentation: 'Generic topical Profile relation; prefer domain predicates when semantic relation matters epistemically.' },
-  { name: 'current_revision', category: 'structural_field', detail: 'Skill -> SkillRevision', documentation: 'Stable identity to immutable behavior revision link.' },
-  { name: 'revision_of', category: 'structural_field', detail: 'SkillRevision -> Skill', documentation: 'Immutable behavior revision back-link to its stable Skill identity.' },
-  { name: 'current_trial', category: 'structural_field', detail: 'Skill -> Activity', documentation: 'Selects the `trial_open` Activity carrying the Skill TrialRecord.' },
-  { name: 'current_evaluation', category: 'structural_field', detail: 'Skill -> Activity', documentation: 'Selects the `lifecycle_verdict` Activity carrying the Skill EvaluationRecord.' }
-]
 
 const KEYWORD_DOCS: Record<string, string> = {
   FIND: 'KQL read query projecting variables, dot paths, or aggregates from matching patterns.',
@@ -152,8 +91,24 @@ export function lookupHoverDoc(word: string): VocabularyEntry | null {
     return {
       name: upper,
       category: 'aggregate',
-      detail: 'KIP 2.0 aggregate function',
+      detail: 'KIP 2.0 KQL aggregate function',
       documentation: `KQL aggregate function \`${upper}(...)\` (supports \`DISTINCT\`).`
+    }
+  }
+  if (FILTER_FUNCTIONS.has(upper)) {
+    return {
+      name: upper,
+      category: 'function',
+      detail: 'KIP 2.0 KQL filter function',
+      documentation: `Built-in KIP 2.0 \`FILTER(...)\` function \`${upper}(...)\`.`
+    }
+  }
+  if (UPDATE_FUNCTIONS.has(upper)) {
+    return {
+      name: upper,
+      category: 'function',
+      detail: 'KIP 2.0 KML update function',
+      documentation: `Deterministic KML \`UPDATE\` expression function \`${upper}(...)\`.`
     }
   }
   if (FUNCTIONS.has(upper)) {
@@ -165,6 +120,70 @@ export function lookupHoverDoc(word: string): VocabularyEntry | null {
     }
   }
   return null
+}
+
+/**
+ * Classifies which function family is valid at `position` in `source`:
+ * - Inside `FILTER(...)` -> KQL filter functions (`IN`, `CONTAINS`, `IS_NULL`, ...)
+ * - Inside `FIND(...)` projection header -> KQL aggregates (`COUNT`, `SUM`, ...)
+ * - Inside `UPDATE ... SET ...` (outside `WHERE`) -> KML update functions (`ADD`, `MUL`, `CLAMP`, `COALESCE`)
+ * - Otherwise -> `'all'`
+ */
+export function detectFunctionScope(source: string, position: Position): CompletionFunctionScope {
+  const beforeTokens = tokenize(source).filter(
+    (t) =>
+      t.type !== TokenType.Whitespace &&
+      t.type !== TokenType.Newline &&
+      t.type !== TokenType.Comment &&
+      (t.line < position.line || (t.line === position.line && t.column < position.column))
+  )
+
+  let parenDepth = 0
+  let braceDepth = 0
+  let filterParenDepth = -1
+  let findHeaderParenDepth = -1
+  let inUpdateSet = false
+
+  for (let i = 0; i < beforeTokens.length; i++) {
+    const tok = beforeTokens[i]!
+    const prev = i > 0 ? beforeTokens[i - 1] : undefined
+
+    if (tok.type === TokenType.LParen) {
+      parenDepth++
+      if (prev?.type === TokenType.Filter && filterParenDepth === -1) {
+        filterParenDepth = parenDepth
+      } else if (prev?.type === TokenType.Find && findHeaderParenDepth === -1) {
+        findHeaderParenDepth = parenDepth
+      }
+    } else if (tok.type === TokenType.RParen) {
+      if (parenDepth === filterParenDepth) filterParenDepth = -1
+      if (parenDepth === findHeaderParenDepth) findHeaderParenDepth = -1
+      parenDepth = Math.max(0, parenDepth - 1)
+    } else if (tok.type === TokenType.LBrace) {
+      braceDepth++
+    } else if (tok.type === TokenType.RBrace) {
+      braceDepth = Math.max(0, braceDepth - 1)
+      if (braceDepth === 0) inUpdateSet = false
+    } else if (tok.type === TokenType.Update) {
+      inUpdateSet = true
+    } else if (
+      tok.type === TokenType.Where ||
+      tok.type === TokenType.Find ||
+      tok.type === TokenType.Create ||
+      tok.type === TokenType.Upsert ||
+      tok.type === TokenType.Assert ||
+      tok.type === TokenType.Ensure ||
+      tok.type === TokenType.Describe ||
+      tok.type === TokenType.Search
+    ) {
+      inUpdateSet = false
+    }
+  }
+
+  if (filterParenDepth !== -1) return 'filter'
+  if (findHeaderParenDepth !== -1) return 'aggregate'
+  if (inUpdateSet) return 'update'
+  return 'all'
 }
 
 export function completionContext(line: string, column: number) {
@@ -191,7 +210,8 @@ export function completionContext(line: string, column: number) {
 export function collectCompletions(
   source: string,
   prefix: string,
-  inString: boolean
+  inString: boolean,
+  functionScope: CompletionFunctionScope = 'all'
 ): VocabularyEntry[] {
   const lowerPrefix = prefix.toLowerCase()
   const results: VocabularyEntry[] = []
@@ -232,7 +252,16 @@ export function collectCompletions(
     }
   }
 
-  for (const name of [...KEYWORDS.keys(), ...FUNCTIONS]) {
+  const allowedFunctions: Iterable<string> =
+    functionScope === 'filter'
+      ? FILTER_FUNCTIONS.keys()
+      : functionScope === 'update'
+        ? UPDATE_FUNCTIONS
+        : functionScope === 'aggregate'
+          ? AGGREGATES
+          : FUNCTIONS
+
+  for (const name of [...KEYWORDS.keys(), ...allowedFunctions]) {
     if (name.toLowerCase().startsWith(lowerPrefix)) results.push(lookupHoverDoc(name)!)
   }
   return results

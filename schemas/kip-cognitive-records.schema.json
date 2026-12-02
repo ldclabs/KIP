@@ -1663,7 +1663,7 @@
             "signatures": {
               "type": "array",
               "items": {
-                "type": "object"
+                "$ref": "urn:kip:2.0:schema:common#/$defs/SignatureProof"
               }
             }
           },

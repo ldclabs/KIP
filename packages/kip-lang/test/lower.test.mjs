@@ -909,4 +909,28 @@ describe('lower: draft vocabulary and search patterns', () => {
     assert.deepEqual(search.limit, { Literal: { Number: 7 } })
     assert.deepEqual(search.with_predicate, { Literal: { String: 'lives_in' } })
   })
+
+  test('lower() rejects KQL-only Search, Belief, and Path patterns in raw KML/EXPORT WHERE and MATCH (B2)', () => {
+    const rawInvalid = [
+      ['UPDATE ?x SET ATTRIBUTES {a: 1} WHERE { ?x SEARCH CONCEPT :q LIMIT 5 }', /Search Pattern/],
+      ['UPDATE ?x SET ATTRIBUTES {a: 1} WHERE { ?x {type: "Person"} OPTIONAL { ?y SEARCH CONCEPT :q LIMIT 5 } }', /Search Pattern/],
+      ['PURGE ?x WHERE { ?x SEARCH CONCEPT :q LIMIT 5 } CONFIRM "PURGE"', /Search Pattern/],
+      ['PURGE PAYLOAD ?x WHERE { ?x SEARCH EVIDENCE :q LIMIT 5 } CONFIRM "PURGE"', /Search Pattern/],
+      ['TRANSITION ?x TO "archived" WHERE { ?x SEARCH CONCEPT :q LIMIT 5 }', /Search Pattern/],
+      ['SET RETENTION ?x {retention_class: "short"} WHERE { ?x SEARCH CONCEPT :q LIMIT 5 }', /Search Pattern/],
+      ['MERGE CONCEPT ?a INTO :b WHERE { ?a SEARCH CONCEPT :q LIMIT 5 }', /Search Pattern/],
+      ['EXPORT CAPSULE :out WHERE { ?x SEARCH CONCEPT :q LIMIT 5 }', /Search Pattern/],
+      ['UPDATE ?x SET ATTRIBUTES {a: 1} WHERE { ?x {type: "Person"} ?b BELIEF (?x, "lives_in", :paris) }', /BELIEF/],
+      ['EXPORT CAPSULE :out WHERE { ?b BELIEF SLOT (:alice, "lives_in") }', /BELIEF SLOT/],
+      ['UPDATE ?x SET ATTRIBUTES {a: 1} WHERE { (:a, "knows"{1,2}, ?x) }', /KQL traversal/],
+      ['EXPORT CAPSULE :out WHERE { (:a, "knows"|"likes", ?x) }', /KQL traversal/],
+      ['UPSERT CONCEPT ?c { MATCH { id: "1", rel: (:a, "knows"{1,2}, :b) } }', /KQL traversal/]
+    ]
+    for (const [source, pattern] of rawInvalid) {
+      // Lower directly on the parsed AST (even when parse() already logged errors)
+      // so direct AST callers cannot bypass raw-WHERE restrictions.
+      const { ast } = parse(source)
+      assert.throws(() => lower(ast), pattern, source)
+    }
+  })
 })

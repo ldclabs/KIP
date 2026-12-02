@@ -19,7 +19,7 @@
       },
       {
         "id": "urn:kip:2.0:schema:cognitive-records",
-        "content_digest": "sha256:8faaa376bde5d4cb5657a45d778ac8a5c73e4f1d6ee4b139b46e2d3fbf20efb0"
+        "content_digest": "sha256:c34a6a5903614bdb93870b24180b15aa9bb3d6c2ed179d0d071d423393828d2e"
       },
       {
         "id": "urn:kip:2.0:schema:element",
@@ -27,15 +27,15 @@
       },
       {
         "id": "urn:kip:2.0:schema:capsule",
-        "content_digest": "sha256:474d03b74ed04fbaa7b513510bdc84c07807128bea3664f94f4fe0ea502217d3"
+        "content_digest": "sha256:595ac2778fc2eb3bb8c0968cae159b5a536c88b1e2e40fe60d0dc1841c882d24"
       },
       {
         "id": "urn:kip:2.0:schema:schema-package",
-        "content_digest": "sha256:db975ecda981f3eb9e7662d69befa0e136802ee1c1c54ff0350e3218452a31ed"
+        "content_digest": "sha256:9fce839f937c084d92f29a3a25956a0d54dd5fd2dd0d9c532523676e10d4d9dd"
       },
       {
         "id": "urn:kip:2.0:schema:common",
-        "content_digest": "sha256:74a98cb23df9d6d4ebee5b95cab53b09f15f6a55a854be408005a1113e68a7c1"
+        "content_digest": "sha256:abb735bd890bfdeb26d1e67d2a5156ae832d3aa9f5c4bb46121e0142745db016"
       },
       {
         "id": "urn:kip:2.0:schema:change-envelope",
@@ -2953,7 +2953,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:6639aa468d8728a7adf42ae4a306394a06ed69906ee8e29c87c25c06a6a6dd9c",
+    "content_digest": "sha256:20308d37c3b42db5bbd87772192e4c744b488f40387e1d9255c9e3a944135ec0",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

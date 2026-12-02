@@ -69,6 +69,8 @@ Measure separately:
 | prospective memory | due/matching/no-match cases with restarts | missed obligation or false interruption |
 | erasure | recall/re-export/replay after scoped deletion | deleted bytes survive as semantic memory |
 
+Vocabulary and carrier ablations remain subject to the 2.0 scope gate (Specification Status). Before adding new general-domain Concept Types (such as `Project`, `Tool`, or a sentence-level `Statement` carrier with summary text and `mentions` references) to `kip://domains/general`, prototype them in Space-local draft vocabulary (`DEFINE CONCEPT TYPE`) and run a paired ablation against pure triple extraction on held-out long-tail recall tasks. Promote candidates into a standard package only when measured recall and precision gains justify the added vocabulary surface.
+
 Public benchmark versions may be additional test sets, never the whole gate.
 LongMemEval targets long-term interactive recall, temporal reasoning, updates and
 abstention; LoCoMo-Plus emphasizes latent constraints; LongMemEval-V2 adds environment

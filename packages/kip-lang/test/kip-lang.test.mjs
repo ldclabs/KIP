@@ -1311,6 +1311,7 @@ describe('time literals (Spec §6.5, §25.5)', () => {
     assert.equal(errors(assertOf('valid: {from: "2019-01-01"}')).length, 1)
     assert.equal(errors(assertOf('valid: {from: {earliest: "2020-01-01T00:00:00.000Z", latest: "2019-01-01T00:00:00.000Z"}}')).length, 1)
     assert.equal(errors(assertOf('valid: {from: {}}')).length, 1)
+    assert.match(errors(assertOf('valid: {from: {}}'))[0], /omit an unknown endpoint \(never null\)/)
     assert.equal(errors(assertOf('valid: {from: {at: "2019-01-01T00:00:00.000Z"}}')).length, 1)
     assert.equal(errors(assertOf('valid: {start: "2019-01-01T00:00:00.000Z"}')).length, 1)
     // `valid` itself is an object; an endpoint is never an array.
@@ -1326,5 +1327,47 @@ describe('time literals (Spec §6.5, §25.5)', () => {
     assert.deepEqual(errors(assertOf('context: :contexts')), [])
     assert.equal(errors(assertOf('context: "task-1"')).length, 1)
     assert.equal(errors(assertOf('context: [:task, 3]')).length, 1)
+  })
+})
+
+describe('parser dialect isolation and default budget enforcement (B1, B5)', () => {
+  test('UPSERT CONCEPT MATCH rejects KQL path quantifiers regardless of prior statement (B1)', () => {
+    const upsertWithPath = 'UPSERT CONCEPT ?c { MATCH { id: "1", rel: (:a, "knows"{1,2}, :b) } }'
+    assert.ok(
+      parseErrors(upsertWithPath).some((d) => /Path quantifiers/.test(d.message)),
+      'standalone UPSERT CONCEPT MATCH must reject KQL path quantifiers'
+    )
+    const afterEnsure = `ENSURE PROPOSITION (:a, "knows", :b)\n${upsertWithPath}`
+    assert.ok(
+      parseErrors(afterEnsure).some((d) => /Path quantifiers/.test(d.message)),
+      'UPSERT CONCEPT MATCH after ENSURE must behave identically'
+    )
+    const upsertWithAlt = 'UPSERT CONCEPT ?c { MATCH { id: "1", rel: (:a, "knows"|"likes", :b) } }'
+    assert.ok(
+      parseErrors(upsertWithAlt).some((d) => /Predicate alternation/.test(d.message)),
+      'standalone UPSERT CONCEPT MATCH must reject predicate alternation'
+    )
+    // Subsequent FIND must still allow KQL path quantifiers (no raw leakage into FIND).
+    const afterKml = 'ENSURE PROPOSITION (:a, "knows", :b)\nFIND(?x) WHERE { (:a, "knows"{1,2}, ?x) }'
+    assert.deepEqual(
+      parse(afterKml).diagnostics.filter((d) => d.severity === 'error'),
+      []
+    )
+  })
+
+  test('parse() and diagnose() enforce protocol budgets by default with opt-out (B5)', () => {
+    const tooDeep = '['.repeat(MAX_KIP_NESTING_DEPTH + 1)
+    const tooLong = `// ${'x'.repeat(MAX_KIP_INPUT_LEN)}`
+    assert.throws(() => parse(tooDeep), (err) => err.code === 'KIP_4002')
+    assert.throws(() => parse(tooLong), (err) => err.code === 'KIP_4002')
+    assert.doesNotThrow(() => parse(tooLong, { enforceBudget: false }))
+
+    const deepDiags = diagnose(tooDeep)
+    assert.equal(deepDiags.length, 1)
+    assert.equal(deepDiags[0].code, 'KIP_4002')
+    const longDiags = diagnose(tooLong)
+    assert.equal(longDiags.length, 1)
+    assert.equal(longDiags[0].code, 'KIP_4002')
+    assert.deepEqual(diagnose(tooLong, { enforceBudget: false }), [])
   })
 })

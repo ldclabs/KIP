@@ -3,6 +3,7 @@ import { checkBudget, KipSyntaxError } from '@ldclabs/kip-lang'
 import {
   collectCompletions,
   completionContext,
+  detectFunctionScope,
   type SymbolCategory
 } from './intelligence.js'
 
@@ -45,7 +46,8 @@ export class KipCompletionProvider implements vscode.CompletionItemProvider {
     const { inString, prefix, start, end } = context
     const replaceRange = new vscode.Range(position.line, start, position.line, end)
 
-    return collectCompletions(source, prefix, inString).map((entry) => {
+    const scope = detectFunctionScope(source, { line: position.line, column: position.character })
+    return collectCompletions(source, prefix, inString, scope).map((entry) => {
       const item = new vscode.CompletionItem(entry.name, toCompletionKind(entry.category))
       item.detail = entry.detail
       item.documentation = new vscode.MarkdownString(entry.documentation)

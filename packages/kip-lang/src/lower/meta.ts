@@ -17,7 +17,7 @@ import type {
   ValidateTarget,
   VerifyTarget
 } from "../exec-ast.js"
-import { lowerAsOf, lowerWhere } from "./kql.js"
+import { lowerAsOf, lowerRawWhere } from "./kql.js"
 import {
   SEARCH_TARGETS,
   lowerBoundObject,
@@ -235,7 +235,7 @@ function lowerHistory(stmt: HistoryStatement): HistoryCommand {
 }
 
 function lowerExport(stmt: ExportCapsuleStatement) {
-  const where_clauses = lowerWhere(stmt.where)
+  const where_clauses = lowerRawWhere(stmt.where)
   // A Capsule is a bounded, self-contained excerpt. `WHERE { }` selects the
   // whole Space, which is not a smaller thing to hand somebody — it is the
   // Brain, exported by accident.

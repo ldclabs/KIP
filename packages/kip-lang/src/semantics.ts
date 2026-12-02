@@ -507,7 +507,7 @@ function checkTimePoint(value: Expression, label: string, diags: Diagnostic[]): 
     diags.push({
       range: value.range,
       severity: 'error',
-      message: `a time bound in ${label} needs earliest, latest or both; an unknown endpoint is written as null`,
+      message: `a time bound in ${label} needs earliest, latest or both; omit an unknown endpoint (never null)`,
       code: 'KIP_2001'
     })
   }

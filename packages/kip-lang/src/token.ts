@@ -338,13 +338,17 @@ export const FILTER_FUNCTIONS = new Map<string, [func: FilterFunction, minArgs: 
   ['LITERAL_TYPE', ['LiteralType', 1, 2]]
 ])
 
-export const FUNCTIONS: ReadonlySet<string> = new Set([
-  ...FILTER_FUNCTIONS.keys(),
-  // Deterministic update expressions
+export const UPDATE_FUNCTIONS: ReadonlySet<string> = new Set([
   'ADD',
   'MUL',
   'CLAMP',
-  'COALESCE',
+  'COALESCE'
+])
+
+export const FUNCTIONS: ReadonlySet<string> = new Set([
+  ...FILTER_FUNCTIONS.keys(),
+  // Deterministic update expressions
+  ...UPDATE_FUNCTIONS,
   // Aggregates
   ...AGGREGATES
 ])

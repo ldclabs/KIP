@@ -9,23 +9,22 @@ contains the current protocol and tooling. KIP [v1.0-RC11](./v1/README.md) is fr
 for historical reference and migration; changing the default does not upgrade
 existing deployments or declare the 2.0 protocol stable.
 
-- **The scope is frozen.** A new contract enters the draft only together with engine evidence; corrections, simplifications and new evidence do not need that gate ([Specification Status](./SPECIFICATION.md#status)).
+- **The scope is frozen and released by layer.** A new contract enters the draft only together with engine evidence; corrections, simplifications and new evidence do not need that gate. `KIP-Core`, `memory_basic`, and `kip://domains/general@1.0.0` form the stable 2.0 baseline freeze boundary while higher-order learning and durable-runtime companions evolve independently ([Specification Status](./SPECIFICATION.md#status)).
 - **Names are stable; revisions are digests.** There is one memory package, `kip://profiles/cognitive-memory@2.0.0`, one general domain package, `kip://domains/general@1.0.0`, one standard projection policy, `kip:memory-default`, one standard strength policy, `kip:strength-half-life-30d`, and schema IDs `urn:kip:2.0:schema:*`. A draft revision is identified by its content digest; earlier draft packages are not retained.
-- **Both reference engines pass the whole engine suite** — 449 cases in 27 fixtures, none pending. The [suite manifest](./conformance/engine-suite/manifest.json) records the verified engine revision.
+- **Both reference engines pass the verified engine baseline** — 449 cases in 27 fixtures at the recorded `anda-db` revision, plus 18 newly added `pending_engine` cases (467 cases in 29 fixtures total) for §66.4 literal-object proposition search, `SCHEMA-023`, and `RT-035`. The [suite manifest](./conformance/engine-suite/manifest.json) records the verified engine revision and pending fixtures.
 - **No learning result is claimed.** Engine runs, bounded models and structural tests are separate evidence from measured Brain behavior, which stays `not_run` until a [Brain evaluation](./brain/BrainEvaluation.md) measures it.
 
 What the latest revision changed, and how it was validated, is in the [revision record](./KIP-2.0-Memory-Brain-Resolution.md).
 
 ## Start here
 
-- **Agent integration:** [Memory Interface](./KIP-2.0-Memory-Interface.md) and the [Agent memory card](./brain/MemoryInterface.md).
+- **Agent integration:** [Memory Interface](./KIP-2.0-Memory-Interface.md), the [Agent memory card](./brain/MemoryInterface.md), the native [KIP 2.0 MCP server](./packages/kip-mcp/README.md) (`@ldclabs/kip-mcp`), and the [KIP 2.0 Agent Skill](./skill/kip-memory/SKILL.md).
 - **Protocol implementation:** [Specification](./SPECIFICATION.md), [syntax reference](./KIPSyntax.md), and [conformance checks](./conformance/README.md).
 - **Running a Brain:** [Anda Brain](https://github.com/ldclabs/anda-brain), a memory service that serves the Memory Interface; see [Implementations](#implementations).
-- **Developer tools:** [TypeScript language toolkit](./packages/kip-lang/README.md) (`@ldclabs/kip-lang`) and [VS Code extension](./packages/vscode-kip/README.md), both targeting KIP 2.0.
+- **Developer tools:** [TypeScript language toolkit](./packages/kip-lang/README.md) (`@ldclabs/kip-lang`), [MCP server](./packages/kip-mcp/README.md) (`@ldclabs/kip-mcp`), and [VS Code extension](./packages/vscode-kip/README.md), all targeting KIP 2.0.
 - **Existing v1 users:** [frozen archive](./v1/README.md), [deployment migration](./migration/KIP-2.0-Migration-from-1.x.md), and [repository path changes](./migration/Repository-Layout.md).
 
-The archived MCP server and Skill implement v1 interfaces; native v2 integration
-starts with the current Interface and wire contracts above.
+The archived MCP server and Skill under `v1/` implement legacy v1 interfaces; native v2 integration uses `@ldclabs/kip-mcp` and `skill/kip-memory/` above.
 
 <p align="center">
   <picture>
@@ -116,7 +115,7 @@ This repository defines the protocol and its tooling; it does not contain a prod
 | [`anda_kip`](https://github.com/ldclabs/anda-db/tree/main/rs/anda_kip) | Rust parser, request/response types and model-facing function definitions; ships this repository's syntax card, Profile and Brain role cards for model prompts | — |
 | [Anda Brain](https://github.com/ldclabs/anda-brain) | Self-hosted memory service: Formation / Recall / Maintenance agents on the Rust engine, serving the Memory Interface at `memory_basic`, with a [harness adapter](https://github.com/ldclabs/anda-brain/tree/main/anda_brain/conformance) for the Interface and reliability vectors | A [historical evidence record](./conformance/Brain-Implementation-Evidence.md) of an earlier revision; no current harness run is recorded |
 | [Anda Brain Worker](https://github.com/ldclabs/anda-brain/tree/main/anda-brain-worker) | A compact Brain on `kip-do` for Cloudflare Workers, also serving `memory_basic` | — |
-| [`@ldclabs/kip-lang`](./packages/kip-lang/README.md), [`vscode-kip`](./packages/vscode-kip/README.md) | This repository's TypeScript toolkit (lexer, parser, formatter, diagnostics, lowering, canonical JSON, `MemorySession`) and VS Code extension | Their own test suites; they execute no KIP |
+| [`@ldclabs/kip-lang`](./packages/kip-lang/README.md), [`@ldclabs/kip-mcp`](./packages/kip-mcp/README.md), [`vscode-kip`](./packages/vscode-kip/README.md) | This repository's TypeScript toolkit (lexer, parser, formatter, diagnostics, lowering, canonical JSON, `MemorySession`, hot-path ExecAst builders), native KIP 2.0 MCP server, and VS Code extension | Their own test suites; they execute no KIP |
 
 ## Documents
 
@@ -137,7 +136,7 @@ This repository defines the protocol and its tooling; it does not contain a prod
 | [📊 Brain evaluation](./brain/BrainEvaluation.md) | Separate protocol, reliability and behavioral-learning release gates ([中文](./brain/BrainEvaluation_CN.md)) |
 | [🤖 `$self` / ⚙️ `$system`](./SelfInstructions.md) | Single-agent prompt pair, a delta over Brain 2.0 ([`$system`](./SystemInstructions.md)) |
 | [🔤 Grammars & Schemas](./grammar/) | Normative EBNF, plus the [wire schemas](./schemas/) |
-| [🧪 Conformance](./conformance/README.md) | 449 executable engine cases, 344 parent vectors, 30 cognitive, 20 Memory Interface and 17 reliability scenarios, and executable contract models |
+| [🧪 Conformance](./conformance/README.md) | 467 executable engine cases (449 verified, 18 `pending_engine`), 344 parent vectors, 30 cognitive, 21 Memory Interface and 17 reliability scenarios, and executable contract models |
 | [🔬 Formal Verification](./formal/README.md) | Alloy, TLA+ and Python models, including world-time succession, and what they proved ([中文](./formal/README_CN.md)) |
 | [🔀 Migration from 1.x](./migration/KIP-2.0-Migration-from-1.x.md) | What changes, and what legacy meaning must not be invented ([中文](./migration/KIP-2.0-Migration-from-1.x_CN.md)) |
 | [📋 Revision records](./KIP-2.0-Memory-Brain-Resolution.md) | The latest revision's checklist and validation; earlier: [reliability](./KIP-2.0-Reliability-Resolution.md), [review](./KIP-2.0-Review-Resolution.md) |
@@ -156,7 +155,8 @@ Project terminology lives in [CONTEXT.md](./CONTEXT.md); essays remain in [post/
 | [`brain/`](./brain/) | Reference Brain policies, role cards, optional companions and the evaluation protocol |
 | [`conformance/`](./conformance/) | Engine suite, vectors, fixtures, reference models, adapter runners and digest tooling |
 | [`formal/`](./formal/) | Bounded Alloy, TLA+ and Python models with their reports |
-| [`packages/`](./packages/) | `@ldclabs/kip-lang` and the VS Code extension (the pnpm workspace) |
+| [`packages/`](./packages/) | `@ldclabs/kip-lang`, `@ldclabs/kip-mcp`, and the VS Code extension (the pnpm workspace) |
+| [`skill/`](./skill/kip-memory/SKILL.md) | Native KIP 2.0 Agent Skill (`skill/kip-memory/SKILL.md`) |
 | [`migration/`](./migration/), [`post/`](./post/), [`diagrams/`](./diagrams/) | Migration guidance, essays and visuals; not normative |
 | [`design/`](./design/), [`v1/`](./v1/) | Frozen pre-consolidation notes and the frozen KIP 1.x archive |
 

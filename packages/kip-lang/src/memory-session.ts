@@ -35,8 +35,12 @@ export interface MemoryRequestOptions {
 export interface MemoryMutationOptions extends MemoryRequestOptions {
   /** Explicit caller-supplied idempotency key; when omitted, derived canonically via JCS + SHA-256. */
   idempotency_key?: string
-  /** Optional capture metadata. The adapter verifies the source bytes at intake and can replay by handle alone. */
-  source_digest?: string
+}
+
+/** Host-captured immutable source metadata validated before intake. */
+export interface SourceCapture {
+  source_ref: string
+  source_digest: string
 }
 
 export interface MemoryObserveInput {
@@ -138,21 +142,47 @@ function validateOptions(options?: MemoryRequestOptions): MemoryRequestOptions {
   return out
 }
 
+const SHA256_DIGEST_RE = /^sha256:[0-9a-f]{64}$/
+
+/**
+ * Validates a canonical KIP SHA-256 digest (`sha256:<64 lowercase hex>`).
+ * Use on the host capture path before admitting source bytes (Spec §37.7).
+ */
+export function assertValidDigest(digest: unknown): string {
+  if (typeof digest !== 'string' || !SHA256_DIGEST_RE.test(digest)) {
+    throw new RangeError('invalid digest: expected sha256:<64 lowercase hex>')
+  }
+  return digest
+}
+
+/**
+ * Validates a host-side immutable source capture handle and its content digest
+ * (`^sha256:[0-9a-f]{64}$`) before passing `source_ref` into MemorySession.
+ */
+export function validateSourceCapture(capture: SourceCapture): SourceCapture {
+  if (!capture || typeof capture !== 'object' || Array.isArray(capture)) {
+    throw new RangeError('invalid source capture')
+  }
+  if (!isRef(capture.source_ref)) {
+    throw new RangeError('invalid source_ref')
+  }
+  const source_digest = assertValidDigest(capture.source_digest)
+  return { source_ref: capture.source_ref, source_digest }
+}
+
 /**
  * Derives a deterministic, JCS-canonicalized idempotency key for a Memory Interface
  * mutation intent (Memory Interface §3). The immutable source handle identifies the
- * intake across retries. The adapter compares the captured digest at that same key.
+ * intake across retries; the adapter compares the captured digest at that same key.
  */
 export function deriveIdempotencyKey(
   operation: MemoryMutationOperation,
   spaceId: string,
   scope: MemorySessionScope,
-  input: object,
-  sourceDigest?: string
+  input: object
 ): string {
   if (!VALID_MUTATION_OPERATIONS.has(operation)) throw new RangeError('invalid mutation operation')
   if (!isText(spaceId, 512)) throw new RangeError('invalid space_id')
-  if (sourceDigest !== undefined && !isRef(sourceDigest)) throw new RangeError('invalid source_digest')
   const canonical = canonicalize({
     operation,
     space_id: spaceId,
@@ -196,7 +226,7 @@ export class MemorySession {
       throw new RangeError('invalid idempotency_key')
     }
     const idempotency_key = options?.idempotency_key ??
-      deriveIdempotencyKey(operation, this.state.space_id, this.state.scope, input, options?.source_digest)
+      deriveIdempotencyKey(operation, this.state.space_id, this.state.scope, input)
     return {
       kip_memory: '2.0' as const,
       operation,

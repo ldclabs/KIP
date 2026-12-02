@@ -7,7 +7,7 @@ results are in [CONSISTENCY-REPORT.md](./CONSISTENCY-REPORT.md).
 
 **[English](./REPORT.md) | [中文](./REPORT_CN.md)**
 
-**Date**: 2026-08-15; addendum 2026-09-02 (suites 5–7); last full run of all seven suites 2026-09-02 (§12)
+**Date**: 2026-08-15; addendum 2026-09-02 (suites 5–7); extended full run of all ten suites 2026-12-02 (§12)
 **Target**: `SPECIFICATION.md` (2.0-draft), `profiles/CognitiveMemoryProfile-2.0.md`, and `grammar/*.ebnf`
 **Artifacts**: [`alloy/kip-core.als`](./alloy/kip-core.als), [`tla/KipTransactions.tla`](./tla/KipTransactions.tla), [`governance/check_governance.py`](./governance/check_governance.py), [`grammar/check_ebnf.py`](./grammar/check_ebnf.py), [`lifecycle/check_lifecycle.py`](./lifecycle/check_lifecycle.py), [`watch/check_watch.py`](./watch/check_watch.py), [`purge/check_purge.py`](./purge/check_purge.py), [`run.sh`](./run.sh)
 
@@ -109,8 +109,11 @@ all six invariants hold:
 | `AnswersConsistent`         | one idempotency key never returns two different successful outcomes                                          | §34.3                    |
 | `SeqDense`                  | `space_seq` is dense, monotone, allocated only by state-changing commits, and equals the Commit Record index | §32.8, §33.1, §36.1      |
 | `IdemUniqueCommit`          | at most one Commit Record per idempotency key                                                                | §34                      |
-| `VersionsMatchLog`          | `_system.version` equals the number of committed writes of that element                                      | §35.5                    |
+| `VersionsMatchLog`          | `_system.version` and every per-plane counter match committed writes of that element                         | §35.1, §35.5             |
+| `NoFalsePlaneConflict`      | a plane guard (`OF <plane>`) is never aborted merely because another plane advanced `_system.version`        | §35.1                    |
 | `TypeOK`                    | state typing                                                                                                 | —                        |
+
+As of the 2026-12-02 update, `KipTransactions.tla` models both total `_system.version` (`ver`) and per-plane counters (`planeVer`) across `GuardModes = {"none", "element", "plane"}`. `KipTransactions_spec.cfg` checks two concurrent planes (`"attributes"`, `"mnemonic"`), `KipTransactions_multielem_spec.cfg` retains multi-element atomic commit verification (`{e1, e2}`), `KipTransactions_plane_false_conflict.cfg` injects `PlaneGuardChecksTotal = TRUE` (violating `NoFalsePlaneConflict`), and `KipTransactions_plane_witness.cfg` witnesses a `OF <plane>` write committing after another plane advanced total `_system.version` (violating `NoCrossPlaneCommitWitness`).
 
 ### Bug-injection mode 1: snapshot-time validation (`_toctou.cfg`)
 
@@ -259,13 +262,16 @@ element purge under the three reference policies and payload purge —
 | P4 CascadeStopsAtHold | an authorized cascade erases unheld dependents and never a held one | §60.3 |
 | P5 PayloadPurgeKeeps | after `PURGE PAYLOAD` the record is live, citations and provenance survive, and a repeat is `no_effect` | §60.6, Inv. 34 |
 | P6 NoResurrection | a stub never becomes live; a purged payload never returns | §60.3, §60.6 |
+| P7 StubPreservesRoots | stubbing or payload-purging Evidence preserves its `provenance_root_group` so correlated citations never inflate independent root counts and distinct roots stay distinct | §23, §60.3 |
 
-Results (`run.sh` section 7): spec mode holds with all witnesses (a cascade
-erasing an unheld dependent, a hold stopping a cascade, a payload purge).
+Results (`run.sh` section 7): spec mode holds P1–P7 with all witnesses (a cascade
+erasing an unheld dependent, a hold stopping a cascade, a payload purge, and
+stubbed `provenance_root_group` checking).
 `--hold-after-policy` violates P1 (a held element erased under
 `authorized_cascade`), `--no-stub` violates P3 (the Assertion's citation
-dangles the moment its Evidence is purged under `tombstone_reference`), and
-`--payload-drops-citations` violates P5.
+dangles the moment its Evidence is purged under `tombstone_reference`),
+`--payload-drops-citations` violates P5, and `--stub-drops-root-group` violates
+P7 (correlated citations to stubbed `E1` inflate from 1 root to 2).
 
 ---
 
@@ -384,7 +390,7 @@ at nothing. Both are already normative; the suite keeps them so.
 
 ## 10. What was deliberately not verified
 
-- **Version planes (§35.1, 2026-09-02).** `KipTransactions.tla` keeps one version counter per element, i.e. the bare `EXPECT VERSION`. That a guard `OF ATTRIBUTES` is not spoiled by a Facet sweep, and that two guards on different planes commit together, is stated by TX-027 / TX-028 and not yet model-checked; extending the TLA+ model is one more counter per plane and a guard that names one.
+- **Version planes (§35.1) — closed on 2026-12-02.** Previously unmodeled in the 2026-09-02 snapshot, `KipTransactions.tla` now models `(ver[e], planeVer[e][plane])` and verifies `NoFalsePlaneConflict`, `LogExpectationsConsistent` (element-wide and per-plane), `VersionsMatchLog`, the positive cross-plane commit witness (`KipTransactions_plane_witness.cfg`), and the plane-ignoring bug injection (`KipTransactions_plane_false_conflict.cfg`).
 
 - **Belief/projection policies, confidence formulas, forgetting curves,
   ranking** — the spec deliberately does not prescribe them (Architecture
@@ -395,10 +401,12 @@ at nothing. Both are already normative; the suite keeps them so.
   instrument is ablation benchmarking (§21.3-adjacent, Architecture
   §21.3), not proof.
 - **Physical purge inside the Alloy model (§19.3, §29.7)** — the Alloy scope
-  keeps `Live` monotone; erasure is verified separately by suite 7, which
-  does not model the Alloy properties' interaction with purge (a purged
-  Evidence root still counts for independence through its stub, by §60.3;
-  that interaction is asserted, not checked).
+  keeps `Live` monotone; erasure is verified separately by suite 7. As of
+  2026-12-02, suite 7 (`formal/purge/check_purge.py`) also verifies property
+  `P7 StubPreservesRoots` (with bug injection `--stub-drops-root-group`),
+  checking that stubbing or payload-purging Evidence preserves
+  `provenance_root_group` root counts (§23, §60.3), while full multi-hop
+  derivation graphs remain checked in Alloy separately from erasure.
 - **The verdict rule itself** — suite 5 fixes one deterministic rule
   (`adopt-if-better-v1`) to have something to run; which rule a Brain uses
   is policy, and the properties checked are about attribution, basis, and
@@ -441,4 +449,21 @@ All seven suites, run by `run.sh` on one machine (Java 17.0.20, Alloy 6.2.0, TLC
 | 6 Watch firing | spec and both single-guard variants hold W1–W6; `--no-guard --no-client-key` double-fires, `--premature-silence` fires without cause |
 | 7 Purge / legal hold / payload purge | P1–P6 hold; the three bug injections each produce their counterexample |
 
-The run postdates the 2026-09-02 draft revisions (§14.2 supersession as revision, §35.1 version planes, §52.5 `TRANSITION`, §31.3 `governance.authority_class`). None of those changed what the models check: the Alloy `authority` relation is the field §31.3 now names, the lifecycle moves in suites 1 and 5 are the moves `TRANSITION` spells, and the TLA+ model's single per-element counter is the bare `EXPECT VERSION`. What the models do **not** yet cover is listed in §10: the plane counters of §35.1 are the one new mechanism with no model.
+The run postdates the 2026-09-02 draft revisions (§14.2 supersession as revision, §35.1 version planes, §52.5 `TRANSITION`, §31.3 `governance.authority_class`). None of those changed what the models check: the Alloy `authority` relation is the field §31.3 now names, the lifecycle moves in suites 1 and 5 are the moves `TRANSITION` spells, and the TLA+ model's single per-element counter was the bare `EXPECT VERSION`.
+
+### Full 10-suite run — 2026-12-02
+
+All ten suites in `formal/run.sh`, run on one machine (OpenJDK 21.0.13, Alloy 6.2.0, TLC 2.19, Python 3.15.2, Node 26.13.0), **exit code 0 (`ALL VERIFICATION SUITES PASS`)**:
+
+| Suite | Result |
+|---|---|
+| 1 Alloy Core data model | C1–C7 UNSAT; R1–R4 SAT |
+| 2 TLC transactions | `_spec.cfg` (2 planes) and `_multielem_spec.cfg` (2 elements) hold all invariants including `NoFalsePlaneConflict`; `_toctou.cfg`, `_noretain.cfg`, `_plane_false_conflict.cfg`, and `_plane_witness.cfg` each produce their expected counterexample/witness |
+| 3 Governance evaluation | 10,939,388 decision checks, P1–P6 hold |
+| 4 EBNF grammars | KQL (80), KML (103), META (107), 62 shared nonterminals (2 whitelisted), G1–G5 PASS |
+| 5 Skill lifecycle / consequence channel | spec and `--self-graded` hold I1–I11; all 9 bug injections produce expected counterexamples |
+| 6 Watch firing | spec and both single-guard variants hold W1–W6; both bug injections produce expected counterexamples |
+| 7 Purge / legal hold / payload purge | P1–P7 hold (including `provenance_root_group` root-count conservation under stubs); all 4 bug injections (including `--stub-drops-root-group`) produce expected counterexamples |
+| 8 World time | 336 witnessed assertions, 112,896 exhaustive pairs, 43,008 inference pairs, 40,000 sampled triples; T1–T9 and P1–P3 hold; all 7 bug injections produce expected counterexamples |
+| 9 Draft vocabulary governance | 16,476 states, V1–V7 hold; all 5 bug injections produce expected counterexamples |
+| 10 Node contracts, digests, and engine-suite shape | 8/8 artifact digests verified; 126/126 contract, Memory Interface, reliability, and engine-suite shape tests PASS |

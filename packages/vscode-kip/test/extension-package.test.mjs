@@ -135,11 +135,14 @@ describe('VS Code extension package', () => {
   })
 
   test('the editor applies the protocol input budget', () => {
-    // `diagnose` deliberately does not: budgets are the embedder's call. The
-    // editor is an embedder, and without the check it reports a clean file
-    // that every KIP engine refuses with KIP_4002.
+    // `diagnose` enforces the protocol input budget by default so neither the
+    // editor nor an embedder can report a clean file that every KIP engine
+    // refuses with KIP_4002.
     const tooLong = `// ${'x'.repeat(MAX_KIP_INPUT_LEN)}`
-    assert.deepEqual(diagnose(tooLong), [])
+    const diags = diagnose(tooLong)
+    assert.equal(diags.length, 1)
+    assert.equal(diags[0].code, 'KIP_4002')
+    assert.deepEqual(diagnose(tooLong, { enforceBudget: false }), [])
     assert.throws(
       () => checkBudget(tooLong),
       (err) => err instanceof KipSyntaxError && err.code === 'KIP_4002'
@@ -277,6 +280,38 @@ describe('VS Code extension package', () => {
     const kws = collectCompletions(doc, 'MUT', false)
     assert.ok(kws.some((item) => item.name === 'MUTATE' && item.category === 'keyword'))
     assert.deepEqual(collectCompletions(doc, 'COUNT', false).map(item => item.category), ['aggregate'])
+  })
+
+  test('intelligence distinguishes KQL filter functions from KML update functions in completion scope', async () => {
+    const { collectCompletions, detectFunctionScope, lookupHoverDoc } = await import('../dist/intelligence.mjs')
+    const filterDoc = 'FIND(?c.name) WHERE { ?c CONCEPT {type: "Person"} FILTER(CON'
+    const filterScope = detectFunctionScope(filterDoc, { line: 0, column: filterDoc.length })
+    assert.equal(filterScope, 'filter')
+    const filterNames = collectCompletions(filterDoc, '', false, filterScope)
+      .filter((item) => item.category === 'function')
+      .map((item) => item.name)
+    assert.ok(filterNames.includes('CONTAINS'))
+    assert.ok(!filterNames.includes('CLAMP'))
+
+    const updateDoc = 'UPDATE :c SET FACET "MnemonicState" { memory_strength: CL'
+    const updateScope = detectFunctionScope(updateDoc, { line: 0, column: updateDoc.length })
+    assert.equal(updateScope, 'update')
+    const updateNames = collectCompletions(updateDoc, '', false, updateScope)
+      .filter((item) => item.category === 'function')
+      .map((item) => item.name)
+    assert.ok(updateNames.includes('CLAMP'))
+    assert.ok(updateNames.includes('ADD'))
+    assert.ok(!updateNames.includes('CONTAINS'))
+
+    // Inside UPDATE ... WHERE { FILTER(...) }, filter functions take precedence again.
+    const updateFilterDoc = 'UPDATE ?c SET ATTRIBUTES {a: 1} WHERE { ?c CONCEPT {} FILTER(IS_'
+    assert.equal(
+      detectFunctionScope(updateFilterDoc, { line: 0, column: updateFilterDoc.length }),
+      'filter'
+    )
+
+    assert.match(lookupHoverDoc('CONTAINS').detail, /KQL filter function/)
+    assert.match(lookupHoverDoc('CLAMP').detail, /KML update function/)
   })
 
   test('intelligence extracts hierarchical DocumentSymbol outline from KIP AST', async () => {
