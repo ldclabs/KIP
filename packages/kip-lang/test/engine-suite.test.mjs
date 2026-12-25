@@ -365,3 +365,42 @@ test('engine suite: an uncertain response stops before any later case or fixture
     assert.equal(report.extensions['kip.org/evidence'].executed, 1)
   }
 })
+
+test('engine suite: partial control_operations adapters skip unserved CONTROL actions and fail advertised ones', async () => {
+  const slotAndControl = fixtures.find(f => f.name === 'slot-and-control')
+  const controlCases = slotAndControl.cases.filter(c => c.control !== undefined)
+  assert.ok(controlCases.length >= 6)
+
+  const partialReport = await runEngineSuite({
+    describe: async () => ({
+      kind: 'engine',
+      name: 'partial-control',
+      version: '1',
+      capabilities: ['control_operations', 'exposure_log', 'draft_vocabulary'],
+      control_actions: ['read_exposures']
+    }),
+    resetSpace: async () => {},
+    execute: async ({ operations: [{ control }] }) =>
+      control.action === 'read_exposures'
+        ? succeeded({ entries: [], next_cursor: null, cursor: null })
+        : failed('UnsupportedCapability')
+  }, [{ name: 'partial-control', cases: controlCases }])
+  assert.equal(partialReport.overall_status, 'PASS')
+  assert.equal(partialReport.summary.pass, 1)
+  assert.equal(partialReport.summary.skip_unsupported, controlCases.length - 1)
+  assert.equal(partialReport.summary.fail, 0)
+
+  const brokenReport = await runEngineSuite({
+    describe: async () => ({
+      kind: 'engine',
+      name: 'broken-control',
+      version: '1',
+      capabilities: ['control_operations', 'exposure_log'],
+      control_actions: ['read_exposures']
+    }),
+    resetSpace: async () => {},
+    execute: async () => failed('UnsupportedCapability')
+  }, [{ name: 'broken-control', cases: controlCases.filter(c => c.control.action === 'read_exposures') }])
+  assert.equal(brokenReport.overall_status, 'FAIL')
+  assert.equal(brokenReport.summary.fail, 1)
+})

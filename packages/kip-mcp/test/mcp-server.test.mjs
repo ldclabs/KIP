@@ -487,6 +487,80 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.equal(first.isError, false)
     assert.equal(first.requests[0].input.observed_at, undefined)
     assert.deepEqual(second.requests, first.requests)
+
+    // Distinct intents or targets sharing identical inline text never evict each other's open capture.
+    const callTool = async (name, args) => {
+      const from = sent.length
+      const reply = await server.handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+        params: { name, arguments: args } })
+      return { isError: reply.result.isError === true, requests: sent.slice(from) }
+    }
+    lost.add('revise')
+    const revA1 = await callTool('revise', { content: 'Move deadline to Friday.', target_ref: 'C-1', change_kind: 'world_change' })
+    assert.equal(revA1.isError, true)
+    await later()
+    const revB = await callTool('revise', { content: 'Move deadline to Friday.', target_ref: 'C-2', change_kind: 'world_change' })
+    assert.equal(revB.isError, false)
+    await later()
+    const revA2 = await callTool('revise', { content: 'Move deadline to Friday.', target_ref: 'C-1', change_kind: 'world_change' })
+    assert.equal(revA2.isError, false)
+    assert.deepEqual(revA2.requests, revA1.requests)
+    assert.equal(server.sessionSnapshot().open_captures, undefined)
+  })
+
+  test('the CLI persists open inline captures across restarts when an upstream write is unanswered', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'kip-mcp-capture-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const sent = []
+    let dropFirstObserve = true
+    const digest = (key) => createHash('sha256').update(key).digest('hex')
+    const http = createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const request = JSON.parse(body)
+      sent.push(request)
+      if (request.operation === 'stage') {
+        res.end(JSON.stringify({
+          kip_memory: '2.0', operation: 'stage', status: 'succeeded',
+          result: { source_ref: 'src:' + digest(request.idempotency_key), source_digest: 'sha256:' + 'd'.repeat(64),
+            captured_at: request.input.observed_at }
+        }))
+        return
+      }
+      if (request.operation === 'observe' && dropFirstObserve) {
+        dropFirstObserve = false
+        req.socket.destroy()
+        return
+      }
+      const receipt_ref = 'rcpt:' + digest(request.idempotency_key)
+      res.end(JSON.stringify({
+        kip_memory: '2.0', operation: 'observe', status: 'pending',
+        receipt: { operation: 'observe', space_id: 's', accepted_seq: 1, receipt_ref },
+        progress: { phase: 'recorded', receipt_ref },
+        result: { summary: 'Recorded.', memory_refs: [] }
+      }))
+    })
+    await new Promise((resolve, reject) => http.once('error', reject).listen(0, '127.0.0.1', resolve))
+    t.after(() => new Promise(resolve => http.close(resolve)))
+    const sessionPath = join(dir, 'session.json')
+    const env = { ...process.env, KIP_SPACE_ID: 's', KIP_TASK_REF: 't', KIP_CONTEXT_REFS: '',
+      KIP_MEMORY_URL: `http://127.0.0.1:${http.address().port}/memory`, KIP_SESSION_FILE: sessionPath }
+    const run = (args) => new Promise((resolve, reject) => {
+      const child = execFile(process.execPath, [new URL('../dist/cli.js', import.meta.url).pathname], { env }, (error, stdout) => {
+        if (error) reject(error)
+        else resolve(JSON.parse(stdout).result)
+      })
+      child.stdin.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'observe', arguments: args } }) + '\n')
+    })
+
+    const attempt1 = await run({ content: 'Deploy window is 02:00 UTC.' })
+    assert.equal(attempt1.isError, true)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    const attempt2 = await run({ content: 'Deploy window is 02:00 UTC.' })
+    assert.equal(attempt2.isError, undefined)
+    assert.equal(sent.length, 4)
+    assert.deepEqual(sent[2], sent[0])
+    assert.deepEqual(sent[3], sent[1])
   })
 
   test('CLI stdio framing answers initialize and tools/list over stdin/stdout', async () => {

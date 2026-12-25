@@ -11,7 +11,7 @@ existing deployments or declare the 2.0 protocol stable.
 
 - **The scope is frozen and released by layer.** A new contract enters the draft only together with engine evidence; corrections, simplifications and new evidence do not need that gate. `KIP-Core`, `memory_basic`, and `kip://domains/general@1.0.0` form the stable 2.0 baseline freeze boundary while higher-order learning and durable-runtime companions evolve independently ([Specification Status](./SPECIFICATION.md#status)).
 - **Names are stable; revisions are digests.** There is one memory package, `kip://profiles/cognitive-memory@2.0.0`, one general domain package, `kip://domains/general@1.0.0`, one standard projection policy, `kip:memory-default`, one standard strength policy, `kip:strength-half-life-30d`, and schema IDs `urn:kip:2.0:schema:*`. A draft revision is identified by its content digest; earlier draft packages are not retained.
-- **Engine conformance** covers 491 cases in 30 fixtures, none pending. At `anda-db 9e5a067`, Rust passed all 491; kip-do passed 489 and skipped the two cases that need Capsule import. [Suite manifest](./conformance/engine-suite/manifest.json)
+- **Engine conformance** covers 494 cases in 31 fixtures (1 fixture / 3 cases `pending_engine`). At `anda-db 9e5a067` (491-case baseline), Rust passed all 491; kip-do passed 489 and skipped the two cases that need Capsule import. [Suite manifest](./conformance/engine-suite/manifest.json)
 - **No learning result is claimed.** Engine runs, bounded models and structural tests are separate evidence from measured Brain behavior, which stays `not_run` until a [Brain evaluation](./brain/BrainEvaluation.md) measures it.
 
 What the earlier revisions changed, and how they were validated, is archived in [archive/resolutions/](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution.md).
@@ -136,7 +136,7 @@ This repository defines the protocol and its tooling; it does not contain a prod
 | [📊 Brain evaluation](./brain/BrainEvaluation.md) | Separate protocol, reliability and behavioral-learning release gates ([中文](./brain/BrainEvaluation_CN.md)) |
 | [🤖 `$self` / ⚙️ `$system`](./SelfInstructions.md) | Single-agent prompt pair, a delta over Brain 2.0 ([`$system`](./SystemInstructions.md)) |
 | [🔤 Grammars & Schemas](./grammar/) | Normative EBNF, plus the [wire schemas](./schemas/) |
-| [🧪 Conformance](./conformance/README.md) | 491 executable engine cases, 344 parent vectors, 31 cognitive, 21 Memory Interface and 17 reliability scenarios, and executable contract models |
+| [🧪 Conformance](./conformance/README.md) | 494 executable engine cases, 344 parent vectors, 31 cognitive, 21 Memory Interface and 17 reliability scenarios, and executable contract models |
 | [🔬 Formal Verification](./formal/README.md) | Alloy, TLA+ and Python models, including world-time succession, and what they proved ([中文](./formal/README_CN.md)) |
 | [🔀 Migration from 1.x](./migration/KIP-2.0-Migration-from-1.x.md) | What changes, and what legacy meaning must not be invented ([中文](./migration/KIP-2.0-Migration-from-1.x_CN.md)) |
 | [📋 Revision records](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution.md) | Historical revision checklists and validation ([reliability](./archive/resolutions/KIP-2.0-Reliability-Resolution.md), [review](./archive/resolutions/KIP-2.0-Review-Resolution.md)) |

@@ -8,7 +8,7 @@
 
 - **范围已冻结并按层发布。** 新契约只有连同引擎证据才能进入草案；更正、简化和新证据不受此门槛限制。`KIP-Core`、`memory_basic` 与 `kip://domains/general@1.0.0` 构成 2.0 稳定基线冻结边界，更高阶的学习与持久化运行时伴随规范独立演进（[规范状态](./SPECIFICATION_CN.md#规范状态-status)）。
 - **名称稳定，修订以摘要区分。** 只有一个记忆包 `kip://profiles/cognitive-memory@2.0.0`、一个通用领域包 `kip://domains/general@1.0.0`、一个标准投影策略 `kip:memory-default`、一个标准强度策略 `kip:strength-half-life-30d`，Schema ID 为 `urn:kip:2.0:schema:*`。草案修订以内容摘要标识；不再保留早先的草案包。
-- **引擎一致性**覆盖 30 组、491 个用例，没有待验证的夹具。在 `anda-db 9e5a067` 上，Rust 全部通过；kip-do 通过 489 个，跳过 2 个需要导入 Capsule 的用例。[套件清单](./conformance/engine-suite/manifest.json)
+- **引擎一致性**覆盖 31 组、494 个用例（其中 1 组 / 3 个用例为 `pending_engine`）。在 `anda-db 9e5a067`（491 用例基线）上，Rust 全部通过；kip-do 通过 489 个，跳过 2 个需要导入 Capsule 的用例。[套件清单](./conformance/engine-suite/manifest.json)
 - **不宣称任何学习成效。** 引擎运行、有界模型与结构测试，与实测的 Brain 行为是不同的证据；在 [Brain 评测](./brain/BrainEvaluation_CN.md)实际测量之前，后者保持 `not_run`。
 
 历次修订改了什么、如何验证，已归档于 [archive/resolutions/](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution_CN.md)。
@@ -133,7 +133,7 @@ KIP 不定义具体的准入阈值、打断策略、显著性算法、巩固调�
 | [📊 Brain 评测](./brain/BrainEvaluation_CN.md) | 独立的协议、可靠性与行为学习发布门禁（[English](./brain/BrainEvaluation.md)） |
 | [🤖 `$self` / ⚙️ `$system`](./SelfInstructions_CN.md) | 单智能体提示词对，基于 Brain 2.0 的精简增量（[`$system`](./SystemInstructions_CN.md)） |
 | [🔤 语法与 Schema](./grammar/) | 规范性 EBNF，以及[传输层 Schema](./schemas/) |
-| [🧪 一致性测试](./conformance/README.md) | 491 个可执行引擎用例、344 个父向量、31 个认知、21 个记忆接口与 17 个可靠性场景，以及可执行契约模型 |
+| [🧪 一致性测试](./conformance/README.md) | 494 个可执行引擎用例、344 个父向量、31 个认知、21 个记忆接口与 17 个可靠性场景，以及可执行契约模型 |
 | [🔬 形式化验证](./formal/README_CN.md) | Alloy、TLA+ 与 Python 模型（包含世界时间继承），以及其证明结论（[English](./formal/README.md)） |
 | [🔀 从 1.x 迁移](./migration/KIP-2.0-Migration-from-1.x_CN.md) | 升级变更点与遗留语义迁移约束（[English](./migration/KIP-2.0-Migration-from-1.x.md)） |
 | [📋 修订记录](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution_CN.md) | 历次修订的清单与验证归档（[可靠性](./archive/resolutions/KIP-2.0-Reliability-Resolution_CN.md)、[评审决议](./archive/resolutions/KIP-2.0-Review-Resolution_CN.md)） |

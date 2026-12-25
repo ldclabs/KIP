@@ -37,11 +37,15 @@ context sets), and checks:
   P4 undominated      a candidate strictly dominated under an earlier rule is
      frontier         eliminated (uncertain) and never wins a later rule when
                       undominated rivals are mutually incomparable
+  P5 merged value     candidates resolving to the same canonical value pool
+                      their eligible support and are never outranked by a
+                      losing rival
 
 Usage: check_temporal.py [--cross-actor | --agreeing-cuts | --no-start-bound |
                           --arrival-order | --outrank-observation |
                           --infer-succeeds | --recency-first |
-                          --winner-only-precedence]
+                          --winner-only-precedence |
+                          --per-proposition-precedence]
 Each bug flag must produce a counterexample; the script exits 0 only when the
 spec mode passes everything and a bug mode finds its violation.
 """
@@ -63,6 +67,7 @@ EXPECTED_BUG = {
     "infer-succeeds": {"T9"},
     "recency-first": {"P3"},
     "winner-only-precedence": {"P4"},
+    "per-proposition-precedence": {"P5"},
 }
 if BUG is not None and BUG not in EXPECTED_BUG:
     sys.exit(f"unknown mode --{BUG}")
@@ -183,7 +188,8 @@ def classify(start, end, t):
     return "indeterminate"
 
 
-def project(assertions, t, policy="structural", subject="a", functional=True, request_ctx=()):
+def project(assertions, t, policy="structural", subject="a", functional=True, request_ctx=(), values=None):
+    val_of = lambda c: values.get(c, c) if values else c
     request = set(request_ctx)
     eligible = [a for a in assertions if set(a.ctx) <= request]
     eff = effective(eligible, functional)
@@ -199,57 +205,77 @@ def project(assertions, t, policy="structural", subject="a", functional=True, re
             "uncertain" if mine else "insufficient"
         rows[c] = {"status": status, "sup": sup}
     conflict = [c for c in cands if rows[c]["sup"] and rows[c]["status"] != "uncertain"]
-    if functional and len(conflict) > 1:
+    if functional and len({val_of(c) for c in conflict}) > 1:
         if policy == "memory-default":
-            winner, outranked = precedence(eligible, rows, conflict, subject)
+            winners, outranked = precedence(eligible, rows, conflict, subject, val_of)
         else:
-            winner, outranked = None, set()
+            winners, outranked = set(), set()
         for c in conflict:
             if c in outranked:
                 rows[c]["status"] = "uncertain"
-            elif winner is None:
+            elif not winners:
                 rows[c]["status"] = "contested"
-            elif c != winner:
+            elif c not in winners:
                 rows[c]["status"] = "uncertain"
     return {c: rows[c]["status"] for c in cands}
 
 
-def precedence(assertions, rows, conflict, subject):
-    def spec(a_, b_):
-        return any(all(set(assertions[x].ctx) > set(assertions[y].ctx) for y in rows[b_]["sup"])
-                   for x in rows[a_]["sup"])
+def precedence(assertions, rows, conflict, subject, val_of):
+    def spec(a_sup, b_sup):
+        return any(all(set(assertions[x].ctx) > set(assertions[y].ctx) for y in b_sup)
+                   for x in a_sup)
 
-    def first_person(a_, b_):
+    def first_person(a_sup, b_sup):
         mine = any(assertions[x].actor == subject and assertions[x].mode in ("stated", "observed")
-                   for x in rows[a_]["sup"])
+                   for x in a_sup)
         if BUG == "outrank-observation":
-            return mine and not any(assertions[y].actor == subject for y in rows[b_]["sup"])
+            return mine and not any(assertions[y].actor == subject for y in b_sup)
         return mine and not any(assertions[y].actor == subject or assertions[y].mode == "observed"
-                                for y in rows[b_]["sup"])
+                                for y in b_sup)
 
-    def recency(a_, b_):
-        newest = lambda c: max(start_key(assertions[x]) for x in rows[c]["sup"])
-        return newest(a_) > newest(b_)
+    def recency(a_sup, b_sup):
+        newest = lambda sup: max(start_key(assertions[x]) for x in sup)
+        return newest(a_sup) > newest(b_sup)
 
     order = (recency, spec, first_person) if BUG == "recency-first" else (spec, first_person, recency)
     if BUG == "winner-only-precedence":
         for rule in order:
-            winners = [a_ for a_ in conflict if all(b_ == a_ or rule(a_, b_) for b_ in conflict)]
+            winners = [a_ for a_ in conflict if all(b_ == a_ or rule(rows[a_]["sup"], rows[b_]["sup"]) for b_ in conflict)]
             if len(winners) == 1:
-                return winners[0], {c for c in conflict if c != winners[0]}
-        return None, set()
+                return {winners[0]}, {c for c in conflict if c != winners[0]}
+        return set(), set()
 
-    frontier = list(conflict)
+    if BUG == "per-proposition-precedence":
+        frontier = list(conflict)
+        outranked = set()
+        for rule in order:
+            undominated = [a_ for a_ in frontier
+                           if not any(val_of(b_) != val_of(a_) and rule(rows[b_]["sup"], rows[a_]["sup"]) for b_ in frontier)]
+            for c in frontier:
+                if c not in undominated:
+                    outranked.add(c)
+            frontier = undominated
+            if len({val_of(c) for c in frontier}) == 1:
+                return set(frontier), outranked
+        return set(), outranked
+
+    groups = {}
+    for c in conflict:
+        g = groups.setdefault(val_of(c), {"cands": [], "sup": []})
+        g["cands"].append(c)
+        g["sup"].extend(rows[c]["sup"])
+    frontier = list(groups.keys())
     outranked = set()
     for rule in order:
-        undominated = [a_ for a_ in frontier if not any(b_ != a_ and rule(b_, a_) for b_ in frontier)]
-        for c in frontier:
-            if c not in undominated:
-                outranked.add(c)
+        undominated = [v for v in frontier
+                       if not any(u != v and rule(groups[u]["sup"], groups[v]["sup"]) for u in frontier)]
+        for v in frontier:
+            if v not in undominated:
+                outranked.update(groups[v]["cands"])
         frontier = undominated
         if len(frontier) == 1:
-            return frontier[0], outranked
-    return None, outranked
+            return set(groups[frontier[0]]["cands"]), outranked
+    return set(), outranked
 
 
 # ---------------------------------------------------------------- the domain
@@ -458,6 +484,16 @@ def check_scenarios():
                       subject="a", request_ctx=("proj", "env"))
     if res_rec != {"v_proj": "uncertain", "v_env": "accepted", "v_global": "uncertain"}:
         fail("P4", f"newer global claim beat surviving scoped frontier: {res_rec}")
+    # P5 merged canonical value: global P1 and scoped P2 share canonical value "vim"
+    # while scoped rival P3 holds "emacs"; losing P3 must never mark P1 outranked
+    MERGED_GLOBAL = A("a", "p1_old", "support", None, None, 0, mode="stated", ctx=())
+    MERGED_SCOPED = A("a", "p2_canon", "support", None, None, 2, mode="stated", ctx=("work",))
+    RIVAL_SCOPED = A("b", "p3_rival", "support", None, None, 1, mode="stated", ctx=("work",))
+    res_merged = project([MERGED_GLOBAL, MERGED_SCOPED, RIVAL_SCOPED], 3.5,
+                         policy="memory-default", subject="a", request_ctx=("work",),
+                         values={"p1_old": "vim", "p2_canon": "vim", "p3_rival": "emacs"})
+    if res_merged != {"p1_old": "accepted", "p2_canon": "accepted", "p3_rival": "uncertain"}:
+        fail("P5", f"losing rival outranked a merged candidate of the winning value: {res_merged}")
     # T9 scenario: two inferences never make a world change (structural: contested;
     # memory-default: recency, with the older still eligible)
     I1 = A("brain", "v1", "support", None, None, 0, mode="inferred")
@@ -493,7 +529,7 @@ def main():
         sys.exit(1)
     print(f"temporal: {size} witnessed assertions, {pairs} pairs exhaustive, {inferences} inferences x "
           f"{size} witnessed = {inference_pairs} pairs (T9), {sampled} sampled triples from an extended "
-          f"universe of {extended}; T1-T9, P1-P4 hold")
+          f"universe of {extended}; T1-T9, P1-P5 hold")
 
 
 if __name__ == "__main__":

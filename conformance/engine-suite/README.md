@@ -37,9 +37,12 @@ along the way. The `kip-lang` 2.4.3 integration ran the then-current 434 cases o
 both the Rust Nexus and kip-do in workerd. Each passed 434 with zero skips.
 The portable runner subsequently passed all 449 cases on both engines at
 anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`. The 467-case run at that engine revision passed 465 on Rust and 462 on kip-do in workerd. Both engines missed the two literal-object search cases. kip-do also failed draft-symbol Capsule export and skipped two cases requiring Capsule import. `slot-and-control.json` then added 24 cases covering `Choice` / `object_kind` preference partitioning, 3-argument `BELIEF SLOT` partition selection, `WITH EPISTEMIC { include_imported: true }`, undominated frontier precedence, `basis.include`, the status of a slot whose candidates are all rejected, `Operation.ast`, and `language: "CONTROL"` operations (491 cases in 30 fixtures total).
-At anda-db `9e5a067` both engines ran the suite of KIP `2c6f42d` in their own
-harnesses: the Rust Nexus passed all 491 cases, and kip-do in workerd passed 489
-and skipped the two cases requiring Capsule import. No fixture is pending.
+At anda-db `9e5a067` both engines ran the suite of KIP `2c6f42d` (491 cases in 30
+fixtures) in their own harnesses: the Rust Nexus passed all 491 cases, and kip-do
+in workerd passed 489 and skipped the two cases requiring Capsule import.
+`merged-value-precedence.json` adds 3 `pending_engine` cases for §21.13
+value-grouped `kip:memory-default` precedence across merged Concepts and
+deciding-rule `prevailed_over` attribution (494 cases in 31 fixtures total).
 
 ## Case shape
 
@@ -88,7 +91,7 @@ digest.
 
 ```js
 export default {
-  async describe() { /* {kind: 'engine'|'model', name, version, capabilities} */ },
+  async describe() { /* {kind: 'engine'|'model', name, version, capabilities, control_actions?} */ },
   async resetSpace({ name, packages }) { /* fresh isolated Space, Profile + packages active */ },
   async execute(request) { /* send the KIP request; return the raw response envelope */ },
   elementIdTag(value) { /* optional: 'C' for a Concept id, ..., or null when not an id */ }
@@ -110,7 +113,9 @@ when bindings use different KML summaries (§81.1). An explicit
 `expect.result: null` still checks the payload for exact equality.
 When a case expects `UnsupportedCapability`, that error satisfies its
 assertion. Otherwise the runner reports a skip only when a capability required by
-the case is absent from the list returned by `describe()`. An unsupported
+the case is absent from the list returned by `describe()` (or, for a `CONTROL`
+operation when the adapter serves only a subset of actions under §67.4 / §73.2,
+when `control.action` is absent from `describe().control_actions`). An unsupported
 operation with no declared missing prerequisite fails the case.
 For an envelope test with `expect.check_requires: true`, the prerequisite
 itself is under test. The adapter must list its supported capabilities.

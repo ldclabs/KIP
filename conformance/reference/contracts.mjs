@@ -153,7 +153,7 @@ export function project(candidates, { functional = false, functional_by = false,
         : { winner: null, frontier: supported, eliminated: new Map() }
       for (const row of supported) {
         if (resolution.winner?.rows.includes(row)) {
-          row.precedence = { rule: resolution.winner.rule, prevailed_over: supported.filter(x => !resolution.winner.rows.includes(x)).map(x => x.id) }
+          row.precedence = { rule: resolution.winner.rule, prevailed_over: resolution.winner.prevailed_over }
           continue
         }
         const dom = resolution.eliminated.get(row)
@@ -178,44 +178,67 @@ export function project(candidates, { functional = false, functional_by = false,
   const status = statusOf(out)
   // The top-level status summarizes this oracle call; each candidate names its
   // own slot, which is a subject–predicate–partition triple for functional_by.
-  return { status, accepted_values: out.filter(r => r.status === 'accepted').map(r => r.value),
+  return { status, accepted_values: [...new Map(out.filter(r => r.status === 'accepted').map(r => [canonicalize(r.value), r.value])).values()],
     candidates: out.map(({ support_rows, ...row }) => ({ ...row,
       slot_status: functional_by ? partitionStatus.get(row.partition) : status })) }
 }
 
-/** kip:memory-default precedence (§21.13): each rule narrows the conflict set
- *  to its undominated frontier, eliminating strictly dominated rivals as
- *  outranked; once the frontier holds one value, that value prevails.
- *  Candidates holding the same value never outrank one another. */
+/** kip:memory-default precedence (§21.13): candidates sharing a canonical value
+ *  pool eligible support as one value group; each rule narrows the conflict set
+ *  to its undominated value frontier, eliminating strictly dominated rivals as
+ *  outranked; once one value group remains, its candidates prevail. */
 function resolvePrecedence(set, subject) {
   const valueOf = row => canonicalize(row.value)
-  const newest = row => Math.max(...row.support_rows.map(x => x.sk))
+  const newest = supportRows => Math.max(...supportRows.map(x => x.sk))
   const rules = [
-    ['context_specificity', (a, b) => a.support_rows.some(x => b.support_rows.every(y =>
+    ['context_specificity', (aSup, bSup) => aSup.some(x => bSup.every(y =>
       strictSuperset(x.a.context_refs, y.a.context_refs)))],
-    ['first_person_testimony', (a, b) => subject !== undefined &&
-      a.support_rows.some(x => x.a.actor === subject && ['stated', 'observed'].includes(x.a.mode)) &&
-      !b.support_rows.some(y => y.a.actor === subject || y.a.mode === 'observed')],
+    ['first_person_testimony', (aSup, bSup) => subject !== undefined &&
+      aSup.some(x => x.a.actor === subject && ['stated', 'observed'].includes(x.a.mode)) &&
+      !bSup.some(y => y.a.actor === subject || y.a.mode === 'observed')],
     // Recency compares start keys — when values were claimed to hold, never when they were recorded.
-    ['recency', (a, b) => newest(a) > newest(b)],
+    ['recency', (aSup, bSup) => newest(aSup) > newest(bSup)],
   ]
-  let frontier = [...set]
+  const groupMap = new Map()
+  for (const row of set) {
+    const key = valueOf(row)
+    let group = groupMap.get(key)
+    if (!group) {
+      group = { key, rows: [], support_rows: [] }
+      groupMap.set(key, group)
+    }
+    group.rows.push(row)
+    group.support_rows.push(...row.support_rows)
+  }
+  let frontierGroups = [...groupMap.values()]
   const eliminated = new Map()
   for (const [rule, prevails] of rules) {
     const undominated = []
-    for (const a of frontier) {
-      const dominators = frontier.filter(b => valueOf(b) !== valueOf(a) && prevails(b, a))
-      if (dominators.length > 0) {
-        eliminated.set(a, { rule, by: dominators.length === 1 ? dominators[0].id : dominators.map(d => d.id) })
+    const eliminatedHere = []
+    for (const a of frontierGroups) {
+      const dominatorGroups = frontierGroups.filter(b => b !== a && prevails(b.support_rows, a.support_rows))
+      if (dominatorGroups.length > 0) {
+        const domIds = dominatorGroups.flatMap(b => {
+          const direct = b.rows.filter(r => prevails(r.support_rows, a.support_rows))
+          return (direct.length > 0 ? direct : b.rows).map(r => r.id)
+        })
+        const by = domIds.length === 1 ? domIds[0] : domIds
+        for (const row of a.rows) eliminated.set(row, { rule, by })
+        eliminatedHere.push(...a.rows)
       } else {
         undominated.push(a)
       }
     }
-    frontier = undominated
-    if (new Set(frontier.map(valueOf)).size === 1) {
-      return { winner: { rule, rows: frontier }, frontier, eliminated }
+    frontierGroups = undominated
+    if (frontierGroups.length === 1) {
+      return {
+        winner: { rule, rows: frontierGroups[0].rows, prevailed_over: eliminatedHere.map(r => r.id) },
+        frontier: frontierGroups[0].rows,
+        eliminated
+      }
     }
   }
+  const frontier = frontierGroups.flatMap(g => g.rows)
   return { winner: null, frontier, eliminated }
 }
 

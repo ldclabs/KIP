@@ -16,6 +16,8 @@ export interface MemorySessionSnapshot {
   outstanding: string[]
   /** The cursor of the last attention the host consumed; the host keeps it (Memory Interface §4). */
   attention_cursor?: string
+  /** Unanswered inline-staging capture times keyed by intent digest, kept across restarts (Memory Interface §3). */
+  open_captures?: Record<string, string>
 }
 export type MemoryBundle = 'memory_basic' | 'memory_experience' | 'memory_learning'
 export type MemoryMutationOperation = 'observe' | 'revise' | 'feedback' | 'forget' | 'stage'
@@ -216,6 +218,7 @@ export function deriveIdempotencyKey(
 
 export class MemorySession {
   private readonly state: MemorySessionSnapshot
+  private readonly openCaptures = new Map<string, string>()
   constructor(snapshot: MemorySessionSnapshot) {
     const scope = normalizeScope(snapshot.scope, 'invalid memory session snapshot')
     if (!isText(snapshot.space_id, 512) ||
@@ -223,12 +226,44 @@ export class MemorySession {
       (snapshot.attention_cursor !== undefined && !isRef(snapshot.attention_cursor))) {
       throw new RangeError('invalid memory session snapshot')
     }
+    if (snapshot.open_captures !== undefined) {
+      const oc = snapshot.open_captures
+      const proto = oc !== null && typeof oc === 'object' ? Object.getPrototypeOf(oc) : undefined
+      if (!oc || typeof oc !== 'object' || Array.isArray(oc) || (proto !== Object.prototype && proto !== null)) {
+        throw new RangeError('invalid memory session snapshot')
+      }
+      const entries = Object.entries(oc)
+      if (entries.length > 128) throw new RangeError('invalid memory session snapshot')
+      for (const [key, ts] of entries) {
+        if (!isRef(key) || typeof ts !== 'string') throw new RangeError('invalid memory session snapshot')
+        parseTimestamp(ts)
+        this.openCaptures.set(key, ts)
+      }
+    }
     this.state = {
       space_id: snapshot.space_id,
       scope,
       outstanding: [...new Set(snapshot.outstanding)],
       ...(snapshot.attention_cursor !== undefined ? { attention_cursor: snapshot.attention_cursor } : {})
     }
+  }
+
+  /** Retains or reuses the capture timestamp for an unanswered inline-content mutation (bounded to 128 open entries). */
+  retainOpenCapture(captureKey: string, capturedAt: string): string {
+    if (!isRef(captureKey)) throw new RangeError('invalid capture key')
+    parseTimestamp(capturedAt)
+    const existing = this.openCaptures.get(captureKey)
+    if (existing !== undefined) return existing
+    if (this.openCaptures.size >= 128) {
+      this.openCaptures.delete(this.openCaptures.keys().next().value as string)
+    }
+    this.openCaptures.set(captureKey, capturedAt)
+    return capturedAt
+  }
+
+  /** Clears a retained inline-content capture timestamp once the mutation outcome is answered. */
+  clearOpenCapture(captureKey: string): void {
+    this.openCaptures.delete(captureKey)
   }
   recordReceipt(spaceId: string, receiptRef: string): void {
     if (spaceId !== this.state.space_id) throw new RangeError('receipt scope mismatch')
@@ -414,6 +449,10 @@ export class MemorySession {
     this.state.attention_cursor = attentionCursor
   }
   snapshot(): MemorySessionSnapshot {
-    return structuredClone(this.state)
+    const base = structuredClone(this.state)
+    if (this.openCaptures.size > 0) {
+      base.open_captures = Object.fromEntries(this.openCaptures)
+    }
+    return base
   }
 }

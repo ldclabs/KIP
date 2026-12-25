@@ -71,6 +71,8 @@ export interface KipMcpServerOptions {
   serverVersion?: string
   docsRoot?: URL
   resources?: readonly McpResourceEntry[]
+  /** Optional host hook invoked whenever session state (including pre-flight open inline captures) changes. */
+  onCheckpoint?: (snapshot: MemorySessionSnapshot) => void
 }
 
 export interface JsonRpcRequest {
@@ -121,9 +123,6 @@ function toolResult(response: Record<string, unknown>): ToolResult {
   }
 }
 
-/** Inline captures with an unknown outcome that the server keeps for retries. */
-const MAX_OPEN_CAPTURES = 128
-
 /**
  * Lightweight MCP JSON-RPC 2.0 server exposing the five KIP 2.0 Memory Interface
  * intents (`observe`, `recall`, `revise`, `feedback`, `forget`) backed by
@@ -136,9 +135,8 @@ export class KipMcpServer {
   private readonly serverVersion: string
   private readonly docsRoot?: URL
   private readonly resources: readonly McpResourceEntry[]
+  private readonly onCheckpoint?: (snapshot: MemorySessionSnapshot) => void
   private toolQueue: Promise<unknown> = Promise.resolve()
-  /** Capture time by source digest, kept until the write that used it is answered. */
-  private readonly openCaptures = new Map<string, string>()
 
   constructor(options: KipMcpServerOptions) {
     this.session =
@@ -150,6 +148,7 @@ export class KipMcpServer {
     this.serverVersion = options.serverVersion ?? '0.3.0'
     this.docsRoot = options.docsRoot
     this.resources = options.resources ?? DEFAULT_RESOURCES
+    this.onCheckpoint = options.onCheckpoint
   }
 
   /** Returns a serializable session snapshot (outstanding receipts + attention cursor). */
@@ -294,23 +293,33 @@ export class KipMcpServer {
    * answered, the same words are a new statement with a new time.
    */
   private captureTime(captureKey: string): string {
-    const open = this.openCaptures.get(captureKey)
-    if (open !== undefined) return open
-    if (this.openCaptures.size >= MAX_OPEN_CAPTURES) {
-      this.openCaptures.delete(this.openCaptures.keys().next().value as string)
-    }
-    const now = new Date().toISOString()
-    this.openCaptures.set(captureKey, now)
-    return now
+    const existing = this.session.snapshot().open_captures?.[captureKey]
+    if (existing !== undefined) return existing
+    const retained = this.session.retainOpenCapture(captureKey, new Date().toISOString())
+    this.onCheckpoint?.(this.session.snapshot())
+    return retained
+  }
+
+  private clearCapture(captureKey: string | undefined): void {
+    if (captureKey === undefined) return
+    this.session.clearOpenCapture(captureKey)
+    this.onCheckpoint?.(this.session.snapshot())
   }
 
   private async resolveSourceRef(
-    args: Record<string, unknown>
+    toolName: 'observe' | 'revise' | 'feedback',
+    args: Record<string, unknown>,
+    intentFields: Record<string, unknown>
   ): Promise<{ sourceRef: string; captureKey?: string } | { failedResponse: Record<string, unknown> }> {
     const hasRef = args.source_ref !== undefined
     const hasContent = args.content !== undefined
     if (hasRef === hasContent) {
       throw new RangeError('provide exactly one of source_ref or content')
+    }
+    for (const [k, v] of Object.entries(intentFields)) {
+      if (v !== undefined && (typeof v !== 'string' || v.length === 0)) {
+        throw new RangeError(`invalid ${toolName} ${k}`)
+      }
     }
     if (hasRef) {
       if (
@@ -328,28 +337,34 @@ export class KipMcpServer {
     if (typeof args.content !== 'string' || args.content.length === 0) {
       throw new RangeError('content must be a non-empty string')
     }
+    if (args.media_type !== undefined && (typeof args.media_type !== 'string' || args.media_type.length === 0)) {
+      throw new RangeError('invalid stage media_type')
+    }
+    if (args.source_actor !== undefined && (typeof args.source_actor !== 'string' || args.source_actor.length === 0)) {
+      throw new RangeError('invalid stage source_actor')
+    }
     const source = {
       content: args.content,
       kind: (args.source_kind as MemorySourceKind | undefined) ?? 'message',
       media_type: (args.media_type as string | undefined) ?? 'text/plain',
       ...(args.source_actor !== undefined ? { source_actor: args.source_actor as string } : {})
     }
+    const mutationOptions = extractMutationOptions(args)
     // A caller-supplied key already identifies the retry. Adding a clock reading
     // would change the input under that key, so the Brain's captured_at stands.
     let observedAt = args.observed_at as string | undefined
     let captureKey: string | undefined
     if (observedAt === undefined && args.idempotency_key === undefined) {
       const { space_id, scope } = this.session.snapshot()
-      captureKey = deriveIdempotencyKey('stage', space_id, scope, source)
+      captureKey = deriveIdempotencyKey(toolName, space_id, scope, { source, ...intentFields })
       observedAt = this.captureTime(captureKey)
     }
-    // The key's scope includes the intent, so stage and the write that follows share it.
-    const stageRes = await this.transport(
-      this.session.stage(
-        { ...source, ...(observedAt !== undefined ? { observed_at: observedAt } : {}) },
-        extractMutationOptions(args)
-      )
+    const stageRequest = this.session.stage(
+      { ...source, ...(observedAt !== undefined ? { observed_at: observedAt } : {}) },
+      mutationOptions
     )
+    // The key's scope includes the intent, so stage and the write that follows share a caller-supplied key.
+    const stageRes = await this.transport(stageRequest)
     if (
       stageRes.kip_memory !== '2.0' ||
       stageRes.operation !== 'stage' ||
@@ -359,7 +374,7 @@ export class KipMcpServer {
       throw new Error('Invalid Memory Interface response for stage')
     }
     if (stageRes.status === 'failed') {
-      if (captureKey !== undefined) this.openCaptures.delete(captureKey)
+      this.clearCapture(captureKey)
       return { failedResponse: stageRes }
     }
     const capture = validateSourceCapture(stageRes.result as { source_ref: string; source_digest: string })
@@ -382,7 +397,7 @@ export class KipMcpServer {
 
       switch (toolName) {
         case 'observe': {
-          const resolved = await this.resolveSourceRef(args)
+          const resolved = await this.resolveSourceRef('observe', args, {})
           if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
           captureKey = resolved.captureKey
           request = this.session.observe(
@@ -393,16 +408,19 @@ export class KipMcpServer {
         }
 
         case 'revise': {
-          const resolved = await this.resolveSourceRef(args)
+          const intentFields = {
+            ...(args.target_ref !== undefined ? { target_ref: args.target_ref as string } : {}),
+            ...(args.change_kind !== undefined
+              ? { change_kind: args.change_kind as MemoryRevisionKind }
+              : {})
+          }
+          const resolved = await this.resolveSourceRef('revise', args, intentFields)
           if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
           captureKey = resolved.captureKey
           request = this.session.revise(
             {
               source_ref: resolved.sourceRef,
-              ...(args.target_ref !== undefined ? { target_ref: args.target_ref as string } : {}),
-              ...(args.change_kind !== undefined
-                ? { change_kind: args.change_kind as MemoryRevisionKind }
-                : {})
+              ...intentFields
             },
             extractMutationOptions(args)
           )
@@ -410,16 +428,19 @@ export class KipMcpServer {
         }
 
         case 'feedback': {
-          const resolved = await this.resolveSourceRef(args)
+          const intentFields = {
+            ...(args.decision_ref !== undefined
+              ? { decision_ref: args.decision_ref as string }
+              : {}),
+            ...(args.attempt_ref !== undefined ? { attempt_ref: args.attempt_ref as string } : {})
+          }
+          const resolved = await this.resolveSourceRef('feedback', args, intentFields)
           if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
           captureKey = resolved.captureKey
           request = this.session.feedback(
             {
               source_ref: resolved.sourceRef,
-              ...(args.decision_ref !== undefined
-                ? { decision_ref: args.decision_ref as string }
-                : {}),
-              ...(args.attempt_ref !== undefined ? { attempt_ref: args.attempt_ref as string } : {})
+              ...intentFields
             },
             extractMutationOptions(args)
           )
@@ -476,7 +497,7 @@ export class KipMcpServer {
         throw new Error('Invalid Memory Interface response for ' + toolName)
       }
       this.reconcileSessionState(toolName, recallInput, response)
-      if (captureKey !== undefined) this.openCaptures.delete(captureKey)
+      this.clearCapture(captureKey)
       return toolResult(response)
     } catch (error) {
       return {

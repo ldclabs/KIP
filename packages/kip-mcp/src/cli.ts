@@ -34,9 +34,28 @@ if (sessionFile) {
   }
 }
 let checkpoint = JSON.stringify(session.snapshot())
+let checkpointFailed = false
+
+function persistCheckpoint(snapshot = session.snapshot()): boolean {
+  if (!sessionFile) return true
+  const next = JSON.stringify(snapshot)
+  if (next === checkpoint) return true
+  const temporary = sessionFile + '.tmp-' + process.pid
+  try {
+    writeFileSync(temporary, next + '\n', { mode: 0o600 })
+    renameSync(temporary, sessionFile)
+    checkpoint = next
+    return true
+  } catch {
+    checkpointFailed = true
+    return false
+  }
+}
+
 const server = new KipMcpServer({
   session,
-  transport: createHttpMemoryTransport({ url, apiKey })
+  transport: createHttpMemoryTransport({ url, apiKey }),
+  ...(sessionFile ? { onCheckpoint: (snap) => { persistCheckpoint(snap) } } : {})
 })
 
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
@@ -55,22 +74,15 @@ async function handleLine(rawLine: string): Promise<void> {
     }) + '\n')
     return
   }
+  checkpointFailed = false
   const reply = await server.handleMessage(parsed)
   if (reply === null) return
   if (sessionFile && parsed?.method === 'tools/call') {
-    const next = JSON.stringify(session.snapshot())
-    if (next !== checkpoint) {
-      const temporary = sessionFile + '.tmp-' + process.pid
-      try {
-        writeFileSync(temporary, next + '\n', { mode: 0o600 })
-        renameSync(temporary, sessionFile)
-        checkpoint = next
-      } catch {
-        const result = reply.result as { isError?: boolean; content: { type: string; text: string }[] } | undefined
-        if (result) {
-          result.isError = true
-          result.content.push({ type: 'text', text: 'Session checkpoint failed. Keep the returned receipts and cursor for restart.' })
-        }
+    if (!persistCheckpoint() || checkpointFailed) {
+      const result = reply.result as { isError?: boolean; content: { type: string; text: string }[] } | undefined
+      if (result) {
+        result.isError = true
+        result.content.push({ type: 'text', text: 'Session checkpoint failed. Keep the returned receipts and cursor for restart.' })
       }
     }
   }

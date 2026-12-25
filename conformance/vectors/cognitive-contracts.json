@@ -1616,6 +1616,84 @@
       }
     },
     {
+      "id": "MEM-029i",
+      "name": "memory-default: merged Propositions holding the same canonical value pool support and are never outranked by a losing rival",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "vim",
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "context_refs": [],
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "value": "vim",
+          "assertions": [
+            {
+              "root": "E2",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "context_refs": [
+                "work"
+              ],
+              "asserted_at": "2026-09-03T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P3",
+          "value": "emacs",
+          "assertions": [
+            {
+              "root": "E3",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "bob",
+              "context_refs": [
+                "work"
+              ],
+              "asserted_at": "2026-09-02T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional": true,
+        "context_refs": [
+          "work"
+        ],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "accepted",
+        "accepted_values": [
+          "vim"
+        ],
+        "candidate_statuses": [
+          "accepted",
+          "accepted",
+          "uncertain"
+        ]
+      }
+    },
+    {
       "id": "MEM-028b",
       "name": "partitioned BELIEF SLOT isolates one object_kind partition from conflicts in other kinds",
       "candidates": [

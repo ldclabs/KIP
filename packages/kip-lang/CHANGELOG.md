@@ -16,7 +16,8 @@ All notable changes to `@ldclabs/kip-lang` are documented here.
 - **Changed result shape:** `buildEntityBriefingQuery` returns `(?p, ?belief)`
   with one row per Proposition, ordered by the Proposition's creation time. It
   no longer returns the Assertion column.
-- `MemorySession` builds the host operations `stage` and `status`.
+- `MemorySession` builds the host operations `stage` and `status`, and snapshots
+  retained `open_captures` timestamps for unanswered inline-staged mutations.
 
 ## 2.5.0
 

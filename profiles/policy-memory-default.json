@@ -220,13 +220,13 @@
       "first_person_testimony": "candidate A prevails over B when A has eligible support stated or observed by the slot's subject and no eligible support of B is by the subject or has mode observed",
       "recency": "candidate A prevails over B when the greatest start key (Spec §25.4: exact from, else the bound's latest, else asserted_at) among A's eligible support is greater than the greatest start key among B's eligible support; equal keys do not decide"
     },
-    "decision": "each rule eliminates candidates strictly prevailed over by another remaining candidate (marking them uncertain with reason outranked); candidates holding the same value never prevail over one another; once the undominated frontier holds a single value it prevails, otherwise subsequent rules apply to the remaining frontier, and values still tied after all rules stay contested",
+    "decision": "materially supported candidates are grouped by canonical object value, pooling eligible support across candidates holding the same value so they never compete with or prevail over one another; each rule eliminates value groups strictly prevailed over by another remaining value group (marking their candidates uncertain with reason outranked); once the undominated frontier holds a single value its candidates keep their candidate status and record the rivals eliminated at that deciding rule in prevailed_over, otherwise subsequent rules apply to the remaining frontier, and values still tied after all rules stay contested",
     "outranked_status": "uncertain",
     "outranked_reason": "outranked"
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:d5ee9ca90777f44165dacbb28d2cca6f3c25eed518229f9c0cffa8f63fa7d92f",
+    "content_digest": "sha256:98b32296c5098a98ef3270e480ae443afafe529b1fd9cd59b9d037a992083414",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

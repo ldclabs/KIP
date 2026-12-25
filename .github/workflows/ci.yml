@@ -108,7 +108,7 @@ jobs:
           python3 formal/purge/check_purge.py --payload-drops-citations
           python3 formal/purge/check_purge.py --stub-drops-root-group
           python3 formal/temporal/check_temporal.py
-          for mode in --cross-actor --agreeing-cuts --no-start-bound --arrival-order --outrank-observation --infer-succeeds --recency-first --winner-only-precedence; do
+          for mode in --cross-actor --agreeing-cuts --no-start-bound --arrival-order --outrank-observation --infer-succeeds --recency-first --winner-only-precedence --per-proposition-precedence; do
             python3 formal/temporal/check_temporal.py $mode
           done
           for mode in '' --propose-implies-manage --define-overwrites --no-claim-check --ungated-grant --repromote; do

@@ -7,7 +7,7 @@
  * flattening and normalization so any engine can be run from this repository.
  *
  * Adapter contract:
- *   describe()                    -> {kind: 'engine'|'model', name, version, capabilities}
+ *   describe()                    -> {kind: 'engine'|'model', name, version, capabilities, control_actions?}
  *   resetSpace({name, packages})  -> fresh isolated Space with the Cognitive Memory
  *                                    Profile and the fixture's packages activated
  *   execute(request)              -> the raw KIP response envelope
@@ -173,6 +173,7 @@ export async function runEngineSuite(adapter, fixtures) {
   if (!['engine', 'model'].includes(about.kind)) throw new Error('adapter must disclose engine or model')
   const tagOf = adapter.elementIdTag?.bind(adapter) ?? defaultTag
   const capabilities = Array.isArray(about.capabilities) ? new Set(about.capabilities) : null
+  const controlActions = Array.isArray(about.control_actions) ? new Set(about.control_actions) : null
   const tests = []
   let executed = 0
   fixturesLoop: for (const fixture of fixtures) {
@@ -197,7 +198,16 @@ export async function runEngineSuite(adapter, fixtures) {
       const id = `${fixture.name}/${testCase.name}`
       const expect = testCase.expect ?? {}
       const required = Object.entries(testCase.envelope?.requires ?? {}).filter(([, value]) => value === true)
-      const missingCapability = capabilities && required.some(([name]) => !capabilities.has(name))
+      const ops = testCase.operations ?? [testCase]
+      const neededActions = ops.flatMap(op => typeof op.control?.action === 'string' ? [op.control.action] : [])
+      const missingControlAction = neededActions.length > 0 && (
+        (capabilities && !capabilities.has('control_operations')) ||
+        (controlActions && neededActions.some(action => !controlActions.has(action)))
+      )
+      const missingCapability = Boolean(
+        (capabilities && required.some(([name]) => !capabilities.has(name))) ||
+        missingControlAction
+      )
       const expectedError = expect.check_requires && missingCapability ? 'UnsupportedCapability' : expect.error
       const acceptedErrors = expectedError === undefined ? [] : [expectedError]
       let outcome, response

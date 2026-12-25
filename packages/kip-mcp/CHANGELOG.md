@@ -8,7 +8,9 @@ All notable changes to `@ldclabs/kip-mcp` are documented here.
   `source_ref`. The server captures it through the Brain's `stage` operation
   and then sends the write.
 - Repeating an inline call whose answer was lost sends the same idempotency
-  key and capture time, so the retry is not recorded as a second observation.
+  key and capture time (isolated by intent and mutation arguments, and
+  checkpointed to `KIP_SESSION_FILE` across CLI restarts), so the retry is not
+  recorded as a second observation.
 
 ## 0.2.0
 

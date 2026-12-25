@@ -155,6 +155,7 @@ run_py "$HERE/temporal/check_temporal.py" "bug: testimony outranks observation" 
 run_py "$HERE/temporal/check_temporal.py" "bug: inferences succeed one another" --infer-succeeds
 run_py "$HERE/temporal/check_temporal.py" "bug: recency before the other rules" --recency-first
 run_py "$HERE/temporal/check_temporal.py" "bug: winner-only drops dominated elimination" --winner-only-precedence
+run_py "$HERE/temporal/check_temporal.py" "bug: per-proposition splits merged value" --per-proposition-precedence
 
 echo "==================== 9. Draft vocabulary governance ===================="
 run_py "$HERE/governance/check_draft_vocabulary.py" "spec"

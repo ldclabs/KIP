@@ -526,15 +526,35 @@ test('memory-default: specificity must decide the whole set without conflating p
 
 test('memory-default: candidates holding one value never outrank or contest one another', () => {
   // Two Propositions reach one canonical object after a merge; a general rival holds another value.
-  const candidate = (id, value, context_refs, day) => ({ id, value, assertions: [{
-    root: `E-${id}`, actor: id, mode: 'stated', stance: 'support', status: 'active',
+  const candidate = (id, value, context_refs, day, actor = id) => ({ id, value, assertions: [{
+    root: `E-${id}`, actor, mode: 'stated', stance: 'support', status: 'active',
     trusted: true, context_refs, asserted_at: `2026-09-${day}T00:00:00.000Z` }] })
   const result = model.project([candidate('P1', 'tabs', ['work'], '01'), candidate('P2', 'tabs', ['work'], '02'),
     candidate('P3', 'spaces', [], '03')], { functional: true, policy: 'memory-default', subject: 'alice',
     context_refs: ['work'], valid_at: '2026-09-20T00:00:00.000Z' })
   assert.deepEqual(result.candidates.map(c => c.status), ['accepted', 'accepted', 'uncertain'])
   assert.deepEqual(result.candidates.map(c => c.conflict_refs), [[], [], []])
+  assert.deepEqual(result.accepted_values, ['tabs'])
   assert.equal(result.status, 'accepted')
+
+  // Even when P1 holds only global support and P2 holds scoped support for the same merged value,
+  // a scoped rival P3 that loses on Rule 2 cannot mark P1 outranked, and P2 never lists P1 in prevailed_over.
+  const merged = model.project([
+    candidate('P1', 'vim', [], '01', 'alice'),
+    candidate('P2', 'vim', ['work'], '03', 'alice'),
+    candidate('P3', 'emacs', ['work'], '02', 'bob')
+  ], { functional: true, policy: 'memory-default', subject: 'alice', context_refs: ['work'], valid_at: '2026-09-20T00:00:00.000Z' })
+  assert.deepEqual(merged.candidates.map(c => c.status), ['accepted', 'accepted', 'uncertain'])
+  assert.deepEqual(merged.accepted_values, ['vim'])
+  assert.deepEqual(merged.candidates[0].precedence, { rule: 'first_person_testimony', prevailed_over: ['P3'] })
+  assert.deepEqual(merged.candidates[1].precedence, { rule: 'first_person_testimony', prevailed_over: ['P3'] })
+  assert.deepEqual(merged.candidates[2].precedence, { rule: 'first_person_testimony', outranked_by: ['P1', 'P2'] })
+
+  // Multi-rule frontier (MEM-029h): Rule 3 winner records only the rival eliminated on Rule 3, not a newer global claim eliminated on Rule 1.
+  const mem029h = cases.projection.find(c => c.id === 'MEM-029h')
+  const multi = model.project(mem029h.candidates, mem029h.request)
+  assert.deepEqual(multi.candidates[1].precedence, { rule: 'recency', prevailed_over: ['P1'] })
+  assert.deepEqual(multi.candidates[2].precedence, { rule: 'context_specificity', outranked_by: ['P1', 'P2'] })
 })
 
 test('BELIEF SLOT partition: by kind, by type, over several partitions, over none, and refused without functional_by', () => {
