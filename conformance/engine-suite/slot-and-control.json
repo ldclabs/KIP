@@ -75,9 +75,25 @@
       "name": "three-argument BELIEF SLOT evaluates one functional_by partition in isolation",
       "command": "FIND(?slot.status) WHERE { ?slot BELIEF SLOT (:alice, \"prefers\", \"color_scheme\") } FOR TIME \"2026-09-15T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\"}",
       "expect": {
-        "result": [["accepted"]]
+        "result": ["accepted"]
       },
       "vectors": ["MEM-028", "SCHEMA-021"]
+    },
+    {
+      "name": "two-argument BELIEF SLOT over functional_by answers one row for all partitions",
+      "command": "FIND(COUNT(?slot)) WHERE { ?slot BELIEF SLOT (:alice, \"prefers\") } FOR TIME \"2026-09-15T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\"}",
+      "expect": {
+        "result": [1]
+      },
+      "vectors": ["MEM-028", "SCHEMA-021"]
+    },
+    {
+      "name": "a partition selector on a Predicate without functional_by is refused",
+      "command": "FIND(?slot.status) WHERE { ?slot BELIEF SLOT (:alice, \"log_level\", \"debug\") }",
+      "expect": {
+        "error": "ConstraintViolation"
+      },
+      "vectors": ["SCHEMA-021"]
     },
     {
       "name": "three-argument BELIEF SLOT over an empty partition returns insufficient instead of zero rows",
@@ -99,7 +115,7 @@
       "name": "imported Assertions are excluded by default under kip:memory-default",
       "command": "FIND(?b.status) WHERE { ?b BELIEF (:alice, \"log_level\", \"trace\") } FOR TIME \"2025-06-01T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\"}",
       "expect": {
-        "result": [["insufficient"]]
+        "result": ["insufficient"]
       },
       "vectors": ["CAP-012", "EPI-033"]
     },
@@ -107,7 +123,7 @@
       "name": "WITH EPISTEMIC include_imported admits evidence-backed imported Assertions when requested",
       "command": "FIND(?b.status) WHERE { ?b BELIEF (:alice, \"log_level\", \"trace\") } FOR TIME \"2025-06-01T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\", include_imported: true}",
       "expect": {
-        "result": [["accepted"]]
+        "result": ["accepted"]
       },
       "vectors": ["CAP-012", "EPI-033"]
     },
@@ -146,7 +162,7 @@
         }
       },
       "expect": {
-        "result": [["Alice"]]
+        "result": ["Alice"]
       },
       "vectors": ["KQL-001"]
     },
@@ -165,10 +181,7 @@
         }
       },
       "expect": {
-        "result_contains_any": [
-          { "entries": [] },
-          []
-        ]
+        "result_contains": { "entries": [] }
       },
       "vectors": ["RT-035"]
     }

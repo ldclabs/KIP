@@ -212,6 +212,7 @@ describe('typed hot-path ExecAst builders', () => {
       STRUCTURAL (?record, "committed_to", :entity)
       UNION { STRUCTURAL (?record, "owed_to", :entity) }
       UNION { STRUCTURAL (?record, "involves", :entity) }
+      UNION { STRUCTURAL (?record, "mentions", :entity) }
       UNION { STRUCTURAL (?record, "about", :entity) }
       UNION { STRUCTURAL (?record, "watches", :entity) }
     }
@@ -245,7 +246,7 @@ describe('typed hot-path ExecAst builders', () => {
 
   test('buildUpsertConceptOperation and buildDefineOperation validate against ExecAst and Request schemas', () => {
     const upsert = buildUpsertConceptOperation({
-      type: 'Option',
+      type: 'Choice',
       key: 'color_scheme:dark',
       name: 'Dark mode',
       attributes: { kind: 'color_scheme' },
@@ -278,7 +279,7 @@ describe('typed hot-path ExecAst builders', () => {
           kind: 'Predicate',
           name: 'bad',
           description: 'conflict',
-          object_types: ['Option'],
+          object_types: ['Choice'],
           functional: true,
           functional_by: 'object_kind'
         }),
@@ -308,6 +309,41 @@ describe('typed hot-path ExecAst builders', () => {
       }
     }
     assert.ok(checked > 400)
+  })
+
+  test('hot-path builders name only symbols of the standard packages', async () => {
+    const memory = JSON.parse(await readFile(new URL('profiles/cognitive-memory-2.0.0.schema.json', root), 'utf8'))
+    const types = new Set(Object.keys(memory.definitions.concept_types))
+    // Type names a model reads in a tool description must resolve in a standard Space.
+    for (const field of ['type', 'attributes', 'key']) {
+      const text = HOT_PATH_TOOL_SCHEMAS.upsert_concept.properties[field].description
+      const named = [...text.matchAll(/"([A-Z][A-Za-z]+)"|for an? ([A-Z][A-Za-z]+)/g)].map(m => m[1] ?? m[2])
+      for (const name of named) assert.ok(types.has(name), `${field}: ${name}`)
+    }
+    const fields = new Set(Object.keys(memory.definitions.structural_fields))
+    const structural = buildEntityStructureQuery({ entity_ref: 'C-1' }).ast.Kql.where_clauses
+      .map(clause => (clause.Union?.[0] ?? clause).Structural.field.Name)
+    for (const name of structural) assert.ok(fields.has(name), name)
+    // Memory Interface §4 lists exactly these links for the deterministic briefing.
+    const contract = await readFile(new URL('KIP-2.0-Memory-Interface.md', root), 'utf8')
+    const listed = contract.match(/linked to `target_ref` \(([^)]*)\)/)[1].match(/[a-z_]+/g)
+    assert.deepEqual(structural, listed)
+  })
+
+  test('kip-exec-ast.schema.json keeps DEFINE standalone and PURGE confirmed', () => {
+    const define = buildDefineOperation({ kind: 'ConceptType', name: 'Instrument', description: 'x' }).ast
+    assert.ok(validateExecAst(define))
+    const create = lower(parse('MUTATE { CREATE CONCEPT ?a { TYPE "Person" NAME "A" } }').ast)
+    const mixed = structuredClone(create)
+    mixed.Kml.clauses.push(define.Kml.clauses[0])
+    assert.equal(validateExecAst(mixed), false)
+    const inside = structuredClone(define)
+    inside.Kml.explicit_transaction = true
+    assert.equal(validateExecAst(inside), false)
+    const purge = lower(parse('PURGE :x CONFIRM "PURGE"').ast)
+    assert.ok(validateExecAst(purge))
+    purge.Kml.clauses[0].Purge.confirm = ''
+    assert.equal(validateExecAst(purge), false)
   })
 
   test('kip-request.schema.json accepts concise CONTROL operations and rejects mixed command/ast/control payloads', () => {

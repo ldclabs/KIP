@@ -114,7 +114,7 @@ export interface BeliefSlotBuilderInput {
   subject_ref: string
   /** Predicate symbol name or exact package URI. */
   predicate: string
-  /** Optional `functional_by` partition selector (Concept Type or `Option.kind`, Spec §20.15, §47.1). */
+  /** Optional `functional_by` partition selector (Concept Type or `Choice` kind, Spec §20.15, §47.1). */
   partition?: string
   /** Optional canonical context Concept IDs for scoped projection. */
   context_refs?: string[]
@@ -142,7 +142,7 @@ export interface UpsertConceptStructuralLink {
 }
 
 export interface UpsertConceptBuilderInput {
-  /** Concept Type name or exact package URI (for example `"Person"`, `"Option"`, `"Commitment"`). */
+  /** Concept Type name or exact package URI (for example `"Person"`, `"Choice"`, `"Commitment"`). */
   type: string
   /** Stable Space-local logical key within `type`. */
   key: string
@@ -541,6 +541,7 @@ const ENTITY_STRUCTURAL_FIELDS = [
   'committed_to',
   'owed_to',
   'involves',
+  'mentions',
   'about',
   'watches'
 ] as const
@@ -704,7 +705,7 @@ export function buildBeliefSlotQuery(
 
 /**
  * Builds a deterministic `UPSERT CONCEPT` KML `Operation` carrying an executable AST
- * for grounding entities, `Option` values, and `Commitment` records without hand-written KML.
+ * for grounding entities, `Choice` options, and `Commitment` records without hand-written KML.
  */
 export function buildUpsertConceptOperation(
   input: UpsertConceptBuilderInput
@@ -1102,7 +1103,7 @@ export const HOT_PATH_TOOL_SCHEMAS = {
       partition: {
         type: 'string',
         minLength: 1,
-        description: 'Optional functional_by partition selector (Concept Type or Option kind).'
+        description: 'Optional functional_by partition selector (a Concept Type, or a Choice kind such as "color_scheme").'
       },
       context_refs: {
         type: 'array',
@@ -1147,12 +1148,12 @@ export const HOT_PATH_TOOL_SCHEMAS = {
       type: {
         type: 'string',
         minLength: 1,
-        description: 'Concept Type name or exact package URI (for example "Person", "Option", "Commitment").'
+        description: 'Concept Type name or exact package URI (for example "Person", "Choice", "Commitment").'
       },
       key: {
         type: 'string',
         minLength: 1,
-        description: 'Stable Space-local logical key within type (for an Option, "<kind>:<value>").'
+        description: 'Stable Space-local logical key within type (for a Choice, "<kind>:<option>").'
       },
       name: {
         type: 'string',
@@ -1161,7 +1162,7 @@ export const HOT_PATH_TOOL_SCHEMAS = {
       },
       attributes: {
         type: 'object',
-        description: 'Optional schema-validated Concept attributes (for an Option, {kind: "color_scheme"}; for a Commitment, {summary, status, due_at}).'
+        description: 'Optional schema-validated Concept attributes (for a Choice, {kind: "color_scheme"}; for a Commitment, {summary, status, due_at}).'
       },
       structural: {
         type: 'array',

@@ -15,7 +15,7 @@
     "validation_schemas": [
       {
         "id": "urn:kip:2.0:schema:projection",
-        "content_digest": "sha256:3d85cad79b15e971f12879d82b48ebdd9f83910dfc7559a9e08fa7bf87aae6a9"
+        "content_digest": "sha256:4dd85ea5f3302256996aa9e90b1646f5760012a6f8ee1e1aae6e9b3b806306f8"
       },
       {
         "id": "urn:kip:2.0:schema:cognitive-records",
@@ -2971,7 +2971,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:22596885f617a2974dbcbc4ac6af1a9d5e9719f928681027362bbec870f66591",
+    "content_digest": "sha256:d66b445d6488c20f4ada6694c3dbff214e1b6b8f03095a853d5c6169128b8a9b",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

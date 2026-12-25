@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "id": "KIP2-MEM-028",
   "title": "Preference among options of one kind",
-  "description": "prefers is functional within an object-type partition: a newer ColorScheme preference succeeds the older, an Editor preference coexists.",
+  "description": "prefers is functional within one option kind (Choice attributes.kind, or the option's Concept Type): a newer color-scheme preference succeeds the older, an editor preference coexists.",
   "level": "MUST",
   "class": "black_box",
   "profiles": [

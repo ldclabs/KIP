@@ -323,7 +323,9 @@ test('updated formation/maintenance recipes remain executable command text', asy
 test('portable memory vectors validate and the adapter runner detects wrong state and missing execution evidence', async () => {
   const vectors = await Promise.all((await readdir(new URL('conformance/vectors/memory/',base)))
     .filter(f=>f.endsWith('.json')).sort().map(f=>json('conformance/vectors/memory/'+f)))
-  assert.equal(vectors.length,30)
+  // Every cognitive vector in prose ships as a harness vector, and the reverse.
+  const prose = await readFile(new URL('conformance/KIP-2.0-Cognitive-Tests.md',base),'utf8')
+  assert.deepEqual(vectors.map(v=>v.id),[...prose.matchAll(/^## (KIP2-MEM-\d{3})\b/gm)].map(m=>m[1]).sort())
   for (const vector of vectors) assert.ok(ajv.validate('urn:kip:2.0:schema:conformance-test-vector',vector),JSON.stringify(ajv.errors))
   const v=vectors[0]
   const adapter={
@@ -520,6 +522,34 @@ test('memory-default: specificity must decide the whole set without conflating p
   // Losing precedence never expires the scoped support on its own succession line.
   assert.deepEqual(combined.candidates.map(c => c.candidate_status), ['accepted', 'accepted', 'accepted'])
   assert.deepEqual(model.project(candidates, request), work)
+})
+
+test('memory-default: candidates holding one value never outrank or contest one another', () => {
+  // Two Propositions reach one canonical object after a merge; a general rival holds another value.
+  const candidate = (id, value, context_refs, day) => ({ id, value, assertions: [{
+    root: `E-${id}`, actor: id, mode: 'stated', stance: 'support', status: 'active',
+    trusted: true, context_refs, asserted_at: `2026-09-${day}T00:00:00.000Z` }] })
+  const result = model.project([candidate('P1', 'tabs', ['work'], '01'), candidate('P2', 'tabs', ['work'], '02'),
+    candidate('P3', 'spaces', [], '03')], { functional: true, policy: 'memory-default', subject: 'alice',
+    context_refs: ['work'], valid_at: '2026-09-20T00:00:00.000Z' })
+  assert.deepEqual(result.candidates.map(c => c.status), ['accepted', 'accepted', 'uncertain'])
+  assert.deepEqual(result.candidates.map(c => c.conflict_refs), [[], [], []])
+  assert.equal(result.status, 'accepted')
+})
+
+test('BELIEF SLOT partition: by kind, by type, over several partitions, over none, and refused without functional_by', () => {
+  const entry = cases.projection.find(c => c.id === 'MEM-028b')
+  const slot = partition => model.project(entry.candidates, { ...entry.request, partition })
+  assert.deepEqual(slot('airline').status, 'contested')
+  // A type name selects every kind stored under that type; conflicts stay inside each kind.
+  const byType = slot('Choice')
+  assert.deepEqual(byType, model.project(entry.candidates, { ...entry.request, partition: undefined }))
+  assert.deepEqual(byType.accepted_values, ['dark'])
+  assert.deepEqual([slot('drink').status, slot('drink').accepted_values], ['insufficient', []])
+  // Under object_type an attributes.kind is an ordinary attribute, never a selector.
+  assert.equal(model.project(entry.candidates, { ...entry.request, functional_by: 'object_type' }).status, 'insufficient')
+  assert.throws(() => model.project(entry.candidates, { ...entry.request, functional_by: undefined, functional: true }),
+    /ConstraintViolation/)
 })
 
 test('functional_by: a conflict in one partition does not change another partition slot', () => {

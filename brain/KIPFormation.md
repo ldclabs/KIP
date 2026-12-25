@@ -71,9 +71,11 @@ A preference is a `prefers` claim (`functional_by: "object_kind"`): for everyday
 use the standard `Choice` Concept Type with required immutable `attributes.kind` (for
 example `key: "color_scheme:dark"`, `attributes: {kind: "color_scheme"}`) so a newer
 preference succeeds the older within its kind without needing `DEFINE CONCEPT TYPE`.
-Domain-specific option types (`ColorScheme`, `Editor`) also work; never put unrelated
-options under an unpartitioned catch-all such as `Topic`, under which every preference
-would compete with every other.
+Domain-specific option types (`ColorScheme`, `Editor`) also work. Look up the options
+already in use for that kind and reuse their type and `kind` spelling: one kind split
+across two of either is two partitions, and the old preference stays accepted. Never put
+unrelated options under an unpartitioned catch-all such as `Topic`, under which every
+preference would compete with every other.
 
 A relation no package names is added once with `DEFINE PREDICATE` (Spec §20.16) **only**
 when the relation genuinely requires slot queries (`BELIEF SLOT`), temporal succession, or

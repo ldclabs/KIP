@@ -2,6 +2,22 @@
 
 All notable changes to `@ldclabs/kip-lang` are documented here.
 
+## Unreleased
+
+- `BELIEF SLOT` accepts a third argument that selects `functional_by`
+  partitions: `?slot BELIEF SLOT (?s, "prefers", "color_scheme")`. The
+  executable AST carries it as an optional `partition` on `BeliefSlot`, omitted
+  for the two-argument form.
+- `DEFINE PREDICATE` accepts `functional_by: "object_kind"`. Diagnostics check
+  that `include_historical`, `include_hypothetical` and `include_imported` in
+  `WITH EPISTEMIC` are booleans.
+- Add `buildEntityStructureQuery`, `buildUpsertConceptOperation` and
+  `buildDefineOperation`, with their entries in `HOT_PATH_TOOL_SCHEMAS`.
+- **Changed result shape:** `buildEntityBriefingQuery` returns `(?p, ?belief)`
+  with one row per Proposition, ordered by the Proposition's creation time. It
+  no longer returns the Assertion column.
+- `MemorySession` builds the host operations `stage` and `status`.
+
 ## 2.5.0
 
 - `MemorySession` now builds `observe`, `revise`, `feedback` and `forget`

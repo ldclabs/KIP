@@ -1159,6 +1159,16 @@
       "properties": {
         "explicit_transaction": { "type": "boolean" },
         "clauses": { "type": "array", "items": { "$ref": "#/$defs/MutationClause" } }
+      },
+      "$comment": "DEFINE is standalone (Spec §20.16): the only clause, never inside MUTATE.",
+      "if": {
+        "properties": { "clauses": { "contains": { "required": ["Define"] } } }
+      },
+      "then": {
+        "properties": {
+          "explicit_transaction": { "const": false },
+          "clauses": { "maxItems": 1 }
+        }
       }
     },
     "DescribeTarget": {

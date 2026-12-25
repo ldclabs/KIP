@@ -471,7 +471,7 @@
         "partition": {
           "type": "string",
           "minLength": 1,
-          "description": "Resolved functional_by partition when BELIEF SLOT targets one partition (Spec §47.1)."
+          "description": "The partition selector the query supplied as the third BELIEF SLOT argument, echoed unchanged; absent for the two-argument form (Spec §47.1)."
         },
         "uncertainty": {
           "type": "object",

@@ -295,7 +295,9 @@ export class MemorySession {
       ...(input.source_order !== undefined
         ? {
             source_order: {
-              ...input.source_order,
+              stream_ref: input.source_order.stream_ref,
+              event_ref: input.source_order.event_ref,
+              ordinal: input.source_order.ordinal,
               predecessor_receipts: [...new Set(input.source_order.predecessor_receipts)]
             }
           }

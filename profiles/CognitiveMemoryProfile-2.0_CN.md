@@ -245,7 +245,7 @@ context | observation | decision | action | feedback | belief_update
 
 偏好是一项主张，而不是一种类型：“爱丽丝偏好深色模式”是带有爱丽丝的断言及其证据的 `prefers` 命题（§7），发生变更的偏好是其所属类别内的一条较新的断言（§15）。本 Profile 未定义独立的 Preference 概念。值得概括的相对稳定模式——作用域、稳定性、反例——是一条 `about` 该选项类别的 Insight（§5.6），如同其他 Insight 一样通过有记录的 Activity 派生；它绝不替代其所概括的主张历史，且召回始终从 `prefers` 槽位回答，而非从该概括中回答。
 
-一个人可以偏好的每个选项都是按其类别分区的 Concept，因为 `prefers` 声明了 `functional_by: "object_kind"`（规范 §20.15）。对于无需专门模式字段的日常偏好，形成过程直接使用标准的 `Choice` 概念类型配合必填且不可变的 `attributes.kind` 区分字段（例如 `key: "color_scheme:dark"`、`attributes: {kind: "color_scheme"}`），既将不同偏好类别严格隔离，又无需每次执行 `DEFINE CONCEPT TYPE` 往返或排入 `review_schema` 睡眠任务。使用具体概念类型（来自领域包或草稿词汇的 `ColorScheme`、`Editor`）定型的选项继续受支持，在缺失 `attributes.kind` 时按其 Concept Type 谱系分区。形成过程**严禁**将不相关的选项放入无分区的兜底类型（例如不含 `attributes.kind` 的 `Topic`）。
+一个人可以偏好的每个选项都是按其类别分区的 Concept，因为 `prefers` 声明了 `functional_by: "object_kind"`（规范 §20.15）。对于无需专门模式字段的日常偏好，形成过程直接使用标准的 `Choice` 概念类型配合必填且不可变的 `attributes.kind` 区分字段（例如 `key: "color_scheme:dark"`、`attributes: {kind: "color_scheme"}`），既将不同偏好类别严格隔离，又无需每次执行 `DEFINE CONCEPT TYPE` 往返或排入 `review_schema` 睡眠任务。使用具体概念类型（来自领域包或草稿词汇的 `ColorScheme`、`Editor`）定型的选项继续受支持，在缺失 `attributes.kind` 时按其 Concept Type 谱系分区。同一类别保持同一种表示和同一种拼写：带 `kind: "color_scheme"` 的 `Choice`、带 `kind: "theme"` 的 `Choice` 与 `ColorScheme` 类型是三个分区，把一个类别拆散其间会使新旧偏好同时被接受。因此，形成过程先查找该类别已在使用的选项，沿用其类型与 `kind`，再考虑新建。形成过程**严禁**将不相关的选项放入无分区的兜底类型（例如不含 `attributes.kind` 的 `Topic`）。
 
 ---
 
@@ -557,7 +557,7 @@ caused_by  ExperienceStep → ExperienceStep      结果 → 原因主张
 same_as    Concept → Concept                    未核验的同一性主张
 ```
 
-`prefers` 声明 `functional_by: "object_kind"`（规范 §20.15）：当宾语携带非空字符串 `attributes.kind`（在标准 `Choice` 概念类型上为必填且不可变）时，槽位按 `(Concept Type 谱系, attributes.kind)` 分区；否则回退为按宾语的 Concept Type 谱系分区。因此，偏好一种配色方案（带 `kind: "color_scheme"` 的 `Choice` 或 `ColorScheme`）与偏好另一种配色方案相互竞争，而配色方案偏好与编辑器偏好可以共存，无需为每个偏好类别单独定义模式。调用方还可通过 `?slot BELIEF SLOT (?person, "prefers", "color_scheme")` 直接查询单一类别（规范 §47.1）。形成过程**严禁**将不相关的偏好放入诸如 `Topic` 之类的无分区兜底类型——在那样的类型之下，每一项偏好都会与其他所有偏好竞争。同一类别内较新的偏好通过时间继承（规范 §25.4）接替较旧的偏好——“我现在偏好浅色模式”是一条断言，而不是一次撤回加一条断言。表示“喜欢若干个”的关系是另一个不同的谓词。
+`prefers` 声明 `functional_by: "object_kind"`（规范 §20.15）：当宾语携带非空字符串 `attributes.kind`（在标准 `Choice` 概念类型上为必填且不可变）时，槽位按 `(Concept Type 谱系, attributes.kind)` 分区；否则回退为按宾语的 Concept Type 谱系分区。因此，在同一种表示内（带 `kind: "color_scheme"` 的 `Choice`，或 `ColorScheme`；§5.5），偏好一种配色方案与偏好另一种配色方案相互竞争，而配色方案偏好与编辑器偏好可以共存，无需为每个偏好类别单独定义模式。调用方还可通过 `?slot BELIEF SLOT (?person, "prefers", "color_scheme")` 直接查询单一类别（规范 §47.1）。形成过程**严禁**将不相关的偏好放入诸如 `Topic` 之类的无分区兜底类型——在那样的类型之下，每一项偏好都会与其他所有偏好竞争。同一类别内较新的偏好通过时间继承（规范 §25.4）接替较旧的偏好——“我现在偏好浅色模式”是一条断言，而不是一次撤回加一条断言。表示“喜欢若干个”的关系是另一个不同的谓词。
 
 `same_as` 为身份审阅提供输入（类似维护 §15 风格的工作流）；它绝不自动合并 Concept，也绝不凭自身确立 `canonical_id`。
 

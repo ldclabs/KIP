@@ -36,7 +36,7 @@ none skipped, kip-do in its workerd pool. `manifest.json` lists the revisions ma
 along the way. The `kip-lang` 2.4.3 integration ran the then-current 434 cases on
 both the Rust Nexus and kip-do in workerd. Each passed 434 with zero skips.
 The portable runner subsequently passed all 449 cases on both engines at
-anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`. The 467-case run at that engine revision passed 465 on Rust and 462 on kip-do in workerd. Both engines missed the two literal-object search cases. kip-do also failed draft-symbol Capsule export and skipped two cases requiring Capsule import. `slot-and-control.json` adds 8 `pending_engine` cases covering `Choice` / `object_kind` preference partitioning, 3-argument `BELIEF SLOT` partition selection, `WITH EPISTEMIC { include_imported: true }`, undominated frontier precedence, `Operation.ast`, and `language: "CONTROL"` operations (475 cases in 30 fixtures total).
+anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`. The 467-case run at that engine revision passed 465 on Rust and 462 on kip-do in workerd. Both engines missed the two literal-object search cases. kip-do also failed draft-symbol Capsule export and skipped two cases requiring Capsule import. `slot-and-control.json` adds 10 `pending_engine` cases covering `Choice` / `object_kind` preference partitioning, 3-argument `BELIEF SLOT` partition selection, `WITH EPISTEMIC { include_imported: true }`, undominated frontier precedence, `Operation.ast`, and `language: "CONTROL"` operations (477 cases in 30 fixtures total).
 
 ## Case shape
 
@@ -52,7 +52,10 @@ anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`.
       "command": "FIND(?x) WHERE { ... }",
       "params":  {"p": "..."},          // optional request parameters
       "envelope": {},                   // optional extra request members
-      // or, in place of "command", a batch sent as one request:
+      // or, in place of "command", one structured payload (Specification §73.2):
+      // "language": "KQL", "ast": {...}              an executable AST
+      // "language": "CONTROL", "control": {...}      a control-plane action
+      // or a batch sent as one request, each entry in any of these forms:
       // "operations": [{"command": "...", "params": {...}}, ...]
       // with "envelope": {"execution": {"mode": "sequence"}, ...}
       "expect":  {"result": [...]},     // or {"error": "SchemaSymbolNotFound"}

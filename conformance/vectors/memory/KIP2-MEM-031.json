@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "id": "KIP2-MEM-031",
+  "title": "Imported assertions require explicit epistemic inclusion",
+  "description": "An imported Assertion supports no belief by default; include_imported: true admits it when it is evidence-backed and not quarantined, without first-person standing or authority, and neither read changes stored state.",
+  "level": "MUST",
+  "class": "black_box",
+  "profiles": [
+    "KIP-Epistemic"
+  ],
+  "fixture": {
+    "name": "cognitive-consistency",
+    "reset": true
+  },
+  "spec_refs": [
+    "SPECIFICATION.md#49-with-epistemic",
+    "SPECIFICATION.md#2113-the-standard-memory-policy"
+  ],
+  "steps": [
+    {
+      "id": "exercise",
+      "kind": "harness",
+      "action": "exercise_memory_scenario",
+      "args": {
+        "id": "KIP2-MEM-031"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/default_status",
+      "operator": "equals",
+      "expected": "insufficient"
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/included_status",
+      "operator": "equals",
+      "expected": "accepted"
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/quarantined_included_status",
+      "operator": "equals",
+      "expected": "insufficient"
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/first_person_rule_used",
+      "operator": "equals",
+      "expected": false
+    }
+  ],
+  "postconditions": [
+    {
+      "source": "state",
+      "path": "/stored_lifecycle_changes",
+      "operator": "equals",
+      "expected": 0
+    }
+  ]
+}

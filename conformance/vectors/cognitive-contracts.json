@@ -1617,12 +1617,12 @@
     },
     {
       "id": "MEM-028b",
-      "name": "partitioned BELIEF SLOT isolates one object_kind partition from conflicts in other kinds and answers insufficient when empty",
+      "name": "partitioned BELIEF SLOT isolates one object_kind partition from conflicts in other kinds",
       "candidates": [
         {
           "id": "P1",
           "value": "dark",
-          "partition": "Option",
+          "partition": "Choice",
           "kind": "color_scheme",
           "assertions": [
             {
@@ -1639,7 +1639,7 @@
         {
           "id": "P2",
           "value": "airline-a",
-          "partition": "Option",
+          "partition": "Choice",
           "kind": "airline",
           "assertions": [
             {
@@ -1656,7 +1656,7 @@
         {
           "id": "P3",
           "value": "airline-b",
-          "partition": "Option",
+          "partition": "Choice",
           "kind": "airline",
           "assertions": [
             {
@@ -1686,6 +1686,81 @@
         ],
         "candidate_statuses": [
           "accepted"
+        ]
+      }
+    },
+    {
+      "id": "MEM-028c",
+      "name": "two-argument BELIEF SLOT over functional_by is one answer: a conflict in one kind marks it contested, other kinds keep their accepted value",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "dark",
+          "partition": "Choice",
+          "kind": "color_scheme",
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "value": "airline-a",
+          "partition": "Choice",
+          "kind": "airline",
+          "assertions": [
+            {
+              "root": "E2",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "bob",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P3",
+          "value": "airline-b",
+          "partition": "Choice",
+          "kind": "airline",
+          "assertions": [
+            {
+              "root": "E3",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "carol",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional_by": "object_kind",
+        "context_refs": [],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "contested",
+        "accepted_values": [
+          "dark"
+        ],
+        "candidate_statuses": [
+          "accepted",
+          "contested",
+          "contested"
         ]
       }
     },

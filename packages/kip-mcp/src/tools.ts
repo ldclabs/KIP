@@ -17,13 +17,13 @@ const SOURCE_INPUT_PROPERTIES = {
     minLength: 1,
     maxLength: 1024,
     description:
-      'Immutable host-captured source handle. Provide exactly one of source_ref (when pre-captured) or content (staged locally by the MCP adapter).'
+      'Immutable host-captured source handle. Provide exactly one of source_ref or content.'
   },
   content: {
     type: 'string',
     minLength: 1,
     description:
-      'Raw source text to stage locally as an immutable source when the host has not pre-issued a source_ref. Provide exactly one of source_ref or content.'
+      'Source text to capture when the host issued no source_ref; the adapter sends it to the Brain, which stores it as an immutable source. Copy it verbatim: a paraphrase would be recorded as what the source said. Provide exactly one of source_ref or content.'
   },
   source_kind: {
     type: 'string',
@@ -39,7 +39,7 @@ const SOURCE_INPUT_PROPERTIES = {
   observed_at: {
     type: 'string',
     description:
-      'Optional UTC millisecond timestamp (YYYY-MM-DDTHH:mm:ss.SSSZ) of when the source occurred when staging inline content.'
+      'Optional UTC millisecond timestamp (YYYY-MM-DDTHH:mm:ss.SSSZ) of when the source was said or happened. Set it for anything not happening now; omitted means the time of this call.'
   },
   source_actor: {
     type: 'string',
@@ -53,7 +53,7 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'observe',
     description:
-      'Admit an immutable source into KIP 2.0 Brain formation. Supply `source_ref` when pre-captured by the host, or `content` for standalone MCP staging. Retries reuse the canonical idempotency key.',
+      'Admit an immutable source into KIP 2.0 Brain formation. Supply `source_ref` when pre-captured by the host, or verbatim `content` when there is no handle. Repeat an unanswered call with the same arguments: the retry reuses its idempotency key.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -181,7 +181,7 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'revise',
     description:
-      'Record a revision from an immutable `source_ref` (or locally staged `content`), distinguishing `correction` (actor supersession), `world_change` (temporal succession), `misrecorded` (recording repair without actor withdrawal), or `unspecified`.',
+      'Record a revision from an immutable `source_ref` (or verbatim `content`), distinguishing `correction` (actor supersession), `world_change` (temporal succession), `misrecorded` (recording repair without actor withdrawal), or `unspecified`.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -229,7 +229,7 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'feedback',
     description:
-      'Preserve attributed human or instrumented feedback (`source_ref` or locally staged `content`) without treating self-report as a validated Skill grade.',
+      'Preserve attributed human or instrumented feedback (`source_ref` or verbatim `content`) without treating self-report as a validated Skill grade.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,

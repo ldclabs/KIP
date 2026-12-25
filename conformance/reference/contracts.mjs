@@ -99,15 +99,17 @@ export function project(candidates, { functional = false, functional_by = false,
   context_refs = [], valid_at, policy = 'structural', subject, include_imported = false } = {}) {
   const time = parseTimestamp(valid_at)
   const excludedModes = include_imported ? ['hypothetical', 'predicted'] : ['hypothetical', 'predicted', 'imported']
+  // A candidate's `partition` is its object's Concept Type lineage, `kind` its attributes.kind (§20.15).
+  const kindOf = candidate => functional_by === 'object_kind' && typeof candidate.kind === 'string' &&
+    candidate.kind.length > 0 ? candidate.kind : undefined
   const resolvePartition = candidate => {
-    if (functional_by === 'object_kind' && typeof candidate.kind === 'string' && candidate.kind.length > 0) {
-      return candidate.partition ? `${candidate.partition}:${candidate.kind}` : candidate.kind
-    }
-    return candidate.partition ?? ''
+    const kind = kindOf(candidate), type = candidate.partition ?? ''
+    return kind === undefined ? type : canonicalize([type, kind])
   }
-  const scopedCandidates = partition !== undefined && functional_by
-    ? candidates.filter(c => resolvePartition(c) === partition || c.kind === partition || c.partition === partition)
-    : candidates
+  // The third BELIEF SLOT argument selects every partition it names by type or by kind (§47.1).
+  if (partition !== undefined && !functional_by) throw new Error('ConstraintViolation: partition needs functional_by')
+  const scopedCandidates = partition === undefined ? candidates
+    : candidates.filter(c => c.partition === partition || kindOf(c) === partition)
   const rows = []
   for (const candidate of scopedCandidates) {
     const partKey = resolvePartition(candidate)
@@ -149,8 +151,8 @@ export function project(candidates, { functional = false, functional_by = false,
         ? resolvePrecedence(supported, subject)
         : { winner: null, frontier: supported, eliminated: new Map() }
       for (const row of supported) {
-        if (resolution.winner && row === resolution.winner.row) {
-          row.precedence = { rule: resolution.winner.rule, prevailed_over: supported.filter(x => x !== row).map(x => x.id) }
+        if (resolution.winner?.rows.includes(row)) {
+          row.precedence = { rule: resolution.winner.rule, prevailed_over: supported.filter(x => !resolution.winner.rows.includes(x)).map(x => x.id) }
           continue
         }
         const dom = resolution.eliminated.get(row)
@@ -181,8 +183,10 @@ export function project(candidates, { functional = false, functional_by = false,
 
 /** kip:memory-default precedence (§21.13): each rule narrows the conflict set
  *  to its undominated frontier, eliminating strictly dominated rivals as
- *  outranked; if one undominated candidate remains, it prevails. */
+ *  outranked; once the frontier holds one value, that value prevails.
+ *  Candidates holding the same value never outrank one another. */
 function resolvePrecedence(set, subject) {
+  const valueOf = row => canonicalize(row.value)
   const newest = row => Math.max(...row.support_rows.map(x => x.sk))
   const rules = [
     ['context_specificity', (a, b) => a.support_rows.some(x => b.support_rows.every(y =>
@@ -198,7 +202,7 @@ function resolvePrecedence(set, subject) {
   for (const [rule, prevails] of rules) {
     const undominated = []
     for (const a of frontier) {
-      const dominators = frontier.filter(b => b !== a && prevails(b, a))
+      const dominators = frontier.filter(b => valueOf(b) !== valueOf(a) && prevails(b, a))
       if (dominators.length > 0) {
         eliminated.set(a, { rule, by: dominators.length === 1 ? dominators[0].id : dominators.map(d => d.id) })
       } else {
@@ -206,8 +210,8 @@ function resolvePrecedence(set, subject) {
       }
     }
     frontier = undominated
-    if (frontier.length === 1) {
-      return { winner: { rule, row: frontier[0] }, frontier, eliminated }
+    if (new Set(frontier.map(valueOf)).size === 1) {
+      return { winner: { rule, rows: frontier }, frontier, eliminated }
     }
   }
   return { winner: null, frontier, eliminated }

@@ -16,7 +16,7 @@ KIP 2.0 规范的机器检查模型。验证结果、发现与范围限制详见
 | [`watch/check_watch.py`](./watch/check_watch.py) | Python (显式状态穷举) | 两个并发求值者加重新投递下的 Watch 触发：恰好一次触发、仅匹配触发、静默健全性 (Profile §5.11; 规范 §34, §35.1, §36.3) |
 | [`purge/check_purge.py`](./purge/check_purge.py) | Python (显式状态穷举) | 擦除操作：引用处理策略、策略前及级联中的法律保全、哈希摘要存根、`provenance_root_group` 认知独立根计数守恒 (§23)、载荷清除 (规范 §19.1, §23, §60.3, §60.6, 不变量 34) |
 | [`governance/check_draft_vocabulary.py`](./governance/check_draft_vocabulary.py) | Python (显式状态穷举) | 草稿词汇（规范 §20.16, §29, §30.5）：`propose_schema` 不赋予任何 Schema 权限、`DEFINE` 只追加且绝不遮蔽、权威主张不会进入草稿符号、能力同时门控 `DEFINE` 与授权 (Grant)、晋升只发生一次、类别相同且仅限 `manage_schema`；包含五种缺陷注入模式 |
-| [`temporal/check_temporal.py`](./temporal/check_temporal.py) | Python (穷举配对与采样三元组) | 世界时间：时间继承、缺失起点的缺省规则、时间界限与 `kip:memory-default` 优先级（规范 §21.13, §25.2–§25.5）：区间收窄、顺序无关性、单次写入变迁、行动者隔离、不确定支撑不作裁决、迟延历史、意见一致、不捏造过去、推理不在时序线上、结构化基底、规则 2 绝不压过观测、规则应用次序；包含七种缺陷注入模式 |
+| [`temporal/check_temporal.py`](./temporal/check_temporal.py) | Python (穷举配对与采样三元组) | 世界时间：时间继承、缺失起点的缺省规则、时间界限与 `kip:memory-default` 优先级（规范 §21.13, §25.2–§25.5）：区间收窄、顺序无关性、单次写入变迁、行动者隔离、不确定支撑不作裁决、迟延历史、意见一致、不捏造过去、推理不在时序线上、结构化基底、规则 2 绝不压过观测、规则应用次序、非支配前沿淘汰；包含八种缺陷注入模式 |
 
 2026-09-06 一致性修订版本单独报告于 [CONSISTENCY-REPORT_CN.md](./CONSISTENCY-REPORT_CN.md)；其契约现已并入规范正文与 `brain/` 伴随文档中。其 Node 契约套件补充了世代/防护、基线/上下文、数值及类型化制品检查；在运行前须在安装工作区依赖后构建 packages/kip-lang。这些验证预言机 (oracles) 不是 Nexus 引擎的运行结果。
 

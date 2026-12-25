@@ -25,7 +25,7 @@
       "version": "2.0.0",
       "package_ref": "kip://profiles/cognitive-memory@2.0.0",
       "required": true,
-      "content_digest": "sha256:22596885f617a2974dbcbc4ac6af1a9d5e9719f928681027362bbec870f66591"
+      "content_digest": "sha256:d66b445d6488c20f4ada6694c3dbff214e1b6b8f03095a853d5c6169128b8a9b"
     }
   ],
   "definitions": {
@@ -250,6 +250,6 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:4617b4848a355e6c891a30123fefbd1d5639453359b1001e160cd235a888c063"
+    "content_digest": "sha256:85277bd1b941a37fb6a5d6b33780aaa5055cbe6a275592e74c5c854c86cd2243"
   }
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -424,6 +425,68 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.deepEqual(sent[1].input.after, ['r'])
     assert.deepEqual(sent[2].input.after, [])
     assert.equal(sent[2].input.attention_cursor, 'cursor-1')
+  })
+
+  test('retrying unanswered inline content reuses its capture; an answered statement is new', async () => {
+    const sent = []
+    const lost = new Set()
+    const digest = (key) => createHash('sha256').update(key).digest('hex')
+    const server = new KipMcpServer({
+      session: { space_id: 'personal://alice', scope: {}, outstanding: [] },
+      transport: async (req) => {
+        assert.ok(validateMemoryRequest(req), JSON.stringify(validateMemoryRequest.errors))
+        sent.push(structuredClone(req))
+        if (lost.delete(req.operation)) throw new Error('connection reset')
+        if (req.operation === 'stage') {
+          return { kip_memory: '2.0', operation: 'stage', status: 'succeeded',
+            result: { source_ref: 'src:' + digest(req.idempotency_key), source_digest: 'sha256:' + 'c'.repeat(64),
+              captured_at: '2026-09-01T08:00:00.000Z' } }
+        }
+        const receipt_ref = 'rcpt:' + digest(req.idempotency_key)
+        return { kip_memory: '2.0', operation: req.operation, status: 'pending',
+          result: { summary: 'Recorded.', memory_refs: [] },
+          receipt: { receipt_ref, operation: req.operation, space_id: 'personal://alice', accepted_seq: 1 },
+          progress: { receipt_ref, phase: 'recorded' } }
+      }
+    })
+    const observe = async (args) => {
+      const from = sent.length
+      const reply = await server.handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+        params: { name: 'observe', arguments: args } })
+      return { isError: reply.result.isError === true, requests: sent.slice(from) }
+    }
+    const later = () => new Promise(resolve => setTimeout(resolve, 5))
+    const content = 'I prefer dark mode.'
+
+    lost.add('stage')
+    const noStage = await observe({ content })
+    assert.ok(noStage.isError)
+    await later()
+    lost.add('observe')
+    const noObserve = await observe({ content })
+    assert.ok(noObserve.isError)
+    await later()
+    const retried = await observe({ content })
+    assert.equal(retried.isError, false)
+    assert.deepEqual(noObserve.requests[0], noStage.requests[0])
+    assert.deepEqual(retried.requests, noObserve.requests)
+    assert.equal(server.sessionSnapshot().outstanding.length, 1)
+
+    // The answered call is closed: the same words said again are a new observation.
+    await later()
+    const again = await observe({ content })
+    assert.notEqual(again.requests[0].idempotency_key, retried.requests[0].idempotency_key)
+    assert.notEqual(again.requests[1].idempotency_key, retried.requests[1].idempotency_key)
+    assert.equal(server.sessionSnapshot().outstanding.length, 2)
+
+    // A caller's key has one meaning on every retry, up to the wire limit, so no clock reading joins it.
+    const idempotency_key = 'k'.repeat(1024)
+    const first = await observe({ content, idempotency_key })
+    await later()
+    const second = await observe({ content, idempotency_key })
+    assert.equal(first.isError, false)
+    assert.equal(first.requests[0].input.observed_at, undefined)
+    assert.deepEqual(second.requests, first.requests)
   })
 
   test('CLI stdio framing answers initialize and tools/list over stdin/stdout', async () => {

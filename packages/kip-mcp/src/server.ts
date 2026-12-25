@@ -1,5 +1,6 @@
 import {
   MemorySession,
+  deriveIdempotencyKey,
   validateSourceCapture,
   type MemoryBundle,
   type MemoryForgetMode,
@@ -105,6 +106,24 @@ function extractMutationOptions(args: Record<string, unknown>): MemoryMutationOp
   return options
 }
 
+interface ToolResult {
+  content: { type: 'text'; text: string }[]
+  isError?: boolean
+  structuredContent?: unknown
+}
+
+/** Wraps one Memory Interface response envelope as an MCP tool result. */
+function toolResult(response: Record<string, unknown>): ToolResult {
+  return {
+    ...(response.status === 'failed' ? { isError: true } : {}),
+    structuredContent: response,
+    content: [{ type: 'text', text: JSON.stringify(response, null, 2) }]
+  }
+}
+
+/** Inline captures with an unknown outcome that the server keeps for retries. */
+const MAX_OPEN_CAPTURES = 128
+
 /**
  * Lightweight MCP JSON-RPC 2.0 server exposing the five KIP 2.0 Memory Interface
  * intents (`observe`, `recall`, `revise`, `feedback`, `forget`) backed by
@@ -118,6 +137,8 @@ export class KipMcpServer {
   private readonly docsRoot?: URL
   private readonly resources: readonly McpResourceEntry[]
   private toolQueue: Promise<unknown> = Promise.resolve()
+  /** Capture time by source digest, kept until the write that used it is answered. */
+  private readonly openCaptures = new Map<string, string>()
 
   constructor(options: KipMcpServerOptions) {
     this.session =
@@ -266,9 +287,26 @@ export class KipMcpServer {
     }
   }
 
+  /**
+   * Returns the capture time the adapter adds to inline content. A retry whose
+   * predecessor was never answered reuses that capture, so the derived key and
+   * the staged input stay the same (Memory Interface §3); once a write is
+   * answered, the same words are a new statement with a new time.
+   */
+  private captureTime(captureKey: string): string {
+    const open = this.openCaptures.get(captureKey)
+    if (open !== undefined) return open
+    if (this.openCaptures.size >= MAX_OPEN_CAPTURES) {
+      this.openCaptures.delete(this.openCaptures.keys().next().value as string)
+    }
+    const now = new Date().toISOString()
+    this.openCaptures.set(captureKey, now)
+    return now
+  }
+
   private async resolveSourceRef(
     args: Record<string, unknown>
-  ): Promise<{ sourceRef: string } | { failedResponse: Record<string, unknown> }> {
+  ): Promise<{ sourceRef: string; captureKey?: string } | { failedResponse: Record<string, unknown> }> {
     const hasRef = args.source_ref !== undefined
     const hasContent = args.content !== undefined
     if (hasRef === hasContent) {
@@ -290,27 +328,28 @@ export class KipMcpServer {
     if (typeof args.content !== 'string' || args.content.length === 0) {
       throw new RangeError('content must be a non-empty string')
     }
-    const baseOptions = extractMutationOptions(args)
-    const stageOptions: MemoryMutationOptions = {
-      ...baseOptions,
-      ...(baseOptions.idempotency_key !== undefined
-        ? { idempotency_key: `stage:${baseOptions.idempotency_key}` }
-        : {}),
-      ...(baseOptions.request_id !== undefined
-        ? { request_id: `stage:${baseOptions.request_id}` }
-        : {})
+    const source = {
+      content: args.content,
+      kind: (args.source_kind as MemorySourceKind | undefined) ?? 'message',
+      media_type: (args.media_type as string | undefined) ?? 'text/plain',
+      ...(args.source_actor !== undefined ? { source_actor: args.source_actor as string } : {})
     }
-    const stageReq = this.session.stage(
-      {
-        content: args.content,
-        kind: (args.source_kind as MemorySourceKind | undefined) ?? 'message',
-        media_type: (args.media_type as string | undefined) ?? 'text/plain',
-        observed_at: (args.observed_at as string | undefined) ?? new Date().toISOString(),
-        ...(args.source_actor !== undefined ? { source_actor: args.source_actor as string } : {})
-      },
-      stageOptions
+    // A caller-supplied key already identifies the retry. Adding a clock reading
+    // would change the input under that key, so the Brain's captured_at stands.
+    let observedAt = args.observed_at as string | undefined
+    let captureKey: string | undefined
+    if (observedAt === undefined && args.idempotency_key === undefined) {
+      const { space_id, scope } = this.session.snapshot()
+      captureKey = deriveIdempotencyKey('stage', space_id, scope, source)
+      observedAt = this.captureTime(captureKey)
+    }
+    // The key's scope includes the intent, so stage and the write that follows share it.
+    const stageRes = await this.transport(
+      this.session.stage(
+        { ...source, ...(observedAt !== undefined ? { observed_at: observedAt } : {}) },
+        extractMutationOptions(args)
+      )
     )
-    const stageRes = await this.transport(stageReq)
     if (
       stageRes.kip_memory !== '2.0' ||
       stageRes.operation !== 'stage' ||
@@ -320,19 +359,21 @@ export class KipMcpServer {
       throw new Error('Invalid Memory Interface response for stage')
     }
     if (stageRes.status === 'failed') {
+      if (captureKey !== undefined) this.openCaptures.delete(captureKey)
       return { failedResponse: stageRes }
     }
     const capture = validateSourceCapture(stageRes.result as { source_ref: string; source_digest: string })
-    return { sourceRef: capture.source_ref }
+    return { sourceRef: capture.source_ref, ...(captureKey !== undefined ? { captureKey } : {}) }
   }
 
   private async callTool(
     toolName: string,
     args: Record<string, unknown>
-  ): Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: unknown }> {
+  ): Promise<ToolResult> {
     try {
       let request: Record<string, unknown>
       let recallInput: MemoryRecallInput | undefined
+      let captureKey: string | undefined
 
       // The wire barrier holds up to 128 receipts. Leave room before staging or sending a write.
       if (toolName !== 'recall' && this.session.snapshot().outstanding.length >= 128) {
@@ -342,13 +383,8 @@ export class KipMcpServer {
       switch (toolName) {
         case 'observe': {
           const resolved = await this.resolveSourceRef(args)
-          if ('failedResponse' in resolved) {
-            return {
-              isError: true,
-              structuredContent: resolved.failedResponse,
-              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
-            }
-          }
+          if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
+          captureKey = resolved.captureKey
           request = this.session.observe(
             { source_ref: resolved.sourceRef },
             extractMutationOptions(args)
@@ -358,13 +394,8 @@ export class KipMcpServer {
 
         case 'revise': {
           const resolved = await this.resolveSourceRef(args)
-          if ('failedResponse' in resolved) {
-            return {
-              isError: true,
-              structuredContent: resolved.failedResponse,
-              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
-            }
-          }
+          if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
+          captureKey = resolved.captureKey
           request = this.session.revise(
             {
               source_ref: resolved.sourceRef,
@@ -380,13 +411,8 @@ export class KipMcpServer {
 
         case 'feedback': {
           const resolved = await this.resolveSourceRef(args)
-          if ('failedResponse' in resolved) {
-            return {
-              isError: true,
-              structuredContent: resolved.failedResponse,
-              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
-            }
-          }
+          if ('failedResponse' in resolved) return toolResult(resolved.failedResponse)
+          captureKey = resolved.captureKey
           request = this.session.feedback(
             {
               source_ref: resolved.sourceRef,
@@ -450,13 +476,8 @@ export class KipMcpServer {
         throw new Error('Invalid Memory Interface response for ' + toolName)
       }
       this.reconcileSessionState(toolName, recallInput, response)
-
-      const isError = response.status === 'failed'
-      return {
-        ...(isError ? { isError: true } : {}),
-        structuredContent: response,
-        content: [{ type: 'text', text: JSON.stringify(response, null, 2) }]
-      }
+      if (captureKey !== undefined) this.openCaptures.delete(captureKey)
+      return toolResult(response)
     } catch (error) {
       return {
         isError: true,

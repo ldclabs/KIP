@@ -653,7 +653,8 @@
             "after_seq": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 9007199254740991
+              "maximum": 9007199254740991,
+              "description": "Keep entries whose snapshot_seq is greater. Resume a page with cursor, not with after_seq."
             },
             "limit": {
               "type": "integer",

@@ -2105,7 +2105,7 @@ space_id 以及认知快照序列号
 valid_at，以及 next_invalid_at：下一个已知的时间失效时刻，或 null
 ```
 
-缓存键**必须**包含除计算得出的 `next_invalid_at` 以外的每一个基准成员。复用需要当前的授权以及对每个基准依赖项的校验：即使没有断言发生改变，信任、身份、模式、策略或授权的变更也会使相关的缓存结果失效，且达到 `next_invalid_at` 的结果**必须**重新计算或显式作为历史数据提供。引擎**可以**使用特定于依赖项的失效机制，而不是在每次 Space 提交时丢弃所有结果，前提是复用的结果等价于重新计算；随后引擎在新的基准下发布复用的结果，绝不把旧快照重新标记为新读取。工作状态（WorkingState）和其他编译视图在适用时携带相同的基准。强度衰减（§59.1）不是信念输入项，绝不导致基准失效。
+缓存键**必须**包含除计算得出的 `next_invalid_at` 以外的每一个基准成员，以及本次读取中与默认值不同的每个 `include_*` 选项（§49）：这些选项会改变哪些断言合格，而基准并不携带它们。复用需要当前的授权以及对每个基准依赖项的校验：即使没有断言发生改变，信任、身份、模式、策略或授权的变更也会使相关的缓存结果失效，且达到 `next_invalid_at` 的结果**必须**重新计算或显式作为历史数据提供。引擎**可以**使用特定于依赖项的失效机制，而不是在每次 Space 提交时丢弃所有结果，前提是复用的结果等价于重新计算；随后引擎在新的基准下发布复用的结果，绝不把旧快照重新标记为新读取。工作状态（WorkingState）和其他编译视图在适用时携带相同的基准。强度衰减（§59.1）不是信念输入项，绝不导致基准失效。
 
 ---
 
@@ -2125,7 +2125,7 @@ valid_at，以及 next_invalid_at：下一个已知的时间失效时刻，或 n
                                        候选者 B 的合格支持中的最大起始键时，候选者 A 胜出
 ```
 
-这些规则通过**非支配前沿过滤（undominated frontier filtering）**按顺序适用：在每一条规则处，凡被至少一个其他幸存候选者严格压过的幸存候选者，均被淘汰为 `uncertain`（不确定性原因为 `outranked`，账本记录指名该规则与胜出候选者；绝不是 `rejected`，因为并未有人主张反对它）。唯有未被支配的前沿候选集合进入下一条规则。若前沿中仅剩单一候选者，则该候选者胜出并将其候选状态作为最终状态；若经过规则 3 后仍有宿敌互不支配（例如最大起始键并列），冲突仅在这些幸存的前沿候选者之间成立（均保持 `contested`），而在较早规则中被淘汰的候选者保持为 `uncertain`（`outranked`）。该策略不使用任何数值：`score` 为 `null`，且两个运行时在给定相同可见状态时产生完全相同的状态、`leading` 与账本。
+这些规则通过**非支配前沿过滤（undominated frontier filtering）**按顺序适用：在每一条规则处，凡被至少一个其他幸存候选者严格压过的幸存候选者，均被淘汰为 `uncertain`（不确定性原因为 `outranked`，账本记录指名该规则与胜出候选者；绝不是 `rejected`，因为并未有人主张反对它）。唯有未被支配的前沿候选集合进入下一条规则。宾语规范值相同的候选者之间绝不互相压过。若前沿中仅剩一个值，则冲突已不存在：该值胜出，持有它的每个候选者都将其候选状态作为最终状态；若经过规则 3 后仍有两个或更多值幸存（例如最大起始键并列），冲突仅在这些幸存的前沿候选者之间成立（均保持 `contested`），而在较早规则中被淘汰的候选者保持为 `uncertain`（`outranked`）。该策略不使用任何数值：`score` 为 `null`，且两个运行时在给定相同可见状态时产生完全相同的状态、`leading` 与账本。
 
 规则 3 是跨行动者的时间继承对应物：时间继承允许某行动者后续的值终结该行动者较早的值，而新近度则在不同行动者的值发生冲突时，允许声称在最近时刻成立的值胜出 —— 例如设备的旧观测对比个人的较新陈述，或两个仪器的读数。它比较的是值被声称成立的时间，绝不是 Brain 写入它们的时间（§13.2），因此较晚记录的旧主张绝不会因为最后写入而胜出。规则 1 和规则 2 优先适用，因此个人自身的陈述依然胜过较新的传闻，且任务指令依然胜过较新的通用指令：
 
@@ -3968,7 +3968,9 @@ proposition_id = null
 )
 ```
 
-对于 `functional_by` 谓词（§20.15），省略可选的第三个参数会为 `?subject` 与 `"predicate"` 的每个活跃分区各产出一行绑定结果；提供 `"partition"`（匹配 `"object_kind"` 下的 `attributes.kind` 区分值、本地概念类型名，或确切的概念类型引用/谱系）则将求值限定于该单一分区，并在返回的 `Slot` 对象上报告解析后的 `partition` 标识。对于非 `functional_by` 谓词，提供第三个参数将失败并报错 `ConstraintViolation`。
+每个主语的答案都是一行，`functional_by` 谓词（§20.15）也不例外：候选者只在各自分区内发生冲突，`accepted_values` 汇集每个分区的被接受值；任一分区处于 `contested` 时 `status` 为 `contested`，否则只要有候选者被接受即为 `accepted`。因此省略第三个参数时，某一类别内部的冲突会影响整个答案；第三个参数把答案收窄到所询问的类别。
+
+第三个参数仅对 `functional_by` 谓词合法；用于其他谓词时失败并报错 `ConstraintViolation`。它选中其所指名的 Concept Type 谱系对应的每个分区（以本地名称或确切引用指名，§20.14）；在 `"object_kind"` 下，还会选中 `attributes.kind` 与其相等的每个分区。在 `"object_type"` 下，它是一个 Concept Type 符号，并按符号规则解析；在 `"object_kind"` 下，未指名任何 Concept Type 的字符串就是一个类别值。答案仅覆盖所选分区，并以 `partition` 原样回显该参数；若未选中任何分区，答案就是 §47.4 的空槽位。
 
 ---
 
@@ -3995,7 +3997,7 @@ BELIEF SLOT 用于评估特定主语-谓词语义槽位的候选值/冲突集合
 }
 ```
 
-`basis` 为**必需**，并与投影（§27.2）一样承载策略、`valid_at` 与快照；槽位没有单独的 `policy` 或 `temporal` 成员。`subject`（引用，§8）与 `predicate_ref`（确切解析出的谓词）**可以**用于标识该槽位。`candidate_projections` 的每个条目都是一个投影，并各自携带其 `leading`。
+`basis` 为**必需**，并与投影（§27.2）一样承载策略、`valid_at` 与快照；槽位没有单独的 `policy` 或 `temporal` 成员。`subject`（引用，§8）与 `predicate_ref`（确切解析出的谓词）**可以**用于标识该槽位。`accepted_values` 列出最终状态为 `accepted` 的每个候选者的宾语：字面量给出其值本身，Concept 给出引用（§8.1）——绝不是命题的 id，后者已由对应的 `candidate_projections` 条目携带。`candidate_projections` 的每个条目都是一个投影，并各自携带其 `leading`。
 
 ---
 
@@ -5669,13 +5671,17 @@ tx_id (事务ID)
 
 两种可选的结构化载荷形态复用标准请求、认证、授权、幂等键与收据外壳，而无需扩展 KML 文本语法：
 
-1. **预降级可执行 AST（`Operation.ast`，能力 `exec_ast`）。** 当 `language` 为 `KQL | KML | META` 时，确定性宿主构建器**可以**提交符合 `schemas/kip-exec-ast.schema.json`（`urn:kip:2.0:schema:exec-ast`）的 `ast` 来替代 `command`。运行时**必须**按照与降级文本完全一致的 Schema、参数绑定、授权与事务规则对 `ast` 进行校验和语义分类。
+1. **预降级可执行 AST（`Operation.ast`，能力 `exec_ast`）。** 当 `language` 为 `KQL | KML | META` 时，确定性宿主构建器**可以**提交符合 `schemas/kip-exec-ast.schema.json`（`urn:kip:2.0:schema:exec-ast`）的 `ast` 来替代 `command`。运行时**必须**按照与降级文本完全一致的语法、Schema、参数绑定、授权与事务规则对 `ast` 进行校验和语义分类。仅通过 JSON Schema 校验并不充分：任何 `command` 都不可能降级得到的 `ast` —— 变更或导出选择中的信念模式或搜索模式、`NOT` 内的 `SEARCH`、引用其他元素的更新表达式 —— 以其文本形式会产生的错误失败。
 2. **受保护的控制平面操作（`Operation.control`，`language: "CONTROL"`，能力 `control_operations`）。** 刻意排除在模型生成的 KML 之外的管理与审计动作，通过 `control.action` 调用（`schemas/kip-request.schema.json#/$defs/ControlOperation`）：
    - `repair_recording`：执行 `RecordingRepair`（§57.8；需要 `recording_repair` 能力与 `repair_recording` 权限）。
-   - `read_exposures`：从曝光日志分页读取有界 `ExposureRecord`（`after_seq`、`limit`、`cursor`）（§66.8；需要 `exposure_log` 能力与 `read_audit` 权限）。
+   - `read_exposures`：以有界分页读取曝光日志（§66.8；需要 `exposure_log` 能力与 `read_audit` 权限）。`after_seq` 保留 `snapshot_seq` 更大的条目；`limit` 限定单页大小，`cursor` 继续上一页。结果为按记录顺序排列的 `{entries: [ExposureRecord], next_cursor: string | null}`。多个条目可能共享同一个 `snapshot_seq`，因此读取方依靠 `cursor` 续读，绝不依靠上次看到的 `snapshot_seq`。该读取本身是只读的，也不记录任何曝光。
    - `promote_draft`：记录从 `kip://local/draft/<name>` 到已安装符号的 `lineage_maps` 晋升 `{kind, from, to}`（§20.16；需要 `manage_schema` 权限）。
-   - `set_quarantine`：对目标元素设置或解除治理隔离（`quarantined: boolean`、`reason`）（§29.7、§31.6；需要 `quarantine` 权限）。
+   - `set_quarantine`：对目标元素设置或解除治理隔离（`quarantined: boolean`、`reason`）（§31.6；需要 `quarantine` 权限，§29.10）。
    - `erasure_plan`：执行或恢复受治理的 `ErasurePlan`（§60.7；需要 `purge` 权限）。
+
+   除 `read_exposures` 外，每个动作都会改变状态。这类动作与 `DEFINE`（§20.16）一样单独提交，**严禁**与其他操作共处同一个 `atomic` 请求（§75.3）。
+
+若运行时未公布某种载荷形态或某个 `CONTROL` 动作所需的能力，则以 `UnsupportedCapability` 拒绝该操作。
 
 ---
 

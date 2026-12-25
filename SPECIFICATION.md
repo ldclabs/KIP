@@ -2177,7 +2177,7 @@ the canonical sorted context reference set (§25.3), purpose and risk
 valid_at, and next_invalid_at: the next known temporal invalidation instant, or null
 ```
 
-A cache key MUST include every basis member except the computed `next_invalid_at`. Reuse requires current authorization and validation of every basis dependency: trust, identity, Schema, policy or authorization changes invalidate the relevant cached results even when no Assertion changed, and a result reaching `next_invalid_at` MUST be recomputed or served explicitly as historical. An engine MAY use dependency-specific invalidation instead of discarding every result on each Space commit, provided the reused result equals a fresh computation; it then issues the reused result under a fresh basis and never relabels an old snapshot as a new read. WorkingState and other compiled views carry the same basis where applicable. Strength decay (§59.1) is not a belief input and never invalidates a basis.
+A cache key MUST include every basis member except the computed `next_invalid_at`, and every `include_*` option of the read that differs from its default (§49): those options change which Assertions are eligible, and the basis does not carry them. Reuse requires current authorization and validation of every basis dependency: trust, identity, Schema, policy or authorization changes invalidate the relevant cached results even when no Assertion changed, and a result reaching `next_invalid_at` MUST be recomputed or served explicitly as historical. An engine MAY use dependency-specific invalidation instead of discarding every result on each Space commit, provided the reused result equals a fresh computation; it then issues the reused result under a fresh basis and never relabels an old snapshot as a new read. WorkingState and other compiled views carry the same basis where applicable. Strength decay (§59.1) is not a belief input and never invalidates a basis.
 
 ---
 
@@ -2200,7 +2200,7 @@ The structural baseline (§21.10) resolves no conflict: two eligible, materially
                          than the greatest start key among B's eligible support
 ```
 
-The rules apply in order by **undominated frontier filtering**: at each rule, every surviving candidate that is strictly prevailed over by at least one other surviving candidate is eliminated as `uncertain` with the uncertainty reason `outranked` and a ledger entry naming the rule and the prevailing candidate(s) — never `rejected`, because no opposition was asserted. Only the undominated frontier advances to the next rule. If a single candidate remains in the frontier, it prevails and receives its candidate status as its final status; if two or more mutually incomparable candidates survive after rule 3 (for example, when greatest start keys tie), the conflict stands among those surviving frontier candidates and each remains `contested`, while candidates eliminated at an earlier rule stay `uncertain` (`outranked`). The policy uses no numbers: `score` is `null`, and two runtimes given the same visible state produce the same status, `leading` and ledger.
+The rules apply in order by **undominated frontier filtering**: at each rule, every surviving candidate that is strictly prevailed over by at least one other surviving candidate is eliminated as `uncertain` with the uncertainty reason `outranked` and a ledger entry naming the rule and the prevailing candidate(s) — never `rejected`, because no opposition was asserted. Only the undominated frontier advances to the next rule. Candidates whose objects have the same canonical value never prevail over one another. When a single value remains in the frontier, no conflict is left: it prevails, and each candidate holding it receives its candidate status as its final status; if two or more values survive after rule 3 (for example, when greatest start keys tie), the conflict stands among those surviving frontier candidates and each remains `contested`, while candidates eliminated at an earlier rule stay `uncertain` (`outranked`). The policy uses no numbers: `score` is `null`, and two runtimes given the same visible state produce the same status, `leading` and ledger.
 
 Rule 3 is the cross-actor counterpart of temporal succession: succession lets an actor's later value end that actor's earlier one, and recency lets the value most recently claimed to hold prevail when different actors' values conflict — a device's old observation against the person's newer statement, or two instruments' readings. It compares when values were claimed to hold, never when the Brain wrote them (§13.2), so a late-recorded old claim never wins by being recorded last. Rules 1 and 2 come first, so a person's own statement still prevails over newer hearsay and a task instruction over a newer general one:
 
@@ -4063,7 +4063,9 @@ A read MUST NOT create the Proposition.
 )
 ```
 
-For a `functional_by` Predicate (§20.15), omitting the optional third argument produces one binding row per active partition of `?subject` and `"predicate"`; supplying `"partition"` (matching either the `attributes.kind` discriminator under `"object_kind"`, a local Concept Type name, or an exact Concept Type reference/lineage) restricts evaluation to that single partition and reports its resolved `partition` identifier on the returned `Slot` object. For a non-`functional_by` Predicate, supplying a third argument fails `ConstraintViolation`.
+The answer is one row per subject, also for a `functional_by` Predicate (§20.15): candidates conflict only within their own partition, `accepted_values` collects the accepted values of every partition, and `status` is `contested` when any partition is contested, otherwise `accepted` when any candidate is accepted. Without the third argument a conflict within one kind therefore marks the whole answer; the third argument narrows the answer to the kind that was asked about.
+
+The third argument is legal only for a `functional_by` Predicate; for any other it fails `ConstraintViolation`. It selects every partition whose Concept Type lineage it names, by local name or exact reference (§20.14), and under `"object_kind"` also every partition whose `attributes.kind` equals it. Under `"object_type"` it is a Concept Type symbol and resolves as one; under `"object_kind"` a string that names no Concept Type is simply a kind. The answer covers the selected partitions only and echoes the argument as `partition`; when it selects none, the answer is the empty slot of §47.4.
 
 ---
 
@@ -4090,7 +4092,7 @@ Shape (`schemas/kip-projection.schema.json#/$defs/Slot`):
 }
 ```
 
-`basis` is REQUIRED and, as for a projection (§27.2), carries the policy, `valid_at` and snapshot; a slot has no separate `policy` or `temporal` member. `subject` (a reference, §8) and `predicate_ref` (the exact resolved Predicate) MAY identify the slot. Each entry of `candidate_projections` is a Projection and carries its own `leading`.
+`basis` is REQUIRED and, as for a projection (§27.2), carries the policy, `valid_at` and snapshot; a slot has no separate `policy` or `temporal` member. `subject` (a reference, §8) and `predicate_ref` (the exact resolved Predicate) MAY identify the slot. `accepted_values` lists the object of each candidate whose final status is `accepted`: the value itself for a Literal, a reference (§8.1) for a Concept — never the Proposition's id, which its `candidate_projections` entry already carries. Each entry of `candidate_projections` is a Projection and carries its own `leading`.
 
 ---
 
@@ -5878,13 +5880,17 @@ A caller-supplied language label cannot downgrade a write into read-only semanti
 
 Two optional structured payload forms share the standard request, authentication, authorization, idempotency and receipt envelope without extending KML text syntax:
 
-1. **Pre-lowered executable AST (`Operation.ast`, capability `exec_ast`).** For `language` in `KQL | KML | META`, a deterministic host builder MAY submit `ast` conforming to `schemas/kip-exec-ast.schema.json` (`urn:kip:2.0:schema:exec-ast`) in place of `command`. The runtime MUST validate and classify `ast` under the exact same Schema, parameter-binding, authorization and transaction rules as lowered text.
+1. **Pre-lowered executable AST (`Operation.ast`, capability `exec_ast`).** For `language` in `KQL | KML | META`, a deterministic host builder MAY submit `ast` conforming to `schemas/kip-exec-ast.schema.json` (`urn:kip:2.0:schema:exec-ast`) in place of `command`. The runtime MUST validate and classify `ast` under the exact same grammar, Schema, parameter-binding, authorization and transaction rules as lowered text. JSON Schema validity is not sufficient: an `ast` that no `command` could have lowered to — a belief or Search Pattern in a mutation or export selection, `SEARCH` inside `NOT`, an update expression over another element — fails with the error its textual form would.
 2. **Protected control-plane operations (`Operation.control`, `language: "CONTROL"`, capability `control_operations`).** Administrative and audit actions that deliberately stay outside model-authored KML are invoked through `control.action` (`schemas/kip-request.schema.json#/$defs/ControlOperation`):
    - `repair_recording`: executes a `RecordingRepair` (§57.8; requires `recording_repair` capability and `repair_recording` permission).
-   - `read_exposures`: reads bounded `ExposureRecord` pages (`after_seq`, `limit`, `cursor`) from the exposure log (§66.8; requires `exposure_log` capability and `read_audit` permission).
+   - `read_exposures`: reads the exposure log in bounded pages (§66.8; requires `exposure_log` capability and `read_audit` permission). `after_seq` keeps the entries whose `snapshot_seq` is greater; `limit` bounds the page and `cursor` continues one. The result is `{entries: [ExposureRecord], next_cursor: string | null}` in recording order. Many entries can share one `snapshot_seq`, so a reader resumes by `cursor`, never by the last `snapshot_seq` it saw. The read is itself read-only and logs no exposure.
    - `promote_draft`: records a `lineage_maps` promotion `{kind, from, to}` from `kip://local/draft/<name>` to an installed symbol (§20.16; requires `manage_schema` permission).
-   - `set_quarantine`: sets or releases Governance quarantine (`quarantined: boolean`, `reason`) on target elements (§29.7, §31.6; requires `quarantine` permission).
+   - `set_quarantine`: sets or releases Governance quarantine (`quarantined: boolean`, `reason`) on a target element (§31.6; requires `quarantine` permission, §29.10).
    - `erasure_plan`: executes or resumes a governed `ErasurePlan` (§60.7; requires `purge` permission).
+
+   Every action except `read_exposures` changes state. Such an action commits by itself, as `DEFINE` does (§20.16), and MUST NOT share an `atomic` request with other operations (§75.3).
+
+A runtime that does not advertise the capability a payload form or a `CONTROL` action needs rejects the operation with `UnsupportedCapability`.
 
 ---
 

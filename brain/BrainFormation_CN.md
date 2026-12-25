@@ -490,7 +490,7 @@ CREATE CONCEPT ?watch {
 
 # 23. 偏好构建规范 (Preference Formation)
 
-显式偏好陈述保持为 Evidence + Proposition + Assertion：`(person, prefers, option)`。由于 `prefers` 声明了 `functional_by: "object_kind"`（Profile §5.5, §7），日常偏好可直接使用携带必填且不可变 `attributes.kind` 的标准 `Choice` 概念类型（例如 `attributes: {kind: "color_scheme"}`），或使用具体领域的 Concept 类型（如 `ColorScheme`、`Editor`），无需为每个日常偏好类别单独执行 `DEFINE CONCEPT TYPE`。绝不能将无关偏好放入无分区的宽泛类型（如 `Topic`）。同一类别下较新的偏好通过时间继承结束旧偏好。Profile 中没有独立的 Preference 类型：对稳定偏好模式的总结是关于该选项类别的 Insight（带有 `("about", :kind)` 结构引用），通过记录的 Activity 派生生成，且绝不能取代断言的历史记录。
+显式偏好陈述保持为 Evidence + Proposition + Assertion：`(person, prefers, option)`。由于 `prefers` 声明了 `functional_by: "object_kind"`（Profile §5.5, §7），日常偏好可直接使用携带必填且不可变 `attributes.kind` 的标准 `Choice` 概念类型（例如 `attributes: {kind: "color_scheme"}`），或使用具体领域的 Concept 类型（如 `ColorScheme`、`Editor`），无需为每个日常偏好类别单独执行 `DEFINE CONCEPT TYPE`。先查找该类别已在使用的选项，并沿用其类型与 `kind` 拼写：把一个类别拆到 `Choice` 与专用类型之间，或拆成两种拼写，就是两个分区，旧偏好会与新偏好同时被接受。绝不能将无关偏好放入无分区的宽泛类型（如 `Topic`）。同一类别下较新的偏好通过时间继承结束旧偏好。Profile 中没有独立的 Preference 类型：对稳定偏好模式的总结是关于该选项类别的 Insight（带有 `("about", :kind)` 结构引用），通过记录的 Activity 派生生成，且绝不能取代断言的历史记录。
 
 # 24. 自我模型候选 (SelfModel Candidates)
 

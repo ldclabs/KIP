@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
-import { diagnose, parse } from '../dist/index.js'
+import { diagnose, lower, parse } from '../dist/index.js'
 import { loadEngineSuite, runEngineSuite, normalize, flatten, caseRequest, sameResult, requiresStableRowOrder } from '../../../conformance/engine-runner.mjs'
 
 const root = new URL('../../../', import.meta.url)
@@ -81,6 +81,22 @@ test('editor diagnostics agree with the query scope and grouped ordering fixture
 test('engine suite: ids normalize by a sorted-key walk and volatile members drop', () => {
   assert.deepEqual(normalize({ refs: { proposition: 'P-9' }, id: 'A-3', committed_at: 'x' }),
     { id: 'A:<1>', refs: { proposition: 'P:<2>' } })
+})
+
+test('engine suite: FIND expectations match the projected arity', () => {
+  // One expression gives a flat list, several give one row per tuple. A wrapped
+  // scalar would fail on every correct engine and hide behind pending_engine.
+  for (const fixture of fixtures) for (const c of fixture.cases) {
+    if (!Array.isArray(c.expect?.result)) continue
+    const ast = c.ast ?? (c.command ? lower(parse(c.command).ast) : null)
+    if (!ast?.Kql) continue
+    const { length } = ast.Kql.find_clause.expressions
+    for (const row of c.expect.result) {
+      if (length > 1) assert.equal(row?.length, length, `${fixture.name}: ${c.name}`)
+      else assert.ok(!Array.isArray(row) || row.every(item => typeof item === 'object' || /^[A-Z]:</.test(item)),
+        `${fixture.name}: ${c.name}`)
+    }
+  }
 })
 
 test('engine suite: multi-row ID expectations require deterministic ordering before execution', async () => {
