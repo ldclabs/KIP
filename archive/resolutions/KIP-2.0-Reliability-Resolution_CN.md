@@ -8,7 +8,7 @@
 
 ## 清单项处理决策
 
-以下各项均已在 KIP 层完成处理。“契约 / 模型”指包含具型记录与可执行契约检查的规范性契约，并不代表外部引擎已将其实现。[可靠性测试场景](conformance/KIP-2.0-Reliability-Tests.md)是外部引擎必须独立满足的验收义务。
+以下各项均已在 KIP 层完成处理。“契约 / 模型”指包含具型记录与可执行契约检查的规范性契约，并不代表外部引擎已将其实现。[可靠性测试场景](../../conformance/KIP-2.0-Reliability-Tests.md)是外部引擎必须独立满足的验收义务。
 
 | 原始清单项 | KIP 变更 / 决策 | 验证方式与下游边界 |
 | --- | --- | --- |
@@ -30,7 +30,7 @@
 | S4 谱系重复 (Lineage duplication) | Activity 与 DependencyBasis 具有权威性；冗余谱系通过生成或校验得到；具型 reference_paths 避免字符串替换 | REL-016/017；引擎在提交时强制校验对应关系 |
 | S5 共享定义 (Shared definitions) | Timestamp、ProjectionBasis 与 ArtifactPin 通过引用复用；摘要锁定覆盖其完整闭包 | REL-001/015 及隔离的校验器测试；旧资源保持不变 |
 | S6 适用性评估与改进采纳 (Applicability vs improvement) | ProcedureAssessment 仅作参考建议，不能直接晋升；保留单一的 Skill 生命周期与对比采纳要求 | REL-012；刻意维持严格标准，不放宽经由验证的学习要求 |
-| G1 真实实现证据 (Actual implementation evidence) | 审查并运行现有的 Anda Brain 全特性库测试；补充全新引擎场景并保留外部 MIB 行为工作流 | [证据报告](conformance/Brain-Implementation-Evidence.md)；不伪造真实模型结果或 2.2.0 一致性结论 |
+| G1 真实实现证据 (Actual implementation evidence) | 审查并运行现有的 Anda Brain 全特性库测试；补充全新引擎场景并保留外部 MIB 行为工作流 | [证据报告](../../conformance/Brain-Implementation-Evidence.md)；不伪造真实模型结果或 2.2.0 一致性结论 |
 
 ## 下游实现顺序
 

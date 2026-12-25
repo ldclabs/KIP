@@ -82,6 +82,12 @@ export const STANDARD_VOCABULARY: GeneratedVocabularyEntry[] = [
     "documentation": "Immutable behavior of a stable Skill. Attributes: task_family*, applicability, preconditions, procedure*, success_criteria, recovery, behavior_digest*."
   },
   {
+    "name": "Choice",
+    "category": "concept_type",
+    "detail": "kip://profiles/cognitive-memory@2.0.0",
+    "documentation": "A preference option partitioned by its immutable kind attribute (for example \"color_scheme\", \"editor\") so everyday preferences succeed within their kind without minting a draft Concept Type per topic. Attributes: kind*."
+  },
+  {
     "name": "Place",
     "category": "concept_type",
     "detail": "kip://domains/general@1.0.0",
@@ -102,8 +108,8 @@ export const STANDARD_VOCABULARY: GeneratedVocabularyEntry[] = [
   {
     "name": "prefers",
     "category": "predicate",
-    "detail": "Person -> Concept (functional_by object_type)",
-    "documentation": "Subject prefers the object over the other options of the same kind: the object's Concept Type lineage partitions the slot, so a newer preference among options of one kind succeeds the older one (Spec §20.15, §25.4) while preferences over different kinds coexist. Each option is therefore a Concept typed by its kind (a ColorScheme, an Editor) from a domain package or the draft vocabulary, never a catch-all type. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type."
+    "detail": "Person -> Concept (functional_by object_kind)",
+    "documentation": "Subject prefers the object over other options of the same kind: when the object carries a non-empty string attributes.kind (such as a Choice Concept with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage partitions the slot (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type."
   },
   {
     "name": "caused_by",

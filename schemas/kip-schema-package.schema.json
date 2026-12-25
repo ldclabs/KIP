@@ -131,9 +131,10 @@
               },
               "functional_by": {
                 "enum": [
-                  "object_type"
+                  "object_type",
+                  "object_kind"
                 ],
-                "description": "Functional within each partition of candidate objects sharing a Concept Type lineage (Spec §20.15)."
+                "description": "Functional within each partition of candidate objects by Concept Type lineage or normalized object kind attribute (Spec §20.15)."
               },
               "open_world": {
                 "type": "boolean"

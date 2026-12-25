@@ -21,10 +21,10 @@ You interact with a **KIP 2.0 Brain / Cognitive Nexus** — an auditable, truth-
 
 | Intent | When to use | Key parameters |
 | --- | --- | --- |
-| `observe` | Admit a new host-captured conversation turn, tool output, or document | `source_ref` |
+| `observe` | Admit a new host-captured conversation turn, tool output, or document | `source_ref` (or inline `content` when `@ldclabs/kip-mcp` stages automatically) |
 | `recall` | Retrieve facts/constraints, brief a known entity, resume a task, or poll raised attention | `query`, `target_ref` (alone = deterministic entity briefing), `mode` (`answer` / `action` / `resume` / `attention`), `detail` (`brief` / `evidence`) |
-| `revise` | Update memory when a claim was wrong, the world changed, or extraction misrecorded | `source_ref`, `target_ref?`, `change_kind` (`correction` / `world_change` / `misrecorded` / `unspecified`) |
-| `feedback` | Record human or instrumented feedback with its true origin (never self-grade) | `source_ref`, `decision_ref?`, `attempt_ref?` |
+| `revise` | Update memory when a claim was wrong, the world changed, or extraction misrecorded | `source_ref` (or inline `content`), `target_ref?`, `change_kind` (`correction` / `world_change` / `misrecorded` / `unspecified`) |
+| `feedback` | Record human or instrumented feedback with its true origin (never self-grade) | `source_ref` (or inline `content`), `decision_ref?`, `attempt_ref?` |
 | `forget` | Run a bounded, governed `ErasurePlan` and inspect real coverage | `target_ref`, `mode` (`payload_only` / `semantic`) |
 
 ## Three Revision Histories (Never Mix Them)
@@ -35,9 +35,10 @@ You interact with a **KIP 2.0 Brain / Cognitive Nexus** — an auditable, truth-
 
 ## Direct KIP Discipline (When Using KQL/KML Directly)
 
-- **Prefer typed ExecAst builders** (`buildAssertOperation`, `buildEntityBriefingQuery`, `buildBeliefSlotQuery` in `@ldclabs/kip-lang`) on hot paths instead of hand-formatting KML/KQL strings.
+- **Prefer typed ExecAst builders** (`buildAssertOperation`, `buildEntityBriefingQuery`, `buildEntityStructureQuery`, `buildBeliefSlotQuery`, `buildUpsertConceptOperation`, `buildDefineOperation` in `@ldclabs/kip-lang`) on hot paths instead of hand-formatting KML/KQL strings.
+- **Frictionless preferences (`Choice`)**: use `Choice` Concepts with required immutable `attributes.kind` (e.g. `"color_scheme"`, `"editor"`) for `prefers` claims instead of calling `DEFINE CONCEPT TYPE` per everyday preference kind.
 - **Prevent predicate fragmentation**: call `DEFINE PREDICATE` **only** when a relation needs `BELIEF SLOT`, temporal succession, or conflict resolution. Put one-off todos/plans in `Commitment` (never `plans_to_*` predicates) and express uncertainty in `mode` / `stance` / `TimeBound` (never inside literal strings).
-- **Deterministic entity briefing**: use `recall({ target_ref })` or `buildEntityBriefingQuery({ entity_ref })` for known entities before running open-ended multi-turn KQL searches.
+- **Deterministic entity briefing**: use `recall({ target_ref })` or `buildEntityBriefingQuery({ entity_ref })` + `buildEntityStructureQuery({ entity_ref })` for known entities before running open-ended multi-turn KQL searches.
 
 ## Reference Cards
 

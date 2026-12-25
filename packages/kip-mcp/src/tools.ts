@@ -11,22 +11,54 @@ export interface McpToolDefinition {
   inputSchema: Record<string, unknown>
 }
 
+const SOURCE_INPUT_PROPERTIES = {
+  source_ref: {
+    type: 'string',
+    minLength: 1,
+    maxLength: 1024,
+    description:
+      'Immutable host-captured source handle. Provide exactly one of source_ref (when pre-captured) or content (staged locally by the MCP adapter).'
+  },
+  content: {
+    type: 'string',
+    minLength: 1,
+    description:
+      'Raw source text to stage locally as an immutable source when the host has not pre-issued a source_ref. Provide exactly one of source_ref or content.'
+  },
+  source_kind: {
+    type: 'string',
+    enum: ['message', 'tool_trace', 'document', 'artifact'],
+    description: 'Optional source kind when staging inline content (defaults to "message").'
+  },
+  media_type: {
+    type: 'string',
+    minLength: 1,
+    maxLength: 256,
+    description: 'Optional media type when staging inline content (defaults to "text/plain").'
+  },
+  observed_at: {
+    type: 'string',
+    description:
+      'Optional UTC millisecond timestamp (YYYY-MM-DDTHH:mm:ss.SSSZ) of when the source occurred when staging inline content.'
+  },
+  source_actor: {
+    type: 'string',
+    minLength: 1,
+    maxLength: 1024,
+    description: 'Optional semantic actor ref associated with inline content.'
+  }
+} as const
+
 export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'observe',
     description:
-      'Admit an immutable host-captured source handle (`source_ref`) into KIP 2.0 Brain formation. Never re-type raw source payloads; retries reuse the canonical idempotency key.',
+      'Admit an immutable source into KIP 2.0 Brain formation. Supply `source_ref` when pre-captured by the host, or `content` for standalone MCP staging. Retries reuse the canonical idempotency key.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
-      required: ['source_ref'],
       properties: {
-        source_ref: {
-          type: 'string',
-          minLength: 1,
-          maxLength: 1024,
-          description: 'Immutable host-captured source handle (message, trace, document, or Evidence ref).'
-        },
+        ...SOURCE_INPUT_PROPERTIES,
         idempotency_key: {
           type: 'string',
           minLength: 1,
@@ -149,18 +181,12 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'revise',
     description:
-      'Record a revision from an immutable `source_ref`, distinguishing `correction` (actor supersession), `world_change` (temporal succession), `misrecorded` (recording repair without actor withdrawal), or `unspecified`.',
+      'Record a revision from an immutable `source_ref` (or locally staged `content`), distinguishing `correction` (actor supersession), `world_change` (temporal succession), `misrecorded` (recording repair without actor withdrawal), or `unspecified`.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
-      required: ['source_ref'],
       properties: {
-        source_ref: {
-          type: 'string',
-          minLength: 1,
-          maxLength: 1024,
-          description: 'Immutable host-captured source handle describing the revision.'
-        },
+        ...SOURCE_INPUT_PROPERTIES,
         target_ref: {
           type: 'string',
           minLength: 1,
@@ -203,18 +229,12 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'feedback',
     description:
-      'Preserve attributed human or instrumented feedback (`source_ref`) without treating self-report as a validated Skill grade.',
+      'Preserve attributed human or instrumented feedback (`source_ref` or locally staged `content`) without treating self-report as a validated Skill grade.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
-      required: ['source_ref'],
       properties: {
-        source_ref: {
-          type: 'string',
-          minLength: 1,
-          maxLength: 1024,
-          description: 'Immutable host-captured source handle containing the feedback.'
-        },
+        ...SOURCE_INPUT_PROPERTIES,
         decision_ref: {
           type: 'string',
           minLength: 1,

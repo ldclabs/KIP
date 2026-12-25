@@ -194,7 +194,7 @@ v1 命题 (Proposition)
 
 v2 Proposition 本身是价值中立的。迁移生成的 Assertion 负责承载旧系统的断言意图。
 
-在要求独立证据支撑的 KIP 2.0 认知投影策略下，若把存量有效 v1 事实迁移为不引用任何 Evidence 的裸 Assertion，这些事实将在 2.0 中整体退化为 `insufficient`。因此，每当一条存量有效 v1 事实缺少更细粒度的原始来源工件（§15）时，迁移器必须（MUST）为其合成一条可审计的迁移源 `Evidence` 锚点（记录冻结的 v1 快照摘要、源 Nexus 标识、旧版 Proposition ID 与迁移时间戳，并按部署策略设置 `evidence_class` 为 `"document"` 或 `"observation"`），并在迁移断言上通过 `("evidence", ?migration_evidence) {role: "support"}` 引用该锚点。该锚点仅证明该事实曾存在于被迁移的 v1 快照中，绝不将历史数据升级为新的直接观测或客观真值；迁移断言应当（SHOULD）使用 `mode: "imported"`（或在行动者归属经过核实时使用对应的已注册模式），并将迁移溯源记录在迁移 Activity（§36）中。
+在要求独立证据支撑的 KIP 2.0 认知投影策略下，若把存量有效 v1 事实迁移为不引用任何 Evidence 的裸 Assertion，这些事实将在 2.0 中整体退化为 `insufficient`。因此，每当一条存量有效 v1 事实缺少更细粒度的原始来源工件（§15）时，迁移器必须（MUST）为其合成一条可审计的迁移源 `Evidence` 锚点（记录冻结的 v1 快照摘要、源 Nexus 标识、旧版 Proposition ID 与迁移时间戳，并按部署策略设置 `evidence_class` 为 `"document"` 或 `"observation"`），并在迁移断言上通过 `("evidence", ?migration_evidence) {role: "support"}` 引用该锚点。该锚点仅证明该事实曾存在于被迁移的 v1 快照中，绝不将历史数据升级为新的直接观测或客观真值。行动者归属未经核实的断言应当（SHOULD）使用 `mode: "imported"`（默认不进入常规信念投影，除非显式指定 `WITH EPISTEMIC {include_imported: true}`，规范 §49）；而同一所有者个人图谱中行动者归属经核实的记忆（§12）可以使用对应的已注册模式（`stated` 或 `observed`），并将迁移溯源记录在迁移 Activity（§36）中，使常规召回无需全局开启 `include_imported` 即可正常作答。
 
 必须使用系统已注册的原生 Assertion 模式（mode）。迁移来源应记录在 Activity 或导入溯源信息中，严禁凭空捏造未注册的 mode 值。
 
@@ -352,7 +352,7 @@ compiled_to / derived_from → 在可恢复时建立编译 Activity 并将 Exper
 记忆状态             → Insight 上的 MnemonicState
 ```
 
-由于 `prefers` 采用 `functional_by: "object_type"`，若把无法可靠归入具体类别的异质历史偏好全部塞入同一个兜底 Concept Type（例如 `Topic` 或通用的 `LegacyPreferenceOption`），会导致毫不相干的偏好（例如深色主题与简洁回复）在同一槽位内相互冲突并错误地投影为 `contested`。因此，凡无法映射到明确且内聚的选项 Concept Type 的历史偏好，必须（MUST）迁移为带有显式溯源与迁移警告的 `Insight`，而不得强行写入共享的 `prefers` 分区。
+由于 `prefers` 采用 `functional_by: "object_kind"`，可明确归类的历史偏好既可迁移至具体的领域概念类型，也可直接迁移至携带不可变 `attributes.kind` 区分值的标准 `Choice` 概念类型（Profile §5.5）。相反，若把无法可靠归入具体类别的异质历史偏好全部塞入同一个无分区概念类型（例如 `Topic`，或使用单一泛型 `kind: "legacy"` 的 `Choice`），会导致毫不相干的偏好（例如深色主题与简洁回复）在同一槽位内相互冲突并错误地投影为 `contested`。因此，凡无法可靠识别其类别 `kind` 的历史偏好，必须（MUST）迁移为带有显式溯源与迁移警告的 `Insight`，而不得强行写入共享的 `prefers` 分区。
 
 # 25. Insight 迁移
 

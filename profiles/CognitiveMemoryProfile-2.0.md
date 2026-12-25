@@ -41,6 +41,7 @@ The Cognitive Memory Profile defines a reusable memory vocabulary on top:
 
 ```text
 Person
+Choice
 Event
 Experience
 ExperienceStep
@@ -228,7 +229,7 @@ Temporal adjacency does not prove causality. An explicit causal claim between st
 
 A preference is a claim, not a type: "Alice prefers dark mode" is a `prefers` Proposition with Alice's Assertion and its Evidence (§7), and a changed preference is a newer Assertion within its kind (§15). The Profile defines no separate Preference Concept. A relatively stable pattern worth summarizing — scope, stability, counterexamples — is an Insight (§5.6) `about` the option kind, derived through a recorded Activity like any other Insight; it never replaces the claim history it summarizes, and Recall answers from the `prefers` slot, not from the summary.
 
-Each option a person can prefer is a Concept typed by its kind — a color scheme, an editor — because that type is what `prefers` partitions by (Specification §20.15). Formation MUST NOT type options with a catch-all type; where no installed package names the kind, it defines one in the draft vocabulary first (Specification §20.16).
+Each option a person can prefer is a Concept partitioned by its kind, because `prefers` declares `functional_by: "object_kind"` (Specification §20.15). For everyday preferences without specialized schema fields, Formation uses the standard `Choice` Concept Type with a required, immutable `attributes.kind` discriminator (for example `key: "color_scheme:dark"`, `attributes: {kind: "color_scheme"}`) so distinct preference categories never collide and need no `DEFINE CONCEPT TYPE` round-trip or `review_schema` SleepTask. Options typed by a specific Concept Type (`ColorScheme`, `Editor`, from a domain package or the draft vocabulary) remain supported and partition by their Concept Type lineage when `attributes.kind` is absent. Formation MUST NOT put unrelated options under one unpartitioned catch-all type (such as `Topic` without `attributes.kind`).
 
 ## 5.6 Insight
 
@@ -533,7 +534,7 @@ caused_by  ExperienceStep → ExperienceStep      effect → cause claim
 same_as    Concept → Concept                    unverified identity claim
 ```
 
-`prefers` declares `functional_by: "object_type"` (Specification §20.15): the object's Concept Type partitions the slot, so preferring one color scheme competes with preferring another color scheme, while a color-scheme preference and an editor preference coexist. That only works when each option is typed by its kind (§5.5): a `ColorScheme` and an `Editor`, defined by a domain package or the Space's draft vocabulary, never a catch-all type such as `Topic`, under which every preference would compete with every other. A newer preference within one kind succeeds the older one by temporal succession (Specification §25.4) — "I prefer light mode now" is one Assertion, not a retraction plus an Assertion. A relation meaning "likes several" is a different Predicate.
+`prefers` declares `functional_by: "object_kind"` (Specification §20.15): when the object carries a non-empty string `attributes.kind` (required and immutable on the standard `Choice` Concept Type), the slot partitions by `(Concept Type lineage, attributes.kind)`; otherwise it falls back to the object's Concept Type lineage. Preferring one color scheme (`Choice` with `kind: "color_scheme"`, or `ColorScheme`) therefore competes with preferring another color scheme, while a color-scheme preference and an editor preference coexist without requiring a custom schema definition per preference kind. Callers MAY query one category directly with `?slot BELIEF SLOT (?person, "prefers", "color_scheme")` (Specification §47.1). Formation MUST NOT place unrelated preferences under an unpartitioned catch-all type such as `Topic`, under which every preference would compete with every other. A newer preference within one kind succeeds the older one by temporal succession (Specification §25.4) — "I prefer light mode now" is one Assertion, not a retraction plus an Assertion. A relation meaning "likes several" is a different Predicate.
 
 `same_as` feeds identity review (Maintenance §15-style workflows); it never auto-merges Concepts and never establishes `canonical_id` by itself.
 
@@ -728,7 +729,7 @@ Distinguish one stated preference, repeated behavior, context-specific preferenc
 
 Explicit statements remain Evidence + Assertions. A summary of a stable pattern is an Insight (§5.5), never replacement history.
 
-A changed preference is a new `prefers` Assertion from the time it changed, carrying `at` (the time of the statement) so that its start key is when the person said it, not when the Brain wrote it (Specification §13.2); temporal succession (Specification §25.4) ends the old one within its kind, and the old preference still answers for its time. A task-only preference ("use tabs in this repository") is scoped to that task's context and prevails over a general rival under `kip:memory-default` (Specification §21.13) when `context_specificity` decides the whole conflict set, without replacing the general history. Because succession lines are partitioned by `(actor, context_refs)`, revising or lifting that task-scoped claim itself requires a new Assertion or retraction in the same `context_refs` scope; a newer general preference (`context_refs: []`) updates only the general succession line. If no candidate wins `context_specificity` over the whole set, later rules may still select the general preference as final belief without ending the scoped claims.
+A changed preference is a new `prefers` Assertion from the time it changed, carrying `at` (the time of the statement) so that its start key is when the person said it, not when the Brain wrote it (Specification §13.2); temporal succession (Specification §25.4) ends the old one within its kind, and the old preference still answers for its time. A task-only preference ("use tabs in this repository") is scoped to that task's context and eliminates any general (`context_refs: []`) rival under `kip:memory-default` undominated frontier filtering (Specification §21.13) without replacing the general history — even when two active scoped preferences with mutually incomparable context sets coexist. Because succession lines are partitioned by `(actor, context_refs)`, revising or lifting that task-scoped claim itself requires a new Assertion or retraction in the same `context_refs` scope; a newer general preference (`context_refs: []`) updates only the general succession line.
 
 # 16. Self-Model Formation
 

@@ -1,0 +1,1561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kip:2.0:schema:exec-ast",
+  "title": "KIP 2.0 Executable AST",
+  "description": "Wire schema for Operation.ast (capability exec_ast, Spec §67.4, §73). Matches serde external-tag encoding shared across TypeScript (@ldclabs/kip-lang) and Rust (anda_kip).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Kql"],
+      "properties": { "Kql": { "$ref": "#/$defs/KqlQuery" } }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Kml"],
+      "properties": { "Kml": { "$ref": "#/$defs/KmlStatement" } }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Meta"],
+      "properties": { "Meta": { "$ref": "#/$defs/MetaCommand" } }
+    }
+  ],
+  "$defs": {
+    "KipValue": {
+      "oneOf": [
+        { "const": "Null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Bool"],
+          "properties": { "Bool": { "type": "boolean" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Number"],
+          "properties": { "Number": { "type": "number" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["String"],
+          "properties": { "String": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Array"],
+          "properties": { "Array": { "type": "array", "items": { "$ref": "#/$defs/KipValue" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Object"],
+          "properties": {
+            "Object": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/KipValue" }
+            }
+          }
+        }
+      ]
+    },
+    "BoundValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Value"],
+          "properties": { "Value": { "$ref": "#/$defs/KipValue" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Handle"],
+          "properties": { "Handle": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "$ref": "#/$defs/DotPathVar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Array"],
+          "properties": { "Array": { "type": "array", "items": { "$ref": "#/$defs/BoundValue" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Object"],
+          "properties": {
+            "Object": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [{ "type": "string" }, { "$ref": "#/$defs/BoundValue" }],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "BoundMap": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/BoundValue" }
+    },
+    "Scalar": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Literal"],
+          "properties": { "Literal": { "$ref": "#/$defs/KipValue" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        }
+      ]
+    },
+    "SymbolRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Name"],
+          "properties": { "Name": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        }
+      ]
+    },
+    "ElementRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Handle"],
+          "properties": { "Handle": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Id"],
+          "properties": { "Id": { "type": "string", "minLength": 1 } }
+        }
+      ]
+    },
+    "PathStep": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Field"],
+          "properties": { "Field": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Key"],
+          "properties": { "Key": { "type": "string" } }
+        }
+      ]
+    },
+    "DotPathVar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["var", "path"],
+      "properties": {
+        "var": { "type": "string", "minLength": 1 },
+        "path": { "type": "array", "items": { "$ref": "#/$defs/PathStep" } }
+      }
+    },
+    "PredAtom": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Literal"],
+          "properties": { "Literal": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        }
+      ]
+    },
+    "HopRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "integer", "minimum": 0 },
+        "max": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "PredPathAtom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["predicate", "hops"],
+      "properties": {
+        "predicate": { "$ref": "#/$defs/PredAtom" },
+        "hops": { "anyOf": [{ "$ref": "#/$defs/HopRange" }, { "type": "null" }] }
+      }
+    },
+    "PredTerm": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Atom"],
+          "properties": { "Atom": { "$ref": "#/$defs/PredAtom" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Path"],
+          "properties": { "Path": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/PredPathAtom" } } }
+        }
+      ]
+    },
+    "ObjectMatcher": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/MatchValue" }
+    },
+    "MatchValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Literal"],
+          "properties": { "Literal": { "$ref": "#/$defs/KipValue" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Array"],
+          "properties": { "Array": { "type": "array", "items": { "$ref": "#/$defs/MatchValue" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Match"],
+          "properties": { "Match": { "$ref": "#/$defs/ObjectMatcher" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Proposition"],
+          "properties": { "Proposition": { "$ref": "#/$defs/PropositionMatcher" } }
+        }
+      ]
+    },
+    "Term": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Literal"],
+          "properties": { "Literal": { "$ref": "#/$defs/KipValue" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Match"],
+          "properties": { "Match": { "$ref": "#/$defs/ObjectMatcher" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Proposition"],
+          "properties": { "Proposition": { "$ref": "#/$defs/PropositionMatcher" } }
+        }
+      ]
+    },
+    "PropositionTriple": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "predicate", "object"],
+      "properties": {
+        "subject": { "$ref": "#/$defs/Term" },
+        "predicate": { "$ref": "#/$defs/PredTerm" },
+        "object": { "$ref": "#/$defs/Term" }
+      }
+    },
+    "PropositionMatcher": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Tuple"],
+          "properties": { "Tuple": { "$ref": "#/$defs/PropositionTriple" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Id"],
+          "properties": { "Id": { "$ref": "#/$defs/Scalar" } }
+        }
+      ]
+    },
+    "AsOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Seq"],
+      "properties": { "Seq": { "$ref": "#/$defs/Scalar" } }
+    },
+    "AggregationFunction": {
+      "enum": ["Count", "Sum", "Avg", "Min", "Max"]
+    },
+    "FindExpression": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "$ref": "#/$defs/DotPathVar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Aggregation"],
+          "properties": {
+            "Aggregation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["func", "var", "distinct"],
+              "properties": {
+                "func": { "$ref": "#/$defs/AggregationFunction" },
+                "var": { "$ref": "#/$defs/DotPathVar" },
+                "distinct": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "OrderByItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variable", "direction", "aggregation"],
+      "properties": {
+        "variable": { "$ref": "#/$defs/DotPathVar" },
+        "direction": { "enum": ["Asc", "Desc"] },
+        "aggregation": { "anyOf": [{ "$ref": "#/$defs/AggregationFunction" }, { "type": "null" }] },
+        "distinct": { "type": "boolean" }
+      }
+    },
+    "BeliefTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Proposition"],
+          "properties": { "Proposition": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Id"],
+          "properties": { "Id": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Tuple"],
+          "properties": { "Tuple": { "$ref": "#/$defs/PropositionTriple" } }
+        }
+      ]
+    },
+    "SearchTarget": {
+      "enum": ["Concept", "Proposition", "Assertion", "Evidence", "Activity"]
+    },
+    "SearchPatternClause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["variable", "target", "term", "with_type", "with_predicate", "mode", "threshold", "limit"],
+      "properties": {
+        "variable": { "type": "string", "minLength": 1 },
+        "target": { "$ref": "#/$defs/SearchTarget" },
+        "term": { "$ref": "#/$defs/Scalar" },
+        "with_type": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "with_predicate": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "mode": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "threshold": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "limit": { "$ref": "#/$defs/Scalar" }
+      }
+    },
+    "FilterOperand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "$ref": "#/$defs/DotPathVar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Literal"],
+          "properties": { "Literal": { "$ref": "#/$defs/KipValue" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["List"],
+          "properties": { "List": { "type": "array", "items": { "$ref": "#/$defs/FilterOperand" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Negate"],
+          "properties": { "Negate": { "$ref": "#/$defs/FilterOperand" } }
+        }
+      ]
+    },
+    "FilterExpression": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Comparison"],
+          "properties": {
+            "Comparison": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["left", "operator", "right"],
+              "properties": {
+                "left": { "$ref": "#/$defs/FilterOperand" },
+                "operator": { "enum": ["Equal", "NotEqual", "LessThan", "GreaterThan", "LessEqual", "GreaterEqual"] },
+                "right": { "$ref": "#/$defs/FilterOperand" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Logical"],
+          "properties": {
+            "Logical": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["left", "operator", "right"],
+              "properties": {
+                "left": { "$ref": "#/$defs/FilterExpression" },
+                "operator": { "enum": ["And", "Or"] },
+                "right": { "$ref": "#/$defs/FilterExpression" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Not"],
+          "properties": { "Not": { "$ref": "#/$defs/FilterExpression" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Function"],
+          "properties": {
+            "Function": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["func", "args"],
+              "properties": {
+                "func": {
+                  "enum": [
+                    "Contains", "StartsWith", "EndsWith", "Regex", "In",
+                    "IsNull", "IsNotNull", "IsLiteral", "IsElement", "IsKind", "LiteralType"
+                  ]
+                },
+                "args": { "type": "array", "items": { "$ref": "#/$defs/FilterOperand" } }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "WhereClause": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Concept"],
+          "properties": {
+            "Concept": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "matcher"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "matcher": { "$ref": "#/$defs/ObjectMatcher" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Proposition"],
+          "properties": {
+            "Proposition": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "matcher"],
+              "properties": {
+                "variable": { "type": ["string", "null"] },
+                "matcher": { "$ref": "#/$defs/PropositionMatcher" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Assertion"],
+          "properties": {
+            "Assertion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "matcher"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "matcher": { "$ref": "#/$defs/ObjectMatcher" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Evidence"],
+          "properties": {
+            "Evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "matcher"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "matcher": { "$ref": "#/$defs/ObjectMatcher" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Activity"],
+          "properties": {
+            "Activity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "matcher"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "matcher": { "$ref": "#/$defs/ObjectMatcher" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Structural"],
+          "properties": {
+            "Structural": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "subject", "field", "object"],
+              "properties": {
+                "variable": { "type": ["string", "null"] },
+                "subject": { "$ref": "#/$defs/Term" },
+                "field": { "$ref": "#/$defs/SymbolRef" },
+                "object": { "$ref": "#/$defs/Term" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Belief"],
+          "properties": {
+            "Belief": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "target"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "target": { "$ref": "#/$defs/BeliefTarget" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["BeliefSlot"],
+          "properties": {
+            "BeliefSlot": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["variable", "subject", "predicate"],
+              "properties": {
+                "variable": { "type": "string", "minLength": 1 },
+                "subject": { "$ref": "#/$defs/Term" },
+                "predicate": { "$ref": "#/$defs/PredAtom" },
+                "partition": { "$ref": "#/$defs/SymbolRef" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Search"],
+          "properties": { "Search": { "$ref": "#/$defs/SearchPatternClause" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Filter"],
+          "properties": {
+            "Filter": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["expression"],
+              "properties": { "expression": { "$ref": "#/$defs/FilterExpression" } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Not"],
+          "properties": { "Not": { "type": "array", "items": { "$ref": "#/$defs/WhereClause" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Optional"],
+          "properties": { "Optional": { "type": "array", "items": { "$ref": "#/$defs/WhereClause" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Union"],
+          "properties": { "Union": { "type": "array", "items": { "$ref": "#/$defs/WhereClause" } } }
+        }
+      ]
+    },
+    "KqlQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["find_clause", "where_clauses", "as_of", "for_time", "epistemic", "order_by", "limit", "cursor"],
+      "properties": {
+        "find_clause": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expressions"],
+          "properties": {
+            "expressions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/FindExpression" } }
+          }
+        },
+        "where_clauses": { "type": "array", "items": { "$ref": "#/$defs/WhereClause" } },
+        "as_of": { "anyOf": [{ "$ref": "#/$defs/AsOf" }, { "type": "null" }] },
+        "for_time": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "epistemic": { "anyOf": [{ "$ref": "#/$defs/BoundMap" }, { "type": "null" }] },
+        "order_by": {
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/$defs/OrderByItem" } },
+            { "type": "null" }
+          ]
+        },
+        "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "cursor": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+      }
+    },
+    "VersionPlane": {
+      "oneOf": [
+        { "enum": ["Attributes", "Structural", "Retention"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Facet"],
+          "properties": { "Facet": { "$ref": "#/$defs/SymbolRef" } }
+        }
+      ]
+    },
+    "ExpectVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "plane"],
+      "properties": {
+        "version": { "$ref": "#/$defs/Scalar" },
+        "plane": { "anyOf": [{ "$ref": "#/$defs/VersionPlane" }, { "type": "null" }] }
+      }
+    },
+    "UpdateExpr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Variable"],
+          "properties": { "Variable": { "$ref": "#/$defs/DotPathVar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Number"],
+          "properties": { "Number": { "type": "number" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Param"],
+          "properties": { "Param": { "type": "string", "minLength": 1 } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Function"],
+          "properties": {
+            "Function": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["func", "args"],
+              "properties": {
+                "func": { "enum": ["Add", "Mul", "Clamp", "Coalesce"] },
+                "args": { "type": "array", "items": { "$ref": "#/$defs/UpdateExpr" } }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MutationValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/BoundValue" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Expr"],
+          "properties": { "Expr": { "$ref": "#/$defs/UpdateExpr" } }
+        }
+      ]
+    },
+    "Assignments": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [{ "type": "string" }, { "$ref": "#/$defs/MutationValue" }],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "FacetAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["facet", "values"],
+      "properties": {
+        "facet": { "$ref": "#/$defs/SymbolRef" },
+        "values": { "$ref": "#/$defs/Assignments" }
+      }
+    },
+    "FacetUnset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["facet", "fields"],
+      "properties": {
+        "facet": { "$ref": "#/$defs/SymbolRef" },
+        "fields": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "StructuralEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "value", "options"],
+      "properties": {
+        "field": { "$ref": "#/$defs/SymbolRef" },
+        "value": { "$ref": "#/$defs/MutationValue" },
+        "options": { "anyOf": [{ "$ref": "#/$defs/BoundMap" }, { "type": "null" }] }
+      }
+    },
+    "StructuralRemoval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "value"],
+      "properties": {
+        "field": { "$ref": "#/$defs/SymbolRef" },
+        "value": { "$ref": "#/$defs/MutationValue" }
+      }
+    },
+    "UpdateAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SetFields"],
+          "properties": { "SetFields": { "$ref": "#/$defs/Assignments" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SetAttributes"],
+          "properties": { "SetAttributes": { "$ref": "#/$defs/Assignments" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SetFacet"],
+          "properties": { "SetFacet": { "$ref": "#/$defs/FacetAssignment" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["UnsetAttributes"],
+          "properties": { "UnsetAttributes": { "type": "array", "items": { "type": "string" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["UnsetFacet"],
+          "properties": { "UnsetFacet": { "$ref": "#/$defs/FacetUnset" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SetStructural"],
+          "properties": { "SetStructural": { "type": "array", "items": { "$ref": "#/$defs/StructuralEdge" } } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["UnsetStructural"],
+          "properties": { "UnsetStructural": { "type": "array", "items": { "$ref": "#/$defs/StructuralRemoval" } } }
+        }
+      ]
+    },
+    "RecordCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "client_key", "set_fields", "set_facets", "set_structural"],
+      "properties": {
+        "handle": { "type": "string", "minLength": 1 },
+        "client_key": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+        "set_fields": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+        "set_facets": { "type": "array", "items": { "$ref": "#/$defs/FacetAssignment" } },
+        "set_structural": {
+          "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/StructuralEdge" } }, { "type": "null" }]
+        }
+      }
+    },
+    "MutationClause": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["CreateConcept"],
+          "properties": {
+            "CreateConcept": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["handle", "type", "client_key", "name", "set_fields", "set_attributes", "set_facets", "set_structural"],
+              "properties": {
+                "handle": { "type": "string", "minLength": 1 },
+                "type": { "anyOf": [{ "$ref": "#/$defs/SymbolRef" }, { "type": "null" }] },
+                "client_key": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "name": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "set_fields": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+                "set_attributes": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+                "set_facets": { "type": "array", "items": { "$ref": "#/$defs/FacetAssignment" } },
+                "set_structural": {
+                  "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/StructuralEdge" } }, { "type": "null" }]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["UpsertConcept"],
+          "properties": {
+            "UpsertConcept": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "handle", "match", "expect_versions", "set_fields", "set_attributes",
+                "set_facets", "unset_attributes", "unset_facets", "set_structural", "unset_structural"
+              ],
+              "properties": {
+                "handle": { "type": "string", "minLength": 1 },
+                "match": { "anyOf": [{ "$ref": "#/$defs/ObjectMatcher" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } },
+                "set_fields": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+                "set_attributes": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+                "set_facets": { "type": "array", "items": { "$ref": "#/$defs/FacetAssignment" } },
+                "unset_attributes": { "anyOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "null" }] },
+                "unset_facets": { "type": "array", "items": { "$ref": "#/$defs/FacetUnset" } },
+                "set_structural": {
+                  "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/StructuralEdge" } }, { "type": "null" }]
+                },
+                "unset_structural": {
+                  "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/StructuralRemoval" } }, { "type": "null" }]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["EnsureProposition"],
+          "properties": {
+            "EnsureProposition": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["handle", "subject", "predicate", "object", "expect_versions"],
+              "properties": {
+                "handle": { "type": ["string", "null"] },
+                "subject": { "$ref": "#/$defs/Term" },
+                "predicate": { "$ref": "#/$defs/PredAtom" },
+                "object": { "$ref": "#/$defs/Term" },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["CreateEvidence"],
+          "properties": { "CreateEvidence": { "$ref": "#/$defs/RecordCreate" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["CreateAssertion"],
+          "properties": { "CreateAssertion": { "$ref": "#/$defs/RecordCreate" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["CreateActivity"],
+          "properties": { "CreateActivity": { "$ref": "#/$defs/RecordCreate" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Update"],
+          "properties": {
+            "Update": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "actions", "where_clauses", "limit", "expect_versions"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/UpdateAction" } },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Transition"],
+          "properties": {
+            "Transition": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "to", "by", "set_fields", "set_structural", "where_clauses", "limit", "expect_versions"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "to": { "$ref": "#/$defs/Scalar" },
+                "by": { "anyOf": [{ "$ref": "#/$defs/ElementRef" }, { "type": "null" }] },
+                "set_fields": { "anyOf": [{ "$ref": "#/$defs/Assignments" }, { "type": "null" }] },
+                "set_structural": {
+                  "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/StructuralEdge" } }, { "type": "null" }]
+                },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SetRetention"],
+          "properties": {
+            "SetRetention": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "values", "where_clauses", "limit", "expect_versions"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "values": { "$ref": "#/$defs/Assignments" },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Purge"],
+          "properties": {
+            "Purge": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "where_clauses", "limit", "expect_versions", "reference_policy", "confirm"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } },
+                "reference_policy": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "confirm": { "const": "PURGE" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["PurgePayload"],
+          "properties": {
+            "PurgePayload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "where_clauses", "limit", "expect_versions", "confirm"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } } ,
+                "confirm": { "const": "PURGE" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["MergeConcept"],
+          "properties": {
+            "MergeConcept": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "into", "where_clauses", "expect_versions"],
+              "properties": {
+                "source": { "$ref": "#/$defs/ElementRef" },
+                "into": { "$ref": "#/$defs/ElementRef" },
+                "where_clauses": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/WhereClause" } }, { "type": "null" }] },
+                "expect_versions": { "type": "array", "items": { "$ref": "#/$defs/ExpectVersion" } }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Define"],
+          "properties": {
+            "Define": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "name", "definition"],
+              "properties": {
+                "kind": { "enum": ["Predicate", "ConceptType"] },
+                "name": { "$ref": "#/$defs/SymbolRef" },
+                "definition": { "$ref": "#/$defs/BoundMap" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "KmlStatement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["explicit_transaction", "clauses"],
+      "properties": {
+        "explicit_transaction": { "type": "boolean" },
+        "clauses": { "type": "array", "items": { "$ref": "#/$defs/MutationClause" } }
+      }
+    },
+    "DescribeTarget": {
+      "oneOf": [
+        { "enum": ["Protocol", "Capabilities"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Primer"],
+          "properties": {
+            "Primer": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode"],
+              "properties": { "mode": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Space"],
+          "properties": {
+            "Space": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["SchemaEnvironment"],
+          "properties": {
+            "SchemaEnvironment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["as_of"],
+              "properties": { "as_of": { "anyOf": [{ "$ref": "#/$defs/AsOf" }, { "type": "null" }] } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Package"],
+          "properties": { "Package": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Type"],
+          "properties": { "Type": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Predicate"],
+          "properties": { "Predicate": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Facet"],
+          "properties": { "Facet": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["StructuralField"],
+          "properties": { "StructuralField": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Compatibility"],
+          "properties": {
+            "Compatibility": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["from", "to"],
+              "properties": { "from": { "$ref": "#/$defs/Scalar" }, "to": { "$ref": "#/$defs/Scalar" } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Error"],
+          "properties": { "Error": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Transaction"],
+          "properties": { "Transaction": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["TransactionByIdempotencyKey"],
+          "properties": { "TransactionByIdempotencyKey": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Snapshot"],
+          "properties": {
+            "Snapshot": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["as_of", "at_time"],
+              "properties": {
+                "as_of": { "anyOf": [{ "$ref": "#/$defs/AsOf" }, { "type": "null" }] },
+                "at_time": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Capsule"],
+          "properties": { "Capsule": { "$ref": "#/$defs/Scalar" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["EpistemicPolicy"],
+          "properties": {
+            "EpistemicPolicy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Trust"],
+          "properties": {
+            "Trust": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value"],
+              "properties": { "value": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Access"],
+          "properties": {
+            "Access": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["with"],
+              "properties": { "with": { "anyOf": [{ "$ref": "#/$defs/BoundMap" }, { "type": "null" }] } }
+            }
+          }
+        }
+      ]
+    },
+    "MetaCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Describe"],
+          "properties": { "Describe": { "$ref": "#/$defs/DescribeTarget" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["List"],
+          "properties": {
+            "List": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "status", "element", "depth", "limit", "cursor"],
+              "properties": {
+                "target": {
+                  "enum": [
+                    "Spaces", "SchemaPackages", "Types", "Predicates",
+                    "Facets", "StructuralFields", "EpistemicPolicies", "Dependents"
+                  ]
+                },
+                "status": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "element": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "depth": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "cursor": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Search"],
+          "properties": {
+            "Search": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "term", "with_type", "with_predicate", "mode", "threshold", "as_of_seq", "limit", "cursor"],
+              "properties": {
+                "target": { "$ref": "#/$defs/SearchTarget" },
+                "term": { "$ref": "#/$defs/Scalar" },
+                "with_type": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "with_predicate": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "mode": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "threshold": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "as_of_seq": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                "cursor": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Verify"],
+          "properties": {
+            "Verify": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "value"],
+              "properties": {
+                "target": { "enum": ["Capsule", "SchemaPackage", "Receipt"] },
+                "value": { "$ref": "#/$defs/Scalar" }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Validate"],
+          "properties": {
+            "Validate": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "value", "options"],
+              "properties": {
+                "target": { "enum": ["Kql", "Kml", "Capsule", "SchemaPackage", "ImportPlan"] },
+                "value": { "$ref": "#/$defs/Scalar" },
+                "options": { "anyOf": [{ "$ref": "#/$defs/BoundMap" }, { "type": "null" }] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Preview"],
+          "properties": {
+            "Preview": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["Kml"],
+                  "properties": { "Kml": { "$ref": "#/$defs/Scalar" } }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["ImportCapsule"],
+                  "properties": {
+                    "ImportCapsule": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["capsule", "into"],
+                      "properties": { "capsule": { "$ref": "#/$defs/Scalar" }, "into": { "$ref": "#/$defs/Scalar" } }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["History"],
+          "properties": {
+            "History": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["Element"],
+                  "properties": {
+                    "Element": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["value", "from_seq", "to_seq", "limit", "cursor"],
+                      "properties": {
+                        "value": { "$ref": "#/$defs/Scalar" },
+                        "from_seq": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "to_seq": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "cursor": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["Space"],
+                  "properties": {
+                    "Space": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["from_seq", "to_seq", "limit", "cursor"],
+                      "properties": {
+                        "from_seq": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "to_seq": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] },
+                        "cursor": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Changes"],
+          "properties": {
+            "Changes": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["Since"],
+                  "properties": {
+                    "Since": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["cursor", "limit"],
+                      "properties": {
+                        "cursor": { "$ref": "#/$defs/Scalar" },
+                        "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["AfterSeq"],
+                  "properties": {
+                    "AfterSeq": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["seq", "limit"],
+                      "properties": {
+                        "seq": { "$ref": "#/$defs/Scalar" },
+                        "limit": { "anyOf": [{ "$ref": "#/$defs/Scalar" }, { "type": "null" }] }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ExportCapsule"],
+          "properties": {
+            "ExportCapsule": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "where_clauses", "options", "as_of"],
+              "properties": {
+                "target": { "$ref": "#/$defs/ElementRef" },
+                "where_clauses": { "type": "array", "items": { "$ref": "#/$defs/WhereClause" } },
+                "options": { "anyOf": [{ "$ref": "#/$defs/BoundMap" }, { "type": "null" }] },
+                "as_of": { "anyOf": [{ "$ref": "#/$defs/AsOf" }, { "type": "null" }] }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

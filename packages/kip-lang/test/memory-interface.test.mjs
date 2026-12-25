@@ -43,17 +43,40 @@ test('MIF: one small request per intent validates; source text and authority are
     recall: { query: 'What matters now?', after: ['receipt-77'] },
     revise: { source_ref: 'source-78', target_ref: 'memory-1', change_kind: 'world_change' },
     feedback: { source_ref: 'source-79', attempt_ref: 'attempt-1' },
-    forget: { target_ref: 'memory-1', mode: 'semantic' }
+    forget: { target_ref: 'memory-1', mode: 'semantic' },
+    stage: { content: 'Alice moved to Tokyo today.', kind: 'message', observed_at: '2026-09-01T08:00:00.000Z' },
+    status: { receipt_ref: 'receipt-77' }
   }
+  const readOnlyOps = new Set(['recall', 'status'])
   for (const [operation, input] of Object.entries(inputs)) {
     const value = { kip_memory: '2.0', operation, input,
-      ...(operation === 'recall' ? {} : { idempotency_key: operation + ':1' }) }
+      ...(readOnlyOps.has(operation) ? {} : { idempotency_key: operation + ':1' }) }
     assert.ok(validate('Request')(value), JSON.stringify(validate('Request').errors))
-    if (operation !== 'recall') {
+    if (!readOnlyOps.has(operation)) {
       delete value.idempotency_key
       assert.equal(validate('Request')(value), false)
     }
   }
+  const session = new MemorySession({ space_id: 'personal', scope: { task_ref: 'task-A' }, outstanding: [] })
+  const stageReq = session.stage({ content: 'hello', kind: 'message', observed_at: '2026-09-01T08:00:00.000Z' })
+  assert.ok(validate('Request')(stageReq), JSON.stringify(validate('Request').errors))
+  assert.ok(validate('Response')({
+    kip_memory: '2.0',
+    operation: 'stage',
+    status: 'succeeded',
+    result: { source_ref: 'src-1', source_digest: source.digest, captured_at: '2026-09-01T08:00:00.000Z' }
+  }))
+  const statusReq = session.status({ receipt_ref: 'rcpt-1' })
+  assert.ok(validate('Request')(statusReq), JSON.stringify(validate('Request').errors))
+  assert.ok(validate('Response')({
+    kip_memory: '2.0',
+    operation: 'status',
+    status: 'succeeded',
+    result: {
+      receipt: { receipt_ref: 'rcpt-1', operation: 'observe', space_id: 'personal', accepted_seq: 10 },
+      progress: { receipt_ref: 'rcpt-1', phase: 'recorded' }
+    }
+  }))
   for (const input of [{ payload: 'model-retyped source' }, { source_ref: 'source-77', principal_id: 'admin' }])
     assert.equal(validate('Request')({ ...request, input }), false)
   assert.equal(validate('Request')({ ...request, budget: { max_output_tokens: 9007199254740992 } }), false)

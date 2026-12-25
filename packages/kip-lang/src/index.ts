@@ -14,6 +14,10 @@ export type {
   MemoryMutationOperation,
   MemoryRevisionKind,
   MemoryForgetMode,
+  MemorySourceKind,
+  MemorySourceOrder,
+  MemoryStageInput,
+  MemoryStatusInput,
   MemoryBudget,
   MemoryRequestOptions,
   MemoryMutationOptions,
@@ -251,7 +255,10 @@ export type {
 export {
   buildAssertOperation,
   buildEntityBriefingQuery,
+  buildEntityStructureQuery,
   buildBeliefSlotQuery,
+  buildUpsertConceptOperation,
+  buildDefineOperation,
   HOT_PATH_TOOL_SCHEMAS
 } from './builders.js'
 export type {
@@ -263,7 +270,11 @@ export type {
   AssertValidTime,
   AssertBuilderInput,
   EntityBriefingBuilderInput,
+  EntityStructureBuilderInput,
   BeliefSlotBuilderInput,
+  UpsertConceptStructuralLink,
+  UpsertConceptBuilderInput,
+  DefineBuilderInput,
   BuiltAstOperation
 } from './builders.js'
 export { PARSER_VERSION, KIP_SPEC_REVISION } from './version.js'

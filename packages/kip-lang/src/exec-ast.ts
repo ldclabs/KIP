@@ -216,7 +216,15 @@ export type WhereClause =
       }
     }
   | { Belief: { variable: string; target: BeliefTarget } }
-  | { BeliefSlot: { variable: string; subject: Term; predicate: PredAtom } }
+  | {
+      BeliefSlot: {
+        variable: string
+        subject: Term
+        predicate: PredAtom
+        /** Omitted for two-argument BELIEF SLOT; set when selecting a functional_by partition. */
+        partition?: SymbolRef
+      }
+    }
   | { Search: SearchPatternClause }
   | { Filter: { expression: FilterExpression } }
   | { Not: WhereClause[] }

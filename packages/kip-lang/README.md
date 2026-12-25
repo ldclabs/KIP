@@ -217,12 +217,15 @@ verify signatures.
 | `lowerAll(program)`                | Lower every command in a multi-statement program         |
 | `lowerStatement(statement)`        | Lower a single statement                                 |
 | `buildAssertOperation(input)`      | Build a validated hot-path KML `ASSERT` `Operation` AST  |
-| `buildEntityBriefingQuery(input)`  | Build the deterministic bidirectional entity briefing KQL `Operation` AST |
-| `buildBeliefSlotQuery(input)`      | Build a deterministic `BELIEF SLOT` KQL `Operation` AST  |
+| `buildEntityBriefingQuery(input)`  | Build the deterministic deduplicated bidirectional entity briefing KQL `Operation` AST |
+| `buildEntityStructureQuery(input)` | Build the deterministic entity structural memory (`Commitment`/`Event`/`Insight`/`Watch`) KQL `Operation` AST |
+| `buildBeliefSlotQuery(input)`      | Build a deterministic `BELIEF SLOT` KQL `Operation` AST (optional `partition` & `include_imported`) |
+| `buildUpsertConceptOperation(input)` | Build a validated hot-path KML `UPSERT CONCEPT` `Operation` AST |
+| `buildDefineOperation(input)`      | Build a validated standalone KML `DEFINE` `Operation` AST |
 | `HOT_PATH_TOOL_SCHEMAS`            | Flat model-facing JSON Schemas (no `oneOf`/`anyOf`/`allOf`) for hot-path builders |
 | `parseTimestamp(value)`            | Strict UTC-millisecond Timestamp, real calendar date     |
 | `parseTimePoint(value)`            | A `valid_time` endpoint: instant, time bound or null     |
-| `MemorySession`                    | Build scoped requests for all five Memory Interface intents and retain receipt barriers and the attention cursor |
+| `MemorySession`                    | Build scoped requests for all five Memory Interface intents plus host `stage` / `status`, and retain receipt barriers and the attention cursor |
 | `deriveIdempotencyKey(...)`        | Derive a retry key from the operation, Space, scope and logical input |
 | `assertValidDigest(digest)` / `validateSourceCapture(...)` | Host-side strict `sha256:<64 hex>` capture validation |
 | `checkBudget(source)`              | Enforce length and nesting ceilings (`KIP_4002`)         |

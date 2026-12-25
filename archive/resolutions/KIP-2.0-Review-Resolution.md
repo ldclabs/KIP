@@ -14,18 +14,18 @@ an empirical claim that a Brain has learned.
 
 | Item | Resolution | Primary artifacts | Acceptance |
 | --- | --- | --- | --- |
-| R1 | Final BELIEF incorporates applicable slot conflicts; candidate status is diagnostic | [Consistency §1](./KIP-2.0-Cognitive-Consistency.md#1-conflict-complete-belief), [projection schema](./schemas/kip-projection.schema.json) | MEM-001; SCHEMA-020 revised; grounded/non-functional oracle cases |
-| R2 | Stable Skill selects immutable SkillRevision; standing, grades and authority bind revision/digest | [Profile](./profiles/CognitiveMemoryProfile-2.0.md), `profiles/cognitive-memory-2.1.0.schema.json` (removed; see git history) | MEM-002; revision-reset and authorized-rule checks |
-| R3 | Decisions, attempts and observations have distinct identities; quota counts independent attempt aggregates | [Consistency §5](./KIP-2.0-Cognitive-Consistency.md#5-revision-attempt-trial-and-evaluation-identities), [record schemas](./schemas/kip-cognitive-records.schema.json) | MEM-003; observation-fan-out fault injection |
+| R1 | Final BELIEF incorporates applicable slot conflicts; candidate status is diagnostic | [Consistency §1](./KIP-2.0-Cognitive-Consistency.md#1-conflict-complete-belief), [projection schema](../../schemas/kip-projection.schema.json) | MEM-001; SCHEMA-020 revised; grounded/non-functional oracle cases |
+| R2 | Stable Skill selects immutable SkillRevision; standing, grades and authority bind revision/digest | [Profile](../../profiles/CognitiveMemoryProfile-2.0.md), `profiles/cognitive-memory-2.1.0.schema.json` (removed; see git history) | MEM-002; revision-reset and authorized-rule checks |
+| R3 | Decisions, attempts and observations have distinct identities; quota counts independent attempt aggregates | [Consistency §5](./KIP-2.0-Cognitive-Consistency.md#5-revision-attempt-trial-and-evaluation-identities), [record schemas](../../schemas/kip-cognitive-records.schema.json) | MEM-003; observation-fan-out fault injection |
 | R4 | Protected evaluation policy; explicit comparable controls, sampling/correlation, missingness and uncertainty | [Consistency §6](./KIP-2.0-Cognitive-Consistency.md#6-comparable-learning-not-just-repeatable-arithmetic) | MEM-004/019/022; aggregate-reversal, missing-stratum and unauthorized-rule tests |
-| R5 | Immutable TrialRecord/EvaluationRecord and retained exact replay artifacts; mutable states are pointers/caches | [Profile §6](./profiles/CognitiveMemoryProfile-2.0.md#6-standard-facets) | MEM-005/020; late-outcome, re-trial, correction and retained-replay checks |
+| R5 | Immutable TrialRecord/EvaluationRecord and retained exact replay artifacts; mutable states are pointers/caches | [Profile §6](../../profiles/CognitiveMemoryProfile-2.0.md#6-standard-facets) | MEM-005/020; late-outcome, re-trial, correction and retained-replay checks |
 | R6 | Producing/validation Activities pin read inputs; virtual dependency validity gates use before maintenance | [Consistency §3](./KIP-2.0-Cognitive-Consistency.md#3-dependency-validity-without-rewriting-history) | MEM-006; immediate correction, alternative-support and hidden/unavailable-source checks |
 | R7 | Complete ProjectionBasis, exact context matching and half-open intervals | [Consistency §2](./KIP-2.0-Cognitive-Consistency.md#2-projectionbasis-context-and-clocks) | MEM-007; exact boundary, invalid interval, context and cache-coordinate tests |
 | R8 | Protected, version-guarded identity-decision withdrawal; preserve supplied references and ambiguous review set | [Consistency §4](./KIP-2.0-Cognitive-Consistency.md#4-repairable-identity-and-portable-keys) | MEM-008; repair oracle and merge-pointer write rejection |
-| R9 | Watch generations/coverage, leases/fencing, durable intent and same-attempt reconciliation | [Consistency §7](./KIP-2.0-Cognitive-Consistency.md#7-durable-attention-work-and-external-actions), [Maintenance](./brain/BrainMaintenance.md) | MEM-009; Watch finite model and restart/fence/recovery contract cases |
+| R9 | Watch generations/coverage, leases/fencing, durable intent and same-attempt reconciliation | [Consistency §7](./KIP-2.0-Cognitive-Consistency.md#7-durable-attention-work-and-external-actions), [Maintenance](../../brain/BrainMaintenance.md) | MEM-009; Watch finite model and restart/fence/recovery contract cases |
 | R10 | Compression omissions/re-encoding, separate recall channels, coverage and semantic ErasurePlan | [Consistency §8](./KIP-2.0-Cognitive-Consistency.md#8-encoding-recall-coverage-and-erasure) | MEM-010/023/024; partial/held erasure and typed coverage/erasure records |
-| R11 | Portable numeric domain; strict JSON/JCS-safe canonicalization and pinned artifact digests | [canonical.ts](packages/kip-lang/src/canonical.ts), [lower.ts](packages/kip-lang/src/lower.ts), [digest tool](./conformance/update-digests.mjs) | MEM-011; exact-number, underflow, Unicode, duplicate-key, property-preservation and artifact golden checks |
-| R12 | Normative Profile status, complete invariant-to-vector mapping, typed artifacts, adapter and separate learning gate | [conformance guide](./conformance/README.md), [Brain evaluation](./brain/BrainEvaluation.md) | MEM-012–025; vector/report/schema checks and CI |
+| R11 | Portable numeric domain; strict JSON/JCS-safe canonicalization and pinned artifact digests | [canonical.ts](../../packages/kip-lang/src/canonical.ts), [lower.ts](../../packages/kip-lang/src/lower.ts), [digest tool](../../conformance/update-digests.mjs) | MEM-011; exact-number, underflow, Unicode, duplicate-key, property-preservation and artifact golden checks |
+| R12 | Normative Profile status, complete invariant-to-vector mapping, typed artifacts, adapter and separate learning gate | [conformance guide](../../conformance/README.md), [Brain evaluation](../../brain/BrainEvaluation.md) | MEM-012–025; vector/report/schema checks and CI |
 
 The catalogue now has **356 portable vectors**, **43 Core invariants** and
 **46 Profile invariants**. Every Profile invariant has a vector; this mapping does
@@ -57,9 +57,9 @@ with no measured score; real task improvement is a separate controlled experimen
 
 ## Verification
 
-See [the consistency verification report](./formal/CONSISTENCY-REPORT.md) for the
+See [the consistency verification report](../../formal/CONSISTENCY-REPORT.md) for the
 actual checks and explicit skips. Local commands and engine adapter requirements
-are documented in [conformance/README.md](./conformance/README.md).
+are documented in [conformance/README.md](../../conformance/README.md).
 
 ## Follow-up review of commit 6437e96
 

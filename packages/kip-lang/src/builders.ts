@@ -86,6 +86,21 @@ export interface EntityBriefingBuilderInput {
   purpose?: string
   /** Optional projection explanation detail level. */
   explanation?: ExplanationLevel
+  /** Include evidence-backed imported Assertions (`WITH EPISTEMIC {include_imported: true}`). */
+  include_imported?: boolean
+  /** Maximum rows per page (`1..256`, defaults to `20`). */
+  limit?: number
+  /** Optional opaque continuation cursor. */
+  cursor?: string
+  /** Optional request-local operation ID. */
+  op_id?: string
+}
+
+export interface EntityStructureBuilderInput {
+  /** Known Concept or Element ID to inspect incoming structural memory products for. */
+  entity_ref: string
+  /** Optional historical cognitive snapshot sequence (`AS OF SEQ`). */
+  as_of_seq?: number
   /** Maximum rows per page (`1..256`, defaults to `20`). */
   limit?: number
   /** Optional opaque continuation cursor. */
@@ -99,6 +114,8 @@ export interface BeliefSlotBuilderInput {
   subject_ref: string
   /** Predicate symbol name or exact package URI. */
   predicate: string
+  /** Optional `functional_by` partition selector (Concept Type or `Option.kind`, Spec §20.15, §47.1). */
+  partition?: string
   /** Optional canonical context Concept IDs for scoped projection. */
   context_refs?: string[]
   /** Optional world-validity instant (`YYYY-MM-DDTHH:mm:ss.SSSZ`). */
@@ -111,8 +128,57 @@ export interface BeliefSlotBuilderInput {
   purpose?: string
   /** Optional projection explanation detail level (defaults to `"summary"`). */
   explanation?: ExplanationLevel
+  /** Include evidence-backed imported Assertions (`WITH EPISTEMIC {include_imported: true}`). */
+  include_imported?: boolean
   /** Optional request-local operation ID. */
   op_id?: string
+}
+
+export interface UpsertConceptStructuralLink {
+  /** Structural field name (for example `"committed_to"`, `"involves"`, `"about"`). */
+  field: string
+  /** Target Element ID. */
+  target_ref: string
+}
+
+export interface UpsertConceptBuilderInput {
+  /** Concept Type name or exact package URI (for example `"Person"`, `"Option"`, `"Commitment"`). */
+  type: string
+  /** Stable Space-local logical key within `type`. */
+  key: string
+  /** Optional display name (`SET FIELDS { name }`). */
+  name?: string
+  /** Optional schema-validated Concept attributes (`SET ATTRIBUTES { ... }`). */
+  attributes?: Record<string, unknown>
+  /** Optional outgoing Structural References (`SET STRUCTURAL { ... }`). */
+  structural?: UpsertConceptStructuralLink[]
+  /** Optional request-local operation ID. */
+  op_id?: string
+  /** Optional operation-level idempotency key. */
+  idempotency_key?: string
+}
+
+export interface DefineBuilderInput {
+  /** Symbol kind to add to `kip://local/draft@0.0.0`. */
+  kind: 'Predicate' | 'ConceptType'
+  /** Draft symbol local name. */
+  name: string
+  /** Required human/model-readable meaning (Spec §20.16). */
+  description: string
+  /** Optional Predicate subject Concept Types (Predicate only). */
+  subject_types?: string[]
+  /** Optional Predicate object Concept Types (Predicate only; mutually exclusive with `object_literal_types`). */
+  object_types?: string[]
+  /** Optional Predicate object baseline literal types (Predicate only; mutually exclusive with `object_types`). */
+  object_literal_types?: ('string' | 'number' | 'boolean' | 'null')[]
+  /** Optional functional flag (Predicate only). */
+  functional?: boolean
+  /** Optional partition mode (`"object_type"` or `"object_kind"`, Predicate only). */
+  functional_by?: 'object_type' | 'object_kind'
+  /** Optional request-local operation ID. */
+  op_id?: string
+  /** Optional operation-level idempotency key. */
+  idempotency_key?: string
 }
 
 /** A wire-ready `Operation` carrying an executable AST and structurally bound parameters. */
@@ -186,6 +252,7 @@ function buildEpistemicOptions(input: {
   purpose?: string
   explanation?: ExplanationLevel
   context_refs?: string[]
+  include_imported?: boolean
 }): { epistemic: Record<string, BoundValue>; parameters: Record<string, unknown> } {
   const parameters: Record<string, unknown> = {}
   const epistemic: Record<string, BoundValue> = {
@@ -196,6 +263,12 @@ function buildEpistemicOptions(input: {
   if (contexts !== undefined) {
     epistemic.context_refs = { Param: 'contexts' }
     parameters.contexts = contexts
+  }
+  if (input.include_imported !== undefined) {
+    if (typeof input.include_imported !== 'boolean') {
+      throw new RangeError('include_imported must be a boolean')
+    }
+    epistemic.include_imported = { Value: { Bool: input.include_imported } }
   }
   if (input.explanation !== undefined) {
     if (!EXPLANATION_LEVELS.includes(input.explanation)) {
@@ -356,8 +429,8 @@ export function buildAssertOperation(input: AssertBuilderInput): BuiltAstOperati
 /**
  * Builds the deterministic, model-free entity briefing KQL `Operation`
  * (`brain/KIPRecall.md` & `KIP-2.0-Memory-Interface.md` §4):
- * reads claims in both directions about `:entity`, newest first, with each
- * Proposition's final `BELIEF` status and any visible Assertion.
+ * reads unique Propositions in both directions about `:entity`, newest first,
+ * with each Proposition's final `BELIEF` projection (no per-Assertion row duplication).
  */
 export function buildEntityBriefingQuery(
   input: EntityBriefingBuilderInput
@@ -397,8 +470,7 @@ export function buildEntityBriefingQuery(
     find_clause: {
       expressions: [
         { Variable: { var: 'p', path: [] } },
-        { Variable: { var: 'belief', path: [{ Field: 'status' }] } },
-        { Variable: { var: 'a', path: [] } }
+        { Variable: { var: 'belief', path: [] } }
       ]
     },
     where_clauses: [
@@ -431,14 +503,6 @@ export function buildEntityBriefingQuery(
         ]
       },
       {
-        Optional: [{
-          Assertion: {
-            variable: 'a',
-            matcher: { proposition: { Variable: 'p' } }
-          }
-        }]
-      },
-      {
         Belief: {
           variable: 'belief',
           target: { Proposition: 'p' }
@@ -450,7 +514,110 @@ export function buildEntityBriefingQuery(
     epistemic,
     order_by: [
       {
-        variable: { var: 'a', path: [{ Field: 'asserted_at' }] },
+        variable: { var: 'p', path: [{ Field: '_system' }, { Field: 'created_at' }] },
+        direction: 'Desc',
+        aggregation: null
+      },
+      {
+        variable: { var: 'p', path: [{ Field: 'id' }] },
+        direction: 'Desc',
+        aggregation: null
+      }
+    ],
+    limit: { Literal: { Number: limit } },
+    cursor
+  }
+
+  const op: BuiltAstOperation<'KQL'> = {
+    language: 'KQL',
+    ast: { Kql: query },
+    parameters
+  }
+  if (input.op_id !== undefined) op.op_id = requireNonEmptyString(input.op_id, 'op_id', 256)
+  return op
+}
+
+const ENTITY_STRUCTURAL_FIELDS = [
+  'committed_to',
+  'owed_to',
+  'involves',
+  'about',
+  'watches'
+] as const
+
+/**
+ * Builds the companion structural entity briefing KQL `Operation`
+ * (`brain/KIPRecall.md` & `KIP-2.0-Memory-Interface.md` §4):
+ * retrieves Commitments, Events, Insights, and Watches linked structurally to `:entity`.
+ */
+export function buildEntityStructureQuery(
+  input: EntityStructureBuilderInput
+): BuiltAstOperation<'KQL'> {
+  const entityRef = requireNonEmptyString(input.entity_ref, 'entity_ref')
+  const limit = input.limit ?? 20
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 256) {
+    throw new RangeError('limit must be an integer between 1 and 256')
+  }
+
+  const parameters: Record<string, unknown> = {
+    entity: { id: entityRef }
+  }
+
+  let as_of: KqlQuery['as_of'] = null
+  if (input.as_of_seq !== undefined) {
+    if (!Number.isSafeInteger(input.as_of_seq) || input.as_of_seq < 0) {
+      throw new RangeError('as_of_seq must be a non-negative safe integer')
+    }
+    parameters.as_of_seq = input.as_of_seq
+    as_of = { Seq: { Param: 'as_of_seq' } }
+  }
+
+  let cursor: KqlQuery['cursor'] = null
+  if (input.cursor !== undefined) {
+    parameters.cursor = requireNonEmptyString(input.cursor, 'cursor', 8192)
+    cursor = { Param: 'cursor' }
+  }
+
+  const [firstField, ...restFields] = ENTITY_STRUCTURAL_FIELDS
+  const where_clauses: KqlQuery['where_clauses'] = [
+    {
+      Structural: {
+        variable: null,
+        subject: { Variable: 'record' },
+        field: { Name: firstField },
+        object: { Param: 'entity' }
+      }
+    },
+    ...restFields.map((field) => ({
+      Union: [
+        {
+          Structural: {
+            variable: null,
+            subject: { Variable: 'record' },
+            field: { Name: field },
+            object: { Param: 'entity' }
+          }
+        }
+      ]
+    }))
+  ]
+
+  const query: KqlQuery = {
+    find_clause: {
+      expressions: [{ Variable: { var: 'record', path: [] } }]
+    },
+    where_clauses,
+    as_of,
+    for_time: null,
+    epistemic: null,
+    order_by: [
+      {
+        variable: { var: 'record', path: [{ Field: '_system' }, { Field: 'updated_at' }] },
+        direction: 'Desc',
+        aggregation: null
+      },
+      {
+        variable: { var: 'record', path: [{ Field: 'id' }] },
         direction: 'Desc',
         aggregation: null
       }
@@ -469,14 +636,18 @@ export function buildEntityBriefingQuery(
 }
 
 /**
- * Builds a deterministic `BELIEF SLOT (:subject, "<predicate>")` KQL `Operation`
- * to resolve the active slot value(s) and conflicts for a subject-predicate pair.
+ * Builds a deterministic `BELIEF SLOT (:subject, "<predicate>" [, "<partition>"])`
+ * KQL `Operation` to resolve the active slot value(s) and conflicts.
  */
 export function buildBeliefSlotQuery(
   input: BeliefSlotBuilderInput
 ): BuiltAstOperation<'KQL'> {
   const subjectRef = requireNonEmptyString(input.subject_ref, 'subject_ref')
   const predicate = requireNonEmptyString(input.predicate, 'predicate')
+  const partition =
+    input.partition !== undefined
+      ? requireNonEmptyString(input.partition, 'partition')
+      : undefined
 
   const { epistemic, parameters } = buildEpistemicOptions({
     ...input,
@@ -509,7 +680,8 @@ export function buildBeliefSlotQuery(
         BeliefSlot: {
           variable: 'slot',
           subject: { Param: 'subject' },
-          predicate: { Literal: predicate }
+          predicate: { Literal: predicate },
+          ...(partition !== undefined ? { partition: { Name: partition } } : {})
         }
       }
     ],
@@ -527,6 +699,210 @@ export function buildBeliefSlotQuery(
     parameters
   }
   if (input.op_id !== undefined) op.op_id = requireNonEmptyString(input.op_id, 'op_id', 256)
+  return op
+}
+
+/**
+ * Builds a deterministic `UPSERT CONCEPT` KML `Operation` carrying an executable AST
+ * for grounding entities, `Option` values, and `Commitment` records without hand-written KML.
+ */
+export function buildUpsertConceptOperation(
+  input: UpsertConceptBuilderInput
+): BuiltAstOperation<'KML'> {
+  const type = requireNonEmptyString(input.type, 'type')
+  const key = requireNonEmptyString(input.key, 'key')
+
+  const parameters: Record<string, unknown> = { key }
+
+  let set_fields: Assignments | null = null
+  if (input.name !== undefined) {
+    parameters.name = requireNonEmptyString(input.name, 'name')
+    set_fields = [['name', { Param: 'name' }]]
+  }
+
+  let set_attributes: Assignments | null = null
+  if (input.attributes !== undefined) {
+    if (!input.attributes || typeof input.attributes !== 'object' || Array.isArray(input.attributes)) {
+      throw new RangeError('attributes must be a plain object')
+    }
+    const entries = Object.entries(input.attributes)
+    if (entries.length > 128) throw new RangeError('attributes exceeds 128 keys')
+    if (entries.length > 0) {
+      set_attributes = entries.map(([attrKey, attrVal], idx) => {
+        requireNonEmptyString(attrKey, 'attribute key', 256)
+        const param = `attr_${idx}`
+        parameters[param] = structuredClone(attrVal)
+        return [attrKey, { Param: param }]
+      })
+    }
+  }
+
+  let set_structural: StructuralEdge[] | null = null
+  if (input.structural !== undefined) {
+    if (!Array.isArray(input.structural) || input.structural.length > 128) {
+      throw new RangeError('structural must be an array of at most 128 links')
+    }
+    if (input.structural.length > 0) {
+      set_structural = input.structural.map((link, idx) => {
+        const field = requireNonEmptyString(link?.field, `structural[${idx}].field`)
+        const target = requireNonEmptyString(link?.target_ref, `structural[${idx}].target_ref`)
+        const param = `target_${idx}`
+        parameters[param] = { id: target }
+        return {
+          field: { Name: field },
+          value: { Param: param },
+          options: null
+        }
+      })
+    }
+  }
+
+  const clause: MutationClause = {
+    UpsertConcept: {
+      handle: 'concept',
+      match: {
+        type: { Literal: { String: type } },
+        key: { Param: 'key' }
+      },
+      expect_versions: [],
+      set_fields,
+      set_attributes,
+      set_facets: [],
+      unset_attributes: null,
+      unset_facets: [],
+      set_structural,
+      unset_structural: null
+    }
+  }
+
+  const op: BuiltAstOperation<'KML'> = {
+    language: 'KML',
+    ast: { Kml: { explicit_transaction: false, clauses: [clause] } },
+    parameters
+  }
+  if (input.op_id !== undefined) op.op_id = requireNonEmptyString(input.op_id, 'op_id', 256)
+  if (input.idempotency_key !== undefined) {
+    op.idempotency_key = requireNonEmptyString(input.idempotency_key, 'idempotency_key')
+  }
+  return op
+}
+
+const VALID_LITERAL_TYPES = new Set(['string', 'number', 'boolean', 'null'])
+const VALID_FUNCTIONAL_BY = new Set(['object_type', 'object_kind'])
+
+/**
+ * Builds a validated standalone `DEFINE PREDICATE` / `DEFINE CONCEPT TYPE` KML `Operation`
+ * carrying an executable AST (Spec §20.16).
+ */
+export function buildDefineOperation(input: DefineBuilderInput): BuiltAstOperation<'KML'> {
+  if (input.kind !== 'Predicate' && input.kind !== 'ConceptType') {
+    throw new RangeError('kind must be "Predicate" or "ConceptType"')
+  }
+  const name = requireNonEmptyString(input.name, 'name', 256)
+  const description = requireNonEmptyString(input.description, 'description', 4096)
+
+  const definition: Record<string, BoundValue> = {
+    description: { Value: { String: description } }
+  }
+
+  if (input.kind === 'ConceptType') {
+    if (
+      input.subject_types !== undefined ||
+      input.object_types !== undefined ||
+      input.object_literal_types !== undefined ||
+      input.functional !== undefined ||
+      input.functional_by !== undefined
+    ) {
+      throw new RangeError('Predicate fields are not valid when defining a ConceptType')
+    }
+  } else {
+    if (input.object_types !== undefined && input.object_literal_types !== undefined) {
+      throw new RangeError('provide at most one of object_types or object_literal_types')
+    }
+    if (input.subject_types !== undefined) {
+      if (!Array.isArray(input.subject_types) || input.subject_types.length === 0) {
+        throw new RangeError('subject_types must be a non-empty array of Concept Type names')
+      }
+      definition.subject = {
+        Value: {
+          Object: {
+            concept_types: {
+              Array: input.subject_types.map((t, i) => ({
+                String: requireNonEmptyString(t, `subject_types[${i}]`, 256)
+              }))
+            }
+          }
+        }
+      }
+    }
+    if (input.object_types !== undefined) {
+      if (!Array.isArray(input.object_types) || input.object_types.length === 0) {
+        throw new RangeError('object_types must be a non-empty array of Concept Type names')
+      }
+      definition.object = {
+        Value: {
+          Object: {
+            concept_types: {
+              Array: input.object_types.map((t, i) => ({
+                String: requireNonEmptyString(t, `object_types[${i}]`, 256)
+              }))
+            }
+          }
+        }
+      }
+    } else if (input.object_literal_types !== undefined) {
+      if (
+        !Array.isArray(input.object_literal_types) ||
+        input.object_literal_types.length === 0 ||
+        input.object_literal_types.some((t) => !VALID_LITERAL_TYPES.has(t))
+      ) {
+        throw new RangeError('object_literal_types must be a non-empty array of baseline literal types')
+      }
+      definition.object = {
+        Value: {
+          Object: {
+            literal_types: {
+              Array: input.object_literal_types.map((t) => ({ String: t }))
+            }
+          }
+        }
+      }
+    }
+    if (input.functional !== undefined) {
+      if (typeof input.functional !== 'boolean') throw new RangeError('functional must be a boolean')
+      definition.functional = { Value: { Bool: input.functional } }
+    }
+    if (input.functional_by !== undefined) {
+      if (!VALID_FUNCTIONAL_BY.has(input.functional_by)) {
+        throw new RangeError('functional_by must be "object_type" or "object_kind"')
+      }
+      if (input.functional === true) {
+        throw new RangeError('functional_by cannot be combined with functional: true')
+      }
+      if (!input.object_types || input.object_types.length === 0) {
+        throw new RangeError('functional_by requires object_types naming Concept Types')
+      }
+      definition.functional_by = { Value: { String: input.functional_by } }
+    }
+  }
+
+  const clause: MutationClause = {
+    Define: {
+      kind: input.kind,
+      name: { Name: name },
+      definition
+    }
+  }
+
+  const op: BuiltAstOperation<'KML'> = {
+    language: 'KML',
+    ast: { Kml: { explicit_transaction: false, clauses: [clause] } },
+    parameters: {}
+  }
+  if (input.op_id !== undefined) op.op_id = requireNonEmptyString(input.op_id, 'op_id', 256)
+  if (input.idempotency_key !== undefined) {
+    op.idempotency_key = requireNonEmptyString(input.idempotency_key, 'idempotency_key')
+  }
   return op
 }
 
@@ -663,6 +1039,38 @@ export const HOT_PATH_TOOL_SCHEMAS = {
         enum: EXPLANATION_LEVELS,
         description: 'Optional explanation detail level.'
       },
+      include_imported: {
+        type: 'boolean',
+        description: 'Include evidence-backed imported Assertions when projecting belief.'
+      },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 256,
+        description: 'Maximum rows per page (defaults to 20).'
+      },
+      cursor: {
+        type: 'string',
+        minLength: 1,
+        description: 'Optional opaque pagination cursor.'
+      }
+    }
+  },
+  entity_structure: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['entity_ref'],
+    properties: {
+      entity_ref: {
+        type: 'string',
+        minLength: 1,
+        description: 'Exact Element ID of the entity whose Commitments, Events, Insights, and Watches to retrieve.'
+      },
+      as_of_seq: {
+        type: 'integer',
+        minimum: 0,
+        description: 'Optional cognitive history sequence coordinate.'
+      },
       limit: {
         type: 'integer',
         minimum: 1,
@@ -690,6 +1098,11 @@ export const HOT_PATH_TOOL_SCHEMAS = {
         type: 'string',
         minLength: 1,
         description: 'Predicate symbol name or exact package URI.'
+      },
+      partition: {
+        type: 'string',
+        minLength: 1,
+        description: 'Optional functional_by partition selector (Concept Type or Option kind).'
       },
       context_refs: {
         type: 'array',
@@ -719,6 +1132,95 @@ export const HOT_PATH_TOOL_SCHEMAS = {
         type: 'string',
         enum: EXPLANATION_LEVELS,
         description: 'Optional explanation detail level; defaults to "summary".'
+      },
+      include_imported: {
+        type: 'boolean',
+        description: 'Include evidence-backed imported Assertions when projecting belief.'
+      }
+    }
+  },
+  upsert_concept: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['type', 'key'],
+    properties: {
+      type: {
+        type: 'string',
+        minLength: 1,
+        description: 'Concept Type name or exact package URI (for example "Person", "Option", "Commitment").'
+      },
+      key: {
+        type: 'string',
+        minLength: 1,
+        description: 'Stable Space-local logical key within type (for an Option, "<kind>:<value>").'
+      },
+      name: {
+        type: 'string',
+        minLength: 1,
+        description: 'Optional mutable display name.'
+      },
+      attributes: {
+        type: 'object',
+        description: 'Optional schema-validated Concept attributes (for an Option, {kind: "color_scheme"}; for a Commitment, {summary, status, due_at}).'
+      },
+      structural: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['field', 'target_ref'],
+          properties: {
+            field: { type: 'string', minLength: 1 },
+            target_ref: { type: 'string', minLength: 1 }
+          }
+        },
+        description: 'Optional outgoing Structural References (for example [{field: "committed_to", target_ref: "C-alice"}]).'
+      }
+    }
+  },
+  define_symbol: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['kind', 'name', 'description'],
+    properties: {
+      kind: {
+        type: 'string',
+        enum: ['Predicate', 'ConceptType'],
+        description: 'Draft symbol kind to add to kip://local/draft@0.0.0.'
+      },
+      name: {
+        type: 'string',
+        minLength: 1,
+        description: 'Local symbol name.'
+      },
+      description: {
+        type: 'string',
+        minLength: 1,
+        description: 'Required human/model-readable meaning of the symbol.'
+      },
+      subject_types: {
+        type: 'array',
+        items: { type: 'string', minLength: 1 },
+        description: 'Optional subject Concept Types (Predicate only).'
+      },
+      object_types: {
+        type: 'array',
+        items: { type: 'string', minLength: 1 },
+        description: 'Optional object Concept Types (Predicate only; mutually exclusive with object_literal_types).'
+      },
+      object_literal_types: {
+        type: 'array',
+        items: { type: 'string', enum: ['string', 'number', 'boolean', 'null'] },
+        description: 'Optional object baseline literal types (Predicate only; mutually exclusive with object_types).'
+      },
+      functional: {
+        type: 'boolean',
+        description: 'Optional single-valued slot flag (Predicate only).'
+      },
+      functional_by: {
+        type: 'string',
+        enum: ['object_type', 'object_kind'],
+        description: 'Optional partitioned slot mode (Predicate only; requires object_types).'
       }
     }
   }

@@ -441,7 +441,9 @@ class Formatter {
       case 'BeliefSlotPattern':
         this.writeIndent()
         this.write(
-          `${pattern.variable.name} BELIEF SLOT (${this.term(pattern.subject)}, ${this.predAtom(pattern.predicate)})`
+          `${pattern.variable.name} BELIEF SLOT (${this.term(pattern.subject)}, ${this.predAtom(pattern.predicate)}${
+            pattern.partition ? `, ${this.symbol(pattern.partition)}` : ''
+          })`
         )
         this.newline()
         break

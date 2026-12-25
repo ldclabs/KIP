@@ -70,7 +70,7 @@ workflow is [BrainEvaluation.md](../brain/BrainEvaluation.md).
 
 ## Commit-review follow-up — 2026-09-06
 
-The [five follow-up fixes](../KIP-2.0-Review-Resolution.md#follow-up-review-of-commit-6437e96)
+The [five follow-up fixes](../archive/resolutions/KIP-2.0-Review-Resolution.md#follow-up-review-of-commit-6437e96)
 correct schema dependency closure, ungraded recall, promotion/monitoring state rules
 and obsolete package/example constraints. These results apply to the follow-up
 working tree, not retroactively to commit `6437e96`.

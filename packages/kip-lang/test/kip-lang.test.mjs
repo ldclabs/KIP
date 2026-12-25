@@ -185,9 +185,14 @@ describe('KQL', () => {
     assert.ok(parseErrors('FIND(?b) WHERE { ?b BELIEF (?s, "p"{1,3}, ?o) }').length > 0)
   })
 
-  test('BELIEF SLOT is its own pattern family', () => {
+  test('BELIEF SLOT is its own pattern family and supports an optional partition selector', () => {
     const stmt = parseOne('FIND(?slot) WHERE { ?slot BELIEF SLOT (?p, "timezone") }')
     assert.equal(stmt.where.patterns[0].kind, 'BeliefSlotPattern')
+    assert.equal(stmt.where.patterns[0].partition, undefined)
+
+    const partitioned = parseOne('FIND(?slot) WHERE { ?slot BELIEF SLOT (?p, "prefers", "color_scheme") }')
+    assert.equal(partitioned.where.patterns[0].kind, 'BeliefSlotPattern')
+    assert.equal(partitioned.where.patterns[0].partition.parsed, 'color_scheme')
   })
 
   test('AS OF and FOR TIME are independent axes', () => {

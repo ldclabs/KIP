@@ -666,13 +666,14 @@ class Parser {
     const start = variable.range.start
     const beliefTok = this.expect(TokenType.Belief)
 
-    // `BELIEF SLOT (...)` — the whole functional slot, not one tuple.
+    // `BELIEF SLOT (...)` — the whole functional slot (or one partition), not one tuple.
     if (this.check(TokenType.Slot)) {
       this.expectSecondWord(TokenType.Slot, beliefTok)
       this.expect(TokenType.LParen)
       const subject = this.parseTerm(dialect)
       this.expect(TokenType.Comma)
       const predicate = this.parsePredicateAtom()
+      const partition = this.match(TokenType.Comma) ? this.parseSchemaSymbol() : undefined
       this.expect(TokenType.RParen)
       this.rejectBeliefInRawDialect(start, dialect)
       return {
@@ -680,6 +681,7 @@ class Parser {
         variable,
         subject,
         predicate,
+        ...(partition ? { partition } : {}),
         range: { start, end: this.endPos() }
       }
     }

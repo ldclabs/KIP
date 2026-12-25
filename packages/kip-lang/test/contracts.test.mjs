@@ -371,8 +371,10 @@ test('packages: the memory and general domain packages validate, and prefers is 
   const general = await json('profiles/general-domain-1.0.0.schema.json')
   for (const pkg of [memory, general])
     assert.ok(ajv.validate('urn:kip:2.0:schema:schema-package', pkg), JSON.stringify(ajv.errors))
-  assert.equal(memory.definitions.predicates.prefers.functional_by, 'object_type')
+  assert.equal(memory.definitions.predicates.prefers.functional_by, 'object_kind')
   assert.equal(memory.definitions.predicates.prefers.functional, false)
+  assert.equal(memory.definitions.concept_types.Choice.attributes.fields.kind.required, true)
+  assert.equal(memory.definitions.concept_types.Choice.attributes.fields.kind.mutable, false)
   // functional and functional_by together are a package error (Spec §20.15).
   const broken = structuredClone(general)
   broken.definitions.predicates.lives_in.functional_by = 'object_type'
@@ -507,12 +509,14 @@ test('memory-default: specificity must decide the whole set without conflating p
   const work = model.project(candidates, request)
   assert.deepEqual(work.accepted_values, ['tabs'])
   assert.equal(work.candidates[1].precedence.rule, 'context_specificity')
-  // Work and project are incomparable: neither defeats the whole set under
-  // specificity, so recency can select the general candidate.
+  // Work and project are incomparable, while both strictly dominate the unscoped
+  // general candidate under context_specificity: Rule 1 eliminates 'spaces' as
+  // outranked, and recency decides among the remaining scoped frontier.
   const combined = model.project(candidates, { ...request, context_refs: ['work', 'project'] })
-  assert.deepEqual(combined.accepted_values, ['spaces'])
-  assert.equal(combined.candidates[0].precedence.rule, 'recency')
-  assert.deepEqual(combined.candidates.map(c => c.status), ['accepted', 'uncertain', 'uncertain'])
+  assert.deepEqual(combined.accepted_values, ['four-spaces'])
+  assert.equal(combined.candidates[0].precedence.rule, 'context_specificity')
+  assert.equal(combined.candidates[2].precedence.rule, 'recency')
+  assert.deepEqual(combined.candidates.map(c => c.status), ['uncertain', 'uncertain', 'accepted'])
   // Losing precedence never expires the scoped support on its own succession line.
   assert.deepEqual(combined.candidates.map(c => c.candidate_status), ['accepted', 'accepted', 'accepted'])
   assert.deepEqual(model.project(candidates, request), work)

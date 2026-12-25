@@ -355,9 +355,22 @@
               }
             },
             "outranked_by": {
-              "type": [
-                "string",
-                "null"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                {
+                  "type": "null"
+                }
               ]
             }
           },
@@ -454,6 +467,11 @@
           "type": "string",
           "minLength": 1,
           "description": "The exact Predicate the slot resolved to (Spec §20.14)."
+        },
+        "partition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Resolved functional_by partition when BELIEF SLOT targets one partition (Spec §47.1)."
         },
         "uncertainty": {
           "type": "object",

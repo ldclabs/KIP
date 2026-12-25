@@ -42,8 +42,9 @@ when they are included in the requested scope.
 - `KIP-2.0-Memory-Interface.md`: optional five-intent Agent-to-Brain binding.
 - `brain/KIP-2.0-Validated-Learning.md` and `brain/KIP-2.0-Brain-Runtime.md`:
   normative optional companions for Skill trials/evaluations and for durable
-  workers, leases and dispatch. `KIP-2.0-Cognitive-Consistency.md` is only a
-  redirect table to where its former sections now live.
+  workers, leases and dispatch. Historical resolution records and the former
+  `KIP-2.0-Cognitive-Consistency.md` redirect table live under
+  `archive/resolutions/`.
 - `KIP-2.0-Capsule-Specification.md`,
   `KIP-2.0-Optional-Profiles-and-Migration.md` and `KIP-2.0-Invariants.md`:
   additional normative contracts and the stable invariant registry.

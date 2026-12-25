@@ -95,25 +95,37 @@ export function classify(start, end, t) {
   return 'indeterminate'
 }
 
-export function project(candidates, { functional = false, functional_by = false, context_refs = [], valid_at,
-  policy = 'structural', subject } = {}) {
+export function project(candidates, { functional = false, functional_by = false, partition,
+  context_refs = [], valid_at, policy = 'structural', subject, include_imported = false } = {}) {
   const time = parseTimestamp(valid_at)
+  const excludedModes = include_imported ? ['hypothetical', 'predicted'] : ['hypothetical', 'predicted', 'imported']
+  const resolvePartition = candidate => {
+    if (functional_by === 'object_kind' && typeof candidate.kind === 'string' && candidate.kind.length > 0) {
+      return candidate.partition ? `${candidate.partition}:${candidate.kind}` : candidate.kind
+    }
+    return candidate.partition ?? ''
+  }
+  const scopedCandidates = partition !== undefined && functional_by
+    ? candidates.filter(c => resolvePartition(c) === partition || c.kind === partition || c.partition === partition)
+    : candidates
   const rows = []
-  for (const candidate of candidates) {
+  for (const candidate of scopedCandidates) {
+    const partKey = resolvePartition(candidate)
     for (const a of candidate.assertions) {
       // Written intervals are validated whether or not the Assertion is eligible.
       const [slo] = point(a.from, 'from', a.asserted_at), [, ehi] = point(a.until, 'until')
       if (slo >= ehi) throw new Error('empty or reversed valid interval')
       const eligible = a.status === 'active' && a.visible !== false &&
-        !['hypothetical', 'predicted', 'imported'].includes(a.mode) &&
+        !excludedModes.includes(a.mode) &&
         (a.context_refs ?? []).every(ref => context_refs.includes(ref))
-      if (eligible) rows.push({ a, candidate: candidate.id, partition: candidate.partition ?? '' })
+      if (eligible) rows.push({ a, candidate: candidate.id, partition: partKey })
     }
   }
-  effectiveIntervals(rows, { functional, functional_by })
+  effectiveIntervals(rows, { functional, functional_by: Boolean(functional_by) })
   for (const r of rows) r.at = classify(r.start, r.end, time)
 
-  const out = candidates.map(candidate => {
+  const out = scopedCandidates.map(candidate => {
+    const partKey = resolvePartition(candidate)
     const mine = rows.filter(r => r.candidate === candidate.id && r.at !== 'outside')
     const inside = mine.filter(r => r.at === 'inside')
     const roots = stance => new Set(inside.filter(r => r.a.stance === stance && r.a.trusted).map(r => r.a.root))
@@ -122,23 +134,34 @@ export function project(candidates, { functional = false, functional_by = false,
     const candidate_status = support && opposition ? 'contested' : support ? 'accepted' :
       opposition ? 'rejected' : mine.length ? 'uncertain' : 'insufficient'
     const invalid = candidate.dependency_validity && candidate.dependency_validity !== 'current'
-    return { id: candidate.id, value: candidate.value, partition: candidate.partition ?? '', support, opposition,
+    return { id: candidate.id, value: candidate.value, partition: partKey, support, opposition,
       candidate_status, status: invalid && candidate_status === 'accepted' ? 'uncertain' : candidate_status,
       conflict_refs: [], reasons, precedence: null,
       support_rows: inside.filter(r => r.a.stance === 'support') }
   })
 
   if (functional || functional_by) {
-    for (const partition of new Set(out.map(r => r.partition))) {
-      const supported = out.filter(r => (functional || r.partition === partition) &&
+    for (const partKey of new Set(out.map(r => r.partition))) {
+      const supported = out.filter(r => (functional || r.partition === partKey) &&
         r.support > 0 && r.status !== 'uncertain')
       if (new Set(supported.map(r => canonicalize(r.value))).size <= 1) continue
-      const winner = policy === 'memory-default' ? precedenceWinner(supported, subject) : null
+      const resolution = policy === 'memory-default'
+        ? resolvePrecedence(supported, subject)
+        : { winner: null, frontier: supported, eliminated: new Map() }
       for (const row of supported) {
-        if (winner && row === winner.row) { row.precedence = { rule: winner.rule, prevailed_over: supported.filter(x => x !== row).map(x => x.id) }; continue }
-        if (winner) { row.status = 'uncertain'; row.reasons = [...row.reasons, 'outranked']; row.precedence = { rule: winner.rule, outranked_by: winner.row.id }; continue }
+        if (resolution.winner && row === resolution.winner.row) {
+          row.precedence = { rule: resolution.winner.rule, prevailed_over: supported.filter(x => x !== row).map(x => x.id) }
+          continue
+        }
+        const dom = resolution.eliminated.get(row)
+        if (dom) {
+          row.status = 'uncertain'
+          row.reasons = [...row.reasons, 'outranked']
+          row.precedence = { rule: dom.rule, outranked_by: dom.by }
+          continue
+        }
         row.status = 'contested'
-        row.conflict_refs = supported.filter(o => canonicalize(o.value) !== canonicalize(row.value)).map(r => r.id)
+        row.conflict_refs = resolution.frontier.filter(o => canonicalize(o.value) !== canonicalize(row.value)).map(r => r.id)
       }
       if (functional) break
     }
@@ -147,7 +170,7 @@ export function project(candidates, { functional = false, functional_by = false,
     list.some(r => r.status === 'accepted') ? 'accepted' :
     list.some(r => r.status === 'uncertain') ? 'uncertain' : 'insufficient'
   const partitionStatus = new Map([...new Set(out.map(r => r.partition))]
-    .map(partition => [partition, statusOf(out.filter(r => r.partition === partition))]))
+    .map(partKey => [partKey, statusOf(out.filter(r => r.partition === partKey))]))
   const status = statusOf(out)
   // The top-level status summarizes this oracle call; each candidate names its
   // own slot, which is a subject–predicate–partition triple for functional_by.
@@ -156,9 +179,10 @@ export function project(candidates, { functional = false, functional_by = false,
       slot_status: functional_by ? partitionStatus.get(row.partition) : status })) }
 }
 
-/** kip:memory-default precedence (§21.13): the first rule under which one
- *  candidate prevails over every other candidate of the conflict set decides. */
-function precedenceWinner(set, subject) {
+/** kip:memory-default precedence (§21.13): each rule narrows the conflict set
+ *  to its undominated frontier, eliminating strictly dominated rivals as
+ *  outranked; if one undominated candidate remains, it prevails. */
+function resolvePrecedence(set, subject) {
   const newest = row => Math.max(...row.support_rows.map(x => x.sk))
   const rules = [
     ['context_specificity', (a, b) => a.support_rows.some(x => b.support_rows.every(y =>
@@ -169,11 +193,24 @@ function precedenceWinner(set, subject) {
     // Recency compares start keys — when values were claimed to hold, never when they were recorded.
     ['recency', (a, b) => newest(a) > newest(b)],
   ]
+  let frontier = [...set]
+  const eliminated = new Map()
   for (const [rule, prevails] of rules) {
-    const winners = set.filter(a => set.every(b => b === a || prevails(a, b)))
-    if (winners.length === 1) return { rule, row: winners[0] }
+    const undominated = []
+    for (const a of frontier) {
+      const dominators = frontier.filter(b => b !== a && prevails(b, a))
+      if (dominators.length > 0) {
+        eliminated.set(a, { rule, by: dominators.length === 1 ? dominators[0].id : dominators.map(d => d.id) })
+      } else {
+        undominated.push(a)
+      }
+    }
+    frontier = undominated
+    if (frontier.length === 1) {
+      return { winner: { rule, row: frontier[0] }, frontier, eliminated }
+    }
   }
-  return null
+  return { winner: null, frontier, eliminated }
 }
 
 /** Computed strength (Spec §59.1, Profile §6.1). `policies` maps artifact_ref to

@@ -490,7 +490,7 @@ CREATE CONCEPT ?watch {
 
 # 23. 偏好构建规范 (Preference Formation)
 
-显式偏好陈述保持为 Evidence + Proposition + Assertion：`(person, prefers, option)`。由于 `prefers` 按照选项类别进行分区（Profile §5.5, §7），选项必须是该类别下的 Concept（例如 `ColorScheme`, `Editor`, …）；当没有已安装的模式包命名该类别时，首先使用 `DEFINE CONCEPT TYPE` 声明它，绝不能使用宽泛类型（如 `Topic`）。同一类别下较新的偏好通过时间继承结束旧偏好。Profile 中没有独立的 Preference 类型：对稳定偏好模式的总结是关于该选项类别的 Insight（带有 `("about", :kind)` 结构引用），通过记录的 Activity 派生生成，且绝不能取代断言的历史记录。
+显式偏好陈述保持为 Evidence + Proposition + Assertion：`(person, prefers, option)`。由于 `prefers` 声明了 `functional_by: "object_kind"`（Profile §5.5, §7），日常偏好可直接使用携带必填且不可变 `attributes.kind` 的标准 `Choice` 概念类型（例如 `attributes: {kind: "color_scheme"}`），或使用具体领域的 Concept 类型（如 `ColorScheme`、`Editor`），无需为每个日常偏好类别单独执行 `DEFINE CONCEPT TYPE`。绝不能将无关偏好放入无分区的宽泛类型（如 `Topic`）。同一类别下较新的偏好通过时间继承结束旧偏好。Profile 中没有独立的 Preference 类型：对稳定偏好模式的总结是关于该选项类别的 Insight（带有 `("about", :kind)` 结构引用），通过记录的 Activity 派生生成，且绝不能取代断言的历史记录。
 
 # 24. 自我模型候选 (SelfModel Candidates)
 

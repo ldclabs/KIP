@@ -1,12 +1,14 @@
 import {
   MemorySession,
+  validateSourceCapture,
   type MemoryBundle,
   type MemoryForgetMode,
   type MemoryMutationOptions,
   type MemoryRecallInput,
   type MemoryRequestOptions,
   type MemoryRevisionKind,
-  type MemorySessionSnapshot
+  type MemorySessionSnapshot,
+  type MemorySourceKind
 } from '@ldclabs/kip-lang'
 import {
   DEFAULT_RESOURCES,
@@ -264,6 +266,66 @@ export class KipMcpServer {
     }
   }
 
+  private async resolveSourceRef(
+    args: Record<string, unknown>
+  ): Promise<{ sourceRef: string } | { failedResponse: Record<string, unknown> }> {
+    const hasRef = args.source_ref !== undefined
+    const hasContent = args.content !== undefined
+    if (hasRef === hasContent) {
+      throw new RangeError('provide exactly one of source_ref or content')
+    }
+    if (hasRef) {
+      if (
+        args.source_kind !== undefined ||
+        args.media_type !== undefined ||
+        args.observed_at !== undefined ||
+        args.source_actor !== undefined
+      ) {
+        throw new RangeError(
+          'source_kind, media_type, observed_at, and source_actor apply only when staging inline content'
+        )
+      }
+      return { sourceRef: args.source_ref as string }
+    }
+    if (typeof args.content !== 'string' || args.content.length === 0) {
+      throw new RangeError('content must be a non-empty string')
+    }
+    const baseOptions = extractMutationOptions(args)
+    const stageOptions: MemoryMutationOptions = {
+      ...baseOptions,
+      ...(baseOptions.idempotency_key !== undefined
+        ? { idempotency_key: `stage:${baseOptions.idempotency_key}` }
+        : {}),
+      ...(baseOptions.request_id !== undefined
+        ? { request_id: `stage:${baseOptions.request_id}` }
+        : {})
+    }
+    const stageReq = this.session.stage(
+      {
+        content: args.content,
+        kind: (args.source_kind as MemorySourceKind | undefined) ?? 'message',
+        media_type: (args.media_type as string | undefined) ?? 'text/plain',
+        observed_at: (args.observed_at as string | undefined) ?? new Date().toISOString(),
+        ...(args.source_actor !== undefined ? { source_actor: args.source_actor as string } : {})
+      },
+      stageOptions
+    )
+    const stageRes = await this.transport(stageReq)
+    if (
+      stageRes.kip_memory !== '2.0' ||
+      stageRes.operation !== 'stage' ||
+      !['succeeded', 'failed'].includes(stageRes.status as string) ||
+      (stageRes.status === 'failed' ? !stageRes.error : !stageRes.result)
+    ) {
+      throw new Error('Invalid Memory Interface response for stage')
+    }
+    if (stageRes.status === 'failed') {
+      return { failedResponse: stageRes }
+    }
+    const capture = validateSourceCapture(stageRes.result as { source_ref: string; source_digest: string })
+    return { sourceRef: capture.source_ref }
+  }
+
   private async callTool(
     toolName: string,
     args: Record<string, unknown>
@@ -272,18 +334,40 @@ export class KipMcpServer {
       let request: Record<string, unknown>
       let recallInput: MemoryRecallInput | undefined
 
+      // The wire barrier holds up to 128 receipts. Leave room before staging or sending a write.
+      if (toolName !== 'recall' && this.session.snapshot().outstanding.length >= 128) {
+        throw new Error('Processing barrier is full. Recall outstanding receipts before another mutation.')
+      }
+
       switch (toolName) {
-        case 'observe':
+        case 'observe': {
+          const resolved = await this.resolveSourceRef(args)
+          if ('failedResponse' in resolved) {
+            return {
+              isError: true,
+              structuredContent: resolved.failedResponse,
+              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
+            }
+          }
           request = this.session.observe(
-            { source_ref: args.source_ref as string },
+            { source_ref: resolved.sourceRef },
             extractMutationOptions(args)
           )
           break
+        }
 
-        case 'revise':
+        case 'revise': {
+          const resolved = await this.resolveSourceRef(args)
+          if ('failedResponse' in resolved) {
+            return {
+              isError: true,
+              structuredContent: resolved.failedResponse,
+              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
+            }
+          }
           request = this.session.revise(
             {
-              source_ref: args.source_ref as string,
+              source_ref: resolved.sourceRef,
               ...(args.target_ref !== undefined ? { target_ref: args.target_ref as string } : {}),
               ...(args.change_kind !== undefined
                 ? { change_kind: args.change_kind as MemoryRevisionKind }
@@ -292,11 +376,20 @@ export class KipMcpServer {
             extractMutationOptions(args)
           )
           break
+        }
 
-        case 'feedback':
+        case 'feedback': {
+          const resolved = await this.resolveSourceRef(args)
+          if ('failedResponse' in resolved) {
+            return {
+              isError: true,
+              structuredContent: resolved.failedResponse,
+              content: [{ type: 'text', text: JSON.stringify(resolved.failedResponse, null, 2) }]
+            }
+          }
           request = this.session.feedback(
             {
-              source_ref: args.source_ref as string,
+              source_ref: resolved.sourceRef,
               ...(args.decision_ref !== undefined
                 ? { decision_ref: args.decision_ref as string }
                 : {}),
@@ -305,6 +398,7 @@ export class KipMcpServer {
             extractMutationOptions(args)
           )
           break
+        }
 
         case 'forget':
           request = this.session.forget(
@@ -349,10 +443,6 @@ export class KipMcpServer {
           }
       }
 
-      // The wire barrier holds up to 128 receipts. Leave room for the acknowledgement before sending a write.
-      if (!recallInput && this.session.snapshot().outstanding.length >= 128) {
-        throw new Error('Processing barrier is full. Recall outstanding receipts before another mutation.')
-      }
       const response = await this.transport(request)
       if (response.kip_memory !== '2.0' || response.operation !== toolName ||
           !['succeeded', 'pending', 'partial', 'failed'].includes(response.status as string) ||

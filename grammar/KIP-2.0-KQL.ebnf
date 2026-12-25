@@ -34,7 +34,8 @@
         bound variable or by id: `?b BELIEF (?p)` / `?b BELIEF (id: :pid)`.
         Its triple form takes an exact `predicate_atom` — never a raw path —
         because projection must not propagate belief along paths (Spec §45).
-        BELIEF SLOT addresses a (subject, predicate) slot and has no id form.
+        BELIEF SLOT addresses a (subject, predicate [, partition]) slot and has
+        no id form.
      5. UNION retains the KIP 1.x syntax `UNION { ... }`: it forms an
         independent alternative branch relative to the surrounding block.
      6. Two shared rule names intentionally diverge from KML/META:
@@ -212,7 +213,7 @@ belief_pattern   = variable, "BELIEF", "(",
 
 belief_slot_pattern
                  = variable, "BELIEF", "SLOT", "(",
-                   term, ",", predicate_atom, ")" ;
+                   term, ",", predicate_atom, [ ",", schema_symbol ], ")" ;
 
 (* A Search Pattern binds each hit of associative retrieval (Spec §43.8).
    Its LIMIT bounds the candidate set and is required; it takes no CURSOR

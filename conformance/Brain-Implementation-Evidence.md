@@ -1,6 +1,6 @@
 # Anda Brain implementation evidence — 2026-09-23
 
-> **Historical record.** It describes the revision it names. The later [memory-brain revision](../KIP-2.0-Memory-Brain-Resolution.md) removed the retained draft packages (a single `cognitive-memory@2.0.0` remains), dissolved the Cognitive Consistency companion into the Specification and the `brain/` companions, and replaced TrialState and DerivationState.
+> **Historical record.** It describes the revision it names. The later [memory-brain revision](../archive/resolutions/KIP-2.0-Memory-Brain-Resolution.md) removed the retained draft packages (a single `cognitive-memory@2.0.0` remains), dissolved the Cognitive Consistency companion into the Specification and the `brain/` companions, and replaced TrialState and DerivationState.
 
 The earlier design review was based on this protocol repository. Reading the actual
 Brain changes the implementation assessment: a complete service already exists.
@@ -37,7 +37,7 @@ anything or measure held-out learning. The Brain repository was not modified.
 
 ## Remaining deployment gates
 
-> **Superseded naming.** Package 2.2.0 and the retained 2.1.0 artifacts no longer exist; read "2.2.0" below as the current `cognitive-memory@2.0.0` identified by its digest. Current downstream work is listed in the [memory-brain revision](../KIP-2.0-Memory-Brain-Resolution.md#downstream-work).
+> **Superseded naming.** Package 2.2.0 and the retained 2.1.0 artifacts no longer exist; read "2.2.0" below as the current `cognitive-memory@2.0.0` identified by its digest. Current downstream work is listed in the [memory-brain revision](../archive/resolutions/KIP-2.0-Memory-Brain-Resolution.md#downstream-work).
 
 The 538 existing tests do **not** certify package 2.2.0, new schema IDs, prospective
 trial enrollment, recording repair, selection-dependency tokens or receiver fencing.

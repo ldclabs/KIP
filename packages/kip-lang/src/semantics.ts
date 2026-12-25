@@ -57,6 +57,7 @@ const MODES = new Set([
 const SEARCH_MODES = new Set(['keyword', 'semantic', 'hybrid'])
 const PRIMER_MODES = new Set(['compact', 'full'])
 const EXPLANATION_LEVELS = new Set(['none', 'summary', 'ledger'])
+const EPISTEMIC_BOOLEANS = new Set(['include_historical', 'include_hypothetical', 'include_imported'])
 /**
  * Everything `TRANSITION ... TO` may name (Spec §52.5): Assertion revision,
  * Evidence correction, Activity status, and the storage lifecycle any element
@@ -117,6 +118,14 @@ function analyzeStatement(stmt: Statement, diags: Diagnostic[]): void {
       checkOrderBy(stmt, diags)
       for (const entry of stmt.epistemic?.options.entries ?? []) {
         if (entry.key === 'explanation') checkEnum(entry.value, EXPLANATION_LEVELS, 'WITH EPISTEMIC explanation', diags)
+        else if (EPISTEMIC_BOOLEANS.has(entry.key) && isLiteral(entry.value) && entry.value.kind !== 'BooleanLiteral') {
+          diags.push({
+            range: entry.value.range,
+            severity: 'error',
+            message: `WITH EPISTEMIC ${entry.key} must be a boolean (true or false)`,
+            code: 'KIP_2001'
+          })
+        }
       }
       if (stmt.forTime) checkTimestamp(stmt.forTime.value, 'FOR TIME', diags)
       break
@@ -606,7 +615,7 @@ function checkDefine(stmt: DefineStatement, diags: Diagnostic[]): void {
     }
     const functionalBy = members.get('functional_by')
     if (functionalBy) {
-      checkEnum(functionalBy, new Set(['object_type']), 'functional_by', diags)
+      checkEnum(functionalBy, new Set(['object_type', 'object_kind']), 'functional_by', diags)
       const functional = members.get('functional')
       if (functional?.kind === 'BooleanLiteral' && functional.value) {
         reject(functionalBy.range, 'functional_by cannot be combined with functional: true (Spec §20.15)')

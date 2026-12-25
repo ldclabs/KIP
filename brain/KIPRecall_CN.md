@@ -47,18 +47,17 @@ FOR TIME :world_time
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "ledger"}
 ```
 
-读取已知实体时，用一条有界查询取出两个方向的 Proposition，较新的声明排在前面。每行给出最终信念，有可见 Assertion 时同时返回。记忆接口 §4 的仅传 `target_ref` 简报和 `@ldclabs/kip-lang` 的 `buildEntityBriefingQuery` 也使用这一查询模式。用游标分页；零行表示没有找到可见的 Proposition。
+读取已知实体时，使用有界确定性查询而非自由搜索：按时间倒序去重取出两个方向的 Proposition（每行给出最终信念），并配合查询关联到该实体的已授权结构化记忆产物（`Commitment`、`Event`、`Insight`、`Watch`）。记忆接口 §4 的仅传 `target_ref` 简报以及 `@ldclabs/kip-lang` 的 `buildEntityBriefingQuery` 与 `buildEntityStructureQuery` 也使用这一模式。用游标分页；零行表示没有找到可见的 Proposition，不代表不存在。
 
 ```kip
-FIND(?p, ?belief.status, ?a)
+FIND(?p, ?belief)
 WHERE {
   ?p (:entity, ?predicate, ?object)
   UNION { ?p (?subject, ?predicate, :entity) }
-  OPTIONAL { ?a ASSERTION {proposition: ?p} }
   ?belief BELIEF (?p)
 }
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", policy: "kip:memory-default"}
-ORDER BY ?a.asserted_at DESC
+ORDER BY ?p._system.created_at DESC, ?p.id DESC
 LIMIT 20
 ```
 

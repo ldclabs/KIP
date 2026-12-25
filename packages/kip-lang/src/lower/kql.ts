@@ -281,7 +281,8 @@ function lowerWherePattern(pattern: WherePattern, dialect: WhereDialect): WhereC
         BeliefSlot: {
           variable: varName(pattern.variable.name, pattern.variable.range),
           subject: lowerPropositionSubject(pattern.subject, dialect),
-          predicate: lowerPredAtom(pattern.predicate)
+          predicate: lowerPredAtom(pattern.predicate),
+          ...(pattern.partition ? { partition: lowerSymbol(pattern.partition) } : {})
         }
       }
 

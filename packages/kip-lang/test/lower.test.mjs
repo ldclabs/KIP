@@ -146,6 +146,12 @@ describe('lower: KQL', () => {
 
     const tuple = lowerOne('FIND(?b) WHERE { ?b BELIEF (?s, "timezone", ?o) }')
     assert.ok('Tuple' in tuple.Kql.where_clauses[0].Belief.target)
+
+    const slot2 = lowerOne('FIND(?s) WHERE { ?s BELIEF SLOT (:alice, "timezone") }')
+    assert.equal('partition' in slot2.Kql.where_clauses[0].BeliefSlot, false)
+
+    const slot3 = lowerOne('FIND(?s) WHERE { ?s BELIEF SLOT (:alice, "prefers", "color_scheme") }')
+    assert.deepEqual(slot3.Kql.where_clauses[0].BeliefSlot.partition, { Name: 'color_scheme' })
   })
 
   test('the two time axes lower independently', () => {

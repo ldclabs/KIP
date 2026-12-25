@@ -18,9 +18,30 @@ export interface MemorySessionSnapshot {
   attention_cursor?: string
 }
 export type MemoryBundle = 'memory_basic' | 'memory_experience' | 'memory_learning'
-export type MemoryMutationOperation = 'observe' | 'revise' | 'feedback' | 'forget'
+export type MemoryMutationOperation = 'observe' | 'revise' | 'feedback' | 'forget' | 'stage'
 export type MemoryRevisionKind = 'correction' | 'world_change' | 'misrecorded' | 'unspecified'
 export type MemoryForgetMode = 'payload_only' | 'semantic'
+export type MemorySourceKind = 'message' | 'tool_trace' | 'document' | 'artifact'
+
+export interface MemorySourceOrder {
+  stream_ref: string
+  event_ref: string
+  ordinal: number
+  predecessor_receipts: string[]
+}
+
+export interface MemoryStageInput {
+  content: string | Record<string, unknown> | unknown[]
+  kind?: MemorySourceKind
+  media_type?: string
+  observed_at?: string
+  source_actor?: string
+  source_order?: MemorySourceOrder
+}
+
+export interface MemoryStatusInput {
+  receipt_ref: string
+}
 
 export interface MemoryBudget {
   max_output_tokens?: number
@@ -73,10 +94,11 @@ export interface MemoryForgetInput {
   mode: MemoryForgetMode
 }
 
-const VALID_MUTATION_OPERATIONS = new Set<string>(['observe', 'revise', 'feedback', 'forget'])
+const VALID_MUTATION_OPERATIONS = new Set<string>(['observe', 'revise', 'feedback', 'forget', 'stage'])
 const VALID_BUNDLES = new Set<string>(['memory_basic', 'memory_experience', 'memory_learning'])
 const VALID_REVISION_KINDS = new Set<string>(['correction', 'world_change', 'misrecorded', 'unspecified'])
 const VALID_FORGET_MODES = new Set<string>(['payload_only', 'semantic'])
+const VALID_SOURCE_KINDS = new Set<string>(['message', 'tool_trace', 'document', 'artifact'])
 const VALID_RECALL_MODES = new Set<string>(['answer', 'action', 'resume', 'attention'])
 const VALID_RECALL_DETAILS = new Set<string>(['brief', 'evidence'])
 
@@ -235,6 +257,64 @@ export class MemorySession {
       idempotency_key,
       ...extra,
       input
+    }
+  }
+
+  /** Builds a scoped `stage` request to capture immutable source material and receive a `source_ref`. */
+  stage(input: MemoryStageInput, options?: MemoryMutationOptions) {
+    const content = input.content
+    const validContent =
+      (typeof content === 'string' && content.length > 0) ||
+      (typeof content === 'object' && content !== null)
+    if (!validContent) throw new RangeError('invalid stage content')
+    if (input.kind !== undefined && !VALID_SOURCE_KINDS.has(input.kind)) {
+      throw new RangeError('invalid stage source kind')
+    }
+    if (input.media_type !== undefined && !isText(input.media_type, 256)) {
+      throw new RangeError('invalid stage media_type')
+    }
+    if (input.observed_at !== undefined) parseTimestamp(input.observed_at)
+    if (input.source_actor !== undefined && !isRef(input.source_actor)) {
+      throw new RangeError('invalid stage source_actor')
+    }
+    if (input.source_order !== undefined) {
+      const ord = input.source_order
+      if (!isRef(ord.stream_ref) || !isRef(ord.event_ref) ||
+          !Number.isSafeInteger(ord.ordinal) || ord.ordinal < 0 ||
+          !Array.isArray(ord.predecessor_receipts) ||
+          ord.predecessor_receipts.some(r => !isRef(r))) {
+        throw new RangeError('invalid stage source_order')
+      }
+    }
+    const clean: MemoryStageInput = {
+      content: structuredClone(content),
+      ...(input.kind !== undefined ? { kind: input.kind } : {}),
+      ...(input.media_type !== undefined ? { media_type: input.media_type } : {}),
+      ...(input.observed_at !== undefined ? { observed_at: input.observed_at } : {}),
+      ...(input.source_actor !== undefined ? { source_actor: input.source_actor } : {}),
+      ...(input.source_order !== undefined
+        ? {
+            source_order: {
+              ...input.source_order,
+              predecessor_receipts: [...new Set(input.source_order.predecessor_receipts)]
+            }
+          }
+        : {})
+    }
+    return this.buildMutation('stage', clean, options)
+  }
+
+  /** Builds a read-only `status` request to inspect one processing receipt without running recall. */
+  status(input: MemoryStatusInput, options?: MemoryRequestOptions) {
+    const extra = validateOptions(options)
+    if (!isRef(input.receipt_ref)) throw new RangeError('invalid status receipt_ref')
+    return {
+      kip_memory: '2.0' as const,
+      operation: 'status' as const,
+      space: { id: this.state.space_id },
+      scope: structuredClone(this.state.scope),
+      ...extra,
+      input: { receipt_ref: input.receipt_ref }
     }
   }
 

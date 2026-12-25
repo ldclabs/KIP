@@ -8,9 +8,13 @@ import {
   lower,
   buildAssertOperation,
   buildEntityBriefingQuery,
+  buildEntityStructureQuery,
   buildBeliefSlotQuery,
+  buildUpsertConceptOperation,
+  buildDefineOperation,
   HOT_PATH_TOOL_SCHEMAS
 } from '../dist/index.js'
+import { loadEngineSuite } from '../../../conformance/engine-runner.mjs'
 
 const root = new URL('../../../', import.meta.url)
 const ajv = new Ajv2020({ strict: false, allErrors: true })
@@ -21,6 +25,7 @@ for (const file of await readdir(new URL('schemas/', root))) {
   }
 }
 const validateRequest = ajv.getSchema('urn:kip:2.0:schema:request')
+const validateExecAst = ajv.getSchema('urn:kip:2.0:schema:exec-ast')
 
 function assertNoSchemaCombinators(node, path = '$') {
   if (!node || typeof node !== 'object') return
@@ -153,29 +158,29 @@ describe('typed hot-path ExecAst builders', () => {
     )
   })
 
-  test('buildEntityBriefingQuery matches canonical entity-page KQL and validates as a KIP request', () => {
+  test('buildEntityBriefingQuery deduplicates Propositions and validates as a KIP request', () => {
     const built = buildEntityBriefingQuery({
       entity_ref: 'C-alice',
       context_refs: ['C-work'],
       valid_at: '2026-09-10T00:00:00.000Z',
       as_of_seq: 42,
+      include_imported: true,
       limit: 20,
       cursor: 'cur-1',
       explanation: 'summary',
       op_id: 'brief-1'
     })
 
-    const equivalentSource = `FIND(?p, ?belief.status, ?a)
+    const equivalentSource = `FIND(?p, ?belief)
     WHERE {
       ?p (:entity, ?predicate, ?object)
       UNION { ?p (?subject, ?predicate, :entity) }
-      OPTIONAL { ?a ASSERTION {proposition: ?p} }
       ?belief BELIEF (?p)
     }
     AS OF SEQ :as_of_seq
     FOR TIME :valid_at
-    WITH EPISTEMIC {policy: "kip:memory-default", purpose: "answer_user", context_refs: :contexts, explanation: "summary"}
-    ORDER BY ?a.asserted_at DESC
+    WITH EPISTEMIC {policy: "kip:memory-default", purpose: "answer_user", context_refs: :contexts, include_imported: true, explanation: "summary"}
+    ORDER BY ?p._system.created_at DESC, ?p.id DESC
     LIMIT 20
     CURSOR :cursor`
 
@@ -196,23 +201,147 @@ describe('typed hot-path ExecAst builders', () => {
     assert.throws(() => buildEntityBriefingQuery({ entity_ref: 'C-1', as_of_seq: -1 }), RangeError)
   })
 
-  test('buildBeliefSlotQuery matches canonical BELIEF SLOT KQL and validates as a KIP request', () => {
+  test('buildEntityStructureQuery retrieves structural memory products linked to an entity', () => {
+    const built = buildEntityStructureQuery({
+      entity_ref: 'C-alice',
+      as_of_seq: 10,
+      limit: 15
+    })
+    const equivalentSource = `FIND(?record)
+    WHERE {
+      STRUCTURAL (?record, "committed_to", :entity)
+      UNION { STRUCTURAL (?record, "owed_to", :entity) }
+      UNION { STRUCTURAL (?record, "involves", :entity) }
+      UNION { STRUCTURAL (?record, "about", :entity) }
+      UNION { STRUCTURAL (?record, "watches", :entity) }
+    }
+    AS OF SEQ :as_of_seq
+    ORDER BY ?record._system.updated_at DESC, ?record.id DESC
+    LIMIT 15`
+    assert.deepEqual(built.ast, lower(parse(equivalentSource).ast))
+    assert.ok(validateRequest({ kip: '2.0', operations: [built] }))
+  })
+
+  test('buildBeliefSlotQuery supports optional partition and include_imported and validates as a KIP request', () => {
     const built = buildBeliefSlotQuery({
       subject_ref: 'C-alice',
-      predicate: 'lives_in',
+      predicate: 'prefers',
+      partition: 'color_scheme',
       context_refs: ['C-work'],
       valid_at: '2026-09-10T00:00:00.000Z',
+      include_imported: false,
       explanation: 'ledger'
     })
     const lowered = lower(
       parse(`FIND(?slot)
-        WHERE { ?slot BELIEF SLOT (:subject, "lives_in") }
+        WHERE { ?slot BELIEF SLOT (:subject, "prefers", "color_scheme") }
         FOR TIME :valid_at
-        WITH EPISTEMIC {policy: "kip:memory-default", purpose: "answer_user", context_refs: :contexts, explanation: "ledger"}`).ast
+        WITH EPISTEMIC {policy: "kip:memory-default", purpose: "answer_user", context_refs: :contexts, include_imported: false, explanation: "ledger"}`).ast
     )
     assert.deepEqual(built.ast, lowered)
     assert.deepEqual(built.parameters.subject, { id: 'C-alice' })
     assert.ok(validateRequest({ kip: '2.0', operations: [built] }))
+  })
+
+  test('buildUpsertConceptOperation and buildDefineOperation validate against ExecAst and Request schemas', () => {
+    const upsert = buildUpsertConceptOperation({
+      type: 'Option',
+      key: 'color_scheme:dark',
+      name: 'Dark mode',
+      attributes: { kind: 'color_scheme' },
+      structural: [{ field: 'about', target_ref: 'C-ui' }]
+    })
+    assert.ok(validateExecAst(upsert.ast), JSON.stringify(validateExecAst.errors))
+    assert.ok(validateRequest({ kip: '2.0', operations: [upsert] }))
+
+    const defPred = buildDefineOperation({
+      kind: 'Predicate',
+      name: 'mentors',
+      description: 'Subject mentors object.',
+      subject_types: ['Person'],
+      object_types: ['Person'],
+      functional: false
+    })
+    assert.deepEqual(
+      defPred.ast,
+      lower(
+        parse(
+          'DEFINE PREDICATE "mentors" { description: "Subject mentors object.", subject: {concept_types: ["Person"]}, object: {concept_types: ["Person"]}, functional: false }'
+        ).ast
+      )
+    )
+    assert.ok(validateRequest({ kip: '2.0', operations: [defPred] }))
+
+    assert.throws(
+      () =>
+        buildDefineOperation({
+          kind: 'Predicate',
+          name: 'bad',
+          description: 'conflict',
+          object_types: ['Option'],
+          functional: true,
+          functional_by: 'object_kind'
+        }),
+      /cannot be combined/
+    )
+  })
+
+  test('kip-exec-ast.schema.json validates every lowered command in the engine conformance suite', async () => {
+    const fixtures = await loadEngineSuite(new URL('conformance/engine-suite/', root))
+    let checked = 0
+    for (const fixture of fixtures) {
+      const commands = [
+        ...(fixture.setup ?? []).map((s) => (typeof s === 'string' ? s : s.command)),
+        ...fixture.cases.flatMap((c) => c.operations?.map((o) => o.command) ?? [c.command])
+      ].filter((cmd) => typeof cmd === 'string')
+      for (const cmd of commands) {
+        const parsed = parse(cmd)
+        if (parsed.diagnostics.some((d) => d.severity === 'error')) continue
+        let ast
+        try {
+          ast = lower(parsed.ast)
+        } catch {
+          continue
+        }
+        assert.ok(validateExecAst(ast), `${fixture.name}: ${cmd}\n${JSON.stringify(validateExecAst.errors)}`)
+        checked++
+      }
+    }
+    assert.ok(checked > 400)
+  })
+
+  test('kip-request.schema.json accepts concise CONTROL operations and rejects mixed command/ast/control payloads', () => {
+    const controlOps = [
+      {
+        language: 'CONTROL',
+        control: { action: 'read_exposures', after_seq: 0, limit: 50 }
+      },
+      {
+        language: 'CONTROL',
+        control: { action: 'promote_draft', kind: 'PredicateType', from: 'kip://local/draft/mentors', to: 'kip://domains/general/mentors' }
+      },
+      {
+        language: 'CONTROL',
+        control: { action: 'set_quarantine', target_ref: { id: 'A-1' }, quarantined: true, reason: 'unverified import' }
+      }
+    ]
+    for (const op of controlOps) {
+      assert.ok(validateRequest({ kip: '2.0', operations: [op] }), JSON.stringify(validateRequest.errors))
+    }
+    assert.equal(
+      validateRequest({
+        kip: '2.0',
+        operations: [{ language: 'KML', control: { action: 'read_exposures' } }]
+      }),
+      false
+    )
+    assert.equal(
+      validateRequest({
+        kip: '2.0',
+        operations: [{ language: 'CONTROL', command: 'DESCRIBE PRIMER', control: { action: 'read_exposures' } }]
+      }),
+      false
+    )
   })
 
   test('briefing and slot builders advertise and accept only §49.1 explanation levels', () => {

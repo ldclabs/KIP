@@ -4,7 +4,8 @@ Native **KIP 2.0 Memory Interface** MCP server built on `@ldclabs/kip-lang`'s `M
 
 ## Features
 
-- **Five Memory Interface tools** (`observe`, `recall`, `revise`, `feedback`, `forget`) with flat JSON Schemas. Omit optional arguments.
+- **Five Memory Interface tools** (`observe`, `recall`, `revise`, `feedback`, `forget`) with flat JSON Schemas (zero `oneOf`/`anyOf`/`allOf`). Omit optional arguments.
+- **Standalone inline staging & host `source_ref` mode**: `observe`, `revise`, and `feedback` accept either a pre-captured `source_ref` or inline `content` (staged automatically via `MemorySession.stage()` before mutation so standalone MCP hosts work out of the box without re-typing or custom capture middleware).
 - **Automatic processing-barrier & cursor bookkeeping**: wraps `MemorySession` to retain pending `receipt_ref`s, attach `after` barriers on subsequent `recall` calls, clear receipts only after a trusted `available` response, and carry `attention_cursor` across `attention` / `resume` recalls.
 - **Deterministic entity briefings**: calling `recall` with `target_ref` and no `query` forwards the model-free entity briefing contract (Memory Interface §4).
 - **On-demand MCP Resources**: exposes compact KIP 2.0 role and vocabulary cards (`kip://docs/memory-interface`, `kip://docs/vocabulary-basic`, `kip://docs/vocabulary`, `kip://docs/recall-card`, `kip://docs/formation-card`, `kip://docs/syntax`) so models load ~5–15 KB on demand instead of 100 KB+ of full specs.

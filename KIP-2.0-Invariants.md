@@ -65,7 +65,7 @@ A conforming native KIP 2.0 implementation MUST preserve these cross-cutting inv
 | 43 | Governed control changes invalidate dependent computation bases; incomplete stream coverage is not silence. | §36.1, §21.12; Brain Runtime §2 | MEM-007, MEM-009 |
 | 44 | A world change takes one new Assertion. A later, disagreeing claim on the same actor and context line can end an open-ended claim. Stated and observed claims participate in succession. An inferred claim participates only with an explicit `valid_time.from`. Both Assertions retain their history. | §14.2, §25.4 | EPI-031, MEM-026, X-018 |
 | 45 | Coarse time is a bound, never an invented instant; a claim with no stated start began no later than it was made, and indeterminate support never decides a status. | §25.2, §25.5 | EPI-032, MEM-026, MEM-027 |
-| 46 | A projection policy resolves a conflict only by its declared rules and discloses the rule; the structural baseline resolves none, and recency compares when values were claimed to hold, never when they were recorded. | §21.10, §21.13 | EPI-033, MEM-029 |
+| 46 | A projection policy resolves a conflict only by its declared rules (eliminating strictly dominated candidates via undominated frontier filtering under `kip:memory-default`) and discloses the rule; the structural baseline resolves none, and recency compares when values were claimed to hold, never when they were recorded. | §21.10, §21.13 | EPI-033, MEM-029 |
 | 47 | Draft vocabulary only adds, commits alone and confers no Schema authority. | §20.16, §29 | SCHEMA-022, SCHEMA-023, GOV-031 |
 | 48 | A search hit never proves absence and never selects a mutation or export target. | §43.8, §66.6 | KQL-032, KQL-033 |
 | 49 | A misrecording is repaired, never written as the actor's retraction, supersession or correction; exposure is never cognition. | §57.8, §66.8 | REL-004, MIF-017, RT-035 |
@@ -124,7 +124,7 @@ An implementation that claims the Cognitive Memory Profile MUST additionally pre
 | P44 | Typed process records match their Activity class, topology and immutable terminal state. | Profile §6.5; Validated Learning §2 | MEM-021 |
 | P45 | Erased replay inputs make historical replay unavailable, never reconstructed or fabricated. | §60.7; Validated Learning §4 | MEM-024 |
 | P46 | Conformance models and runtime checks do not substitute for measured behavioral learning. | BrainEvaluation | MEM-012, MEM-025 |
-| P47 | A preference is among options of one kind: a newer one succeeds the older within its kind, and kinds coexist. | Profile §7, §15 | MEM-028, MIF-016 |
+| P47 | A preference is among options of one kind (partitioned by `object_kind` — `Choice.attributes.kind` or option Concept Type lineage): a newer one succeeds the older within its kind, and kinds coexist. | Profile §5.5, §7, §15 | MEM-028, MIF-016 |
 | P48 | Decay is computed and a read never writes it back; a missing strength is unknown, never a default. | Profile §6.1, §18 | REL-011, MEM-030 |
 | P49 | Raised attention reaches the business Agent through attention recall and grants nothing. | Profile §5.11; Memory Interface §4 | MIF-019, X-019 |
 

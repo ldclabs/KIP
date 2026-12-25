@@ -123,7 +123,7 @@ WHERE { <patterns and filters> }
 [AS OF SEQ :seq]                                  // 认知历史：大脑当时所包含/相信的内容（tx id 或时间戳通过 DESCRIBE TRANSACTION / DESCRIBE SNAPSHOT AT TIME 转为 seq）
 [FOR TIME :world_time]                            // 世界有效时间：在现实世界什么时间适用
 [WITH EPISTEMIC { purpose: "...", risk: "low", policy: "...", include_historical: false,
-                  include_hypothetical: false, explanation: "summary" }]
+                  include_hypothetical: false, include_imported: false, explanation: "summary" }]
 [ORDER BY <expr> [ASC|DESC], ...] [LIMIT :n] [CURSOR :cursor]   // 多排序键；默认 ASC；null 排最后
 ```
 
@@ -161,10 +161,11 @@ STRUCTURAL (?experience, "has_step", ?step)          // 边的绑定变量是可
 ?belief BELIEF (?p)                                  // 投影一个已绑定的 Proposition
 ?belief BELIEF (id: :prop_id)                        // ... 或已知 id 的命题 (相同 id 形式)
 ?slot BELIEF SLOT (?person, "timezone")              // 整个函数槽位：候选值 + 冲突集
+?pref BELIEF SLOT (?person, "prefers", "color_scheme") // 可选第 3 参数精确锁定单个 functional_by 分区
 ?person SEARCH CONCEPT :query WITH TYPE "Person" LIMIT 10   // 在查询内绑定的联想检索；LIMIT 必填
 ```
 
-**时间与策略**：开放的 `until` 表示“未陈述结束时间”，而非“永远有效”：当两者都是该行动者自己的陈述（`stated`/`observed`，或写明了 `from`）时，同一行动者在函数型槽位上更晚的值会在其自身起点处结束旧值（时间继承，temporal succession），因此变化之前的 `FOR TIME` 仍返回旧值；两条未写明起始的 `inferred` 主张绝不相互继承。除非另有指定，召回使用标准策略 `kip:memory-default`：在相互冲突的值中，任务限定的值在其任务内优先；本人关于自身的陈述优先于他人转述（但绝不优先于观测）；否则最近被主张成立的值优先（依据起始键，绝不依据记录顺序）；被压过的值为 `uncertain`，原因 `outranked`。
+**时间与策略**：开放的 `until` 表示“未陈述结束时间”，而非“永远有效”：当两者都是该行动者自己的陈述（`stated`/`observed`，或写明了 `from`）时，同一行动者在函数型槽位上更晚的值会在其自身起点处结束旧值（时间继承，temporal succession），因此变化之前的 `FOR TIME` 仍返回旧值；两条未写明起始的 `inferred` 主张绝不相互继承。除非另有指定，召回使用标准策略 `kip:memory-default`：按非支配前沿过滤——任务限定的值在其任务内淘汰所有更宽泛/全局的竞争者；本人关于自身的陈述优先于他人转述（但绝不优先于观测）；在幸存竞争者中最近被主张成立的值优先（依据起始键，绝不依据记录顺序）；被淘汰的值为 `uncertain`（原因 `outranked`）。`mode: "imported"` 默认排除，除非显式设置 `include_imported: true`。
 
 **BELIEF 输出**：`status` ∈ `accepted | rejected | contested | uncertain | insufficient`，`leading` ∈ `support | opposition | none`（在 `contested` 状态下占优势的一方；仅作信息披露，绝非最终裁定），加上支持/反对依据、不确定性信息与 `basis` —— 生效策略标识（`?b.basis.policy.id`）、`valid_at` 与快照都在其中，而非单独的成员。对一个从未存储过的命题进行充分绑定的 BELIEF 查询将返回 `insufficient`（而非 0 行结果）。BELIEF SLOT 返回 `accepted_values` + `candidate_projections`。支持度与反对度得分之和不强制为 1。`BELIEF` / `BELIEF SLOT` 仅用于 `FIND`：绝不能出现在 mutation 的 `WHERE` 块或 `EXPORT` 选择集内，且其谓词必须是精确名称（不支持路径运算符）。
 
@@ -399,7 +400,7 @@ DEFINE PREDICATE "mentors" {
 }
 ```
 
-`DEFINE CONCEPT TYPE "Instrument" {description: "..."}` 用于新增类型（不得与已安装模式包中的名称重复：`Place` 已由 `kip://domains/general@1.0.0` 提供）；其可选的 `attributes: {fields: {family: {type: "string"}}}` 是开放的，绝不必填。每个定义都需要 `description`，且只能包含其类别的成员。草稿谓词是开放世界的，可声明 `functional` 或 `functional_by: "object_type"`（宾语须为概念），不能声明封闭世界或 `complete`。该类别下名称已存在时返回 `SchemaSymbolConflict` —— 视为"已存在"，绝不重新定义。结果为 `{ref, schema_environment_version}`；随后以 `CLIENT KEY "review_schema:<kind>:<ref>"` 排入一个 `review_schema` 睡眠任务，同时指明类别（`ConceptType` 或 `PredicateType`）和确切引用。提升为正式包是所有者的 Schema 迁移。
+`DEFINE CONCEPT TYPE "Instrument" {description: "..."}` 用于新增类型（不得与已安装模式包中的名称重复：`Place` 已由 `kip://domains/general@1.0.0` 提供）；其可选的 `attributes: {fields: {family: {type: "string"}}}` 是开放的，绝不必填。每个定义都需要 `description`，且只能包含其类别的成员。草稿谓词是开放世界的，可声明 `functional` 或 `functional_by: "object_type" | "object_kind"`（宾语须为概念），不能声明封闭世界或 `complete`。该类别下名称已存在时返回 `SchemaSymbolConflict` —— 视为"已存在"，绝不重新定义。结果为 `{ref, schema_environment_version}`；随后以 `CLIENT KEY "review_schema:<kind>:<ref>"` 排入一个 `review_schema` 睡眠任务，同时指明类别（`ConceptType` 或 `PredicateType`）和确切引用。提升为正式包是所有者的 Schema 迁移。
 
 `MERGE CONCEPT` 属于非破坏性操作：源实体作为历史合并记录依然保持可寻址；未来的写入将自动规范化指向目标实体。导致环状依赖的合并（目标已解析回源实体）将被拒绝。
 
@@ -500,7 +501,7 @@ SEARCH 仅用于关联接地：得分 (score) ≠ 置信度 ≠ 信念；未搜�
 
 #### 5.2. 完整网络传输层规范
 
-完整的请求 Schema 还定义了 `compatibility_profile`、`read.snapshot_token`、`preconditions`、请求级 `parameters`、`context`、`requires`、`options`、命名空间化 `extensions`、操作级 `ast | command` 以及操作级幂等性/选项。绝不要自行发明信封字段：请依据 [`kip-request.schema.json`](./schemas/kip-request.schema.json) 进行校验；依据 [`kip-response.schema.json`](./schemas/kip-response.schema.json) 校验响应。
+完整的请求 Schema 还定义了 `compatibility_profile`、`read.snapshot_token`、`preconditions`、请求级 `parameters`、`context`、`requires`、`options`、命名空间化 `extensions`、操作级 `command | ast | control`（`ast` 在 `exec_ast` 能力下由 [`kip-exec-ast.schema.json`](./schemas/kip-exec-ast.schema.json) 校验；`language: "CONTROL"` 在 `control_operations` 能力下覆盖 `repair_recording`、`read_exposures`、`promote_draft`、`set_quarantine`、`erasure_plan`）以及操作级幂等性/选项。绝不要自行发明信封字段：请依据 [`kip-request.schema.json`](./schemas/kip-request.schema.json) 进行校验；依据 [`kip-response.schema.json`](./schemas/kip-response.schema.json) 校验响应。
 
 #### 5.3. 智能体加载与生成契约
 
@@ -519,9 +520,9 @@ SEARCH 仅用于关联接地：得分 (score) ≠ 置信度 ≠ 信念；未搜�
 
 ### 6. 认知记忆 Profile（速查参考）
 
-概念类型（Types）：`Person`、`Event`、`Experience`、`ExperienceStep`、`Insight`、`Commitment`、`Watch`、`SleepTask`、`SelfModel`、`WorkingState`、`Skill`、`SkillRevision`（无独立的 Preference 类型：偏好是一条 `prefers` 主张，其总结为一个 Insight）。Skill 是稳定的实体标识；必填的 `current_revision` 指向不可变的行为表现（`task_family`、`procedure`，可选的 `applicability`/`preconditions`/`success_criteria`/`recovery`，`behavior_digest`）。资格地位（`unproven | validated | unverifiable | revoked`）与权限绑定到该修订版本；仅已验证学习配套规范能进行晋级。选定新行为会将当前资格地位重置为 `proposed`；普通的 UPDATE 绝不能改写行为。详见规范性认知记忆 Profile。
+概念类型（Types）：`Person`、`Choice`、`Event`、`Experience`、`ExperienceStep`、`Insight`、`Commitment`、`Watch`、`SleepTask`、`SelfModel`、`WorkingState`、`Skill`、`SkillRevision`（无独立的 Preference 类型：偏好是一条 `prefers` 主张，其总结为一个 Insight）。Skill 是稳定的实体标识；必填的 `current_revision` 指向不可变的行为表现（`task_family`、`procedure`，可选的 `applicability`/`preconditions`/`success_criteria`/`recovery`，`behavior_digest`）。资格地位（`unproven | validated | unverifiable | revoked`）与权限绑定到该修订版本；仅已验证学习配套规范能进行晋级。选定新行为会将当前资格地位重置为 `proposed`；普通的 UPDATE 绝不能改写行为。详见规范性认知记忆 Profile。
 
-谓词（Predicates）：`prefers` (Person→Concept，每类选项对应一项偏好，每个选项按其类别分类 —— `ColorScheme`、`Editor`，来自领域 package 或 `DEFINE CONCEPT TYPE`，绝不使用包罗万象的类别 —— 同一类别内较新的偏好继承替代旧偏好) `caused_by` (Step→Step，结果→原因，证据支撑) `same_as` (同一性主张 → 复审)。日常事实来自 `kip://domains/general@1.0.0`：`lives_in` `located_in` `works_for` `member_of` `knows` `timezone` `speaks` `interested_in`，作用于 `Place` `Organization` `Topic`；其他关系 → `DEFINE`。
+谓词（Predicates）：`prefers` (Person→Concept，`functional_by: "object_kind"`：每类选项对应一项偏好 —— 可直接使用携带必填且不可变 `attributes.kind` 如 `"color_scheme"` 或 `"editor"` 的标准 `Choice`，或领域包/草稿的具体概念类型，绝不使用无分区的兜底类型 —— 同一类别内较新的偏好继承替代旧偏好) `caused_by` (Step→Step，结果→原因，证据支撑) `same_as` (同一性主张 → 复审)。日常事实来自 `kip://domains/general@1.0.0`：`lives_in` `located_in` `works_for` `member_of` `knows` `timezone` `speaks` `interested_in`，作用于 `Place` `Organization` `Topic`；其他关系 → `DEFINE`。
 
 切面（Facets）：`MnemonicState`（基数 `memory_strength` + 锚点 `last_metabolized_at` + `strength_policy` → 计算得出的 `effective_strength`；`salience`；`utility`），`GradingState`（对当前评估的计算只读视图）。不可变 Activity 切面：`DependencyBasis`、`DecisionRecord`（检索/使用/应用的修订版本 + 基线）、`AttemptRecord`、`TrialRecord`、`EvaluationRecord`、`CompressionRecord`、`RecallCoverage`。不可变 Evidence 切面：`OutcomeRecord`。受防护的运行切面：`WatchState`、`LeaseState`。字段结构位于 `schemas/kip-cognitive-records.schema.json`。必需的依赖项在使用前通过计算得出的 `_system.dependency_validity` 进行检查，且不重写历史。
 

@@ -51,7 +51,8 @@ function conceptType(name, def) {
 
 function predicate(name, def) {
   const slot = def.functional ? '; one value at a time' : def.functional_by === 'object_type'
-    ? '; one value at a time per object type' : ''
+    ? '; one value at a time per object type' : def.functional_by === 'object_kind'
+    ? '; one value at a time per option kind' : ''
   // A Predicate's whole description: it says how to write the claim, and there are few of them.
   return `- \`${name}\` (${endpoint(def.subject)} → ${endpoint(def.object)}${slot}): ${def.description.trim()}`
 }

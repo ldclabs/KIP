@@ -21,7 +21,7 @@
 以下工件是本规范的规范性配套件：
 
 - `grammar/KIP-2.0-KQL.ebnf`、`grammar/KIP-2.0-KML.ebnf`、`grammar/KIP-2.0-META.ebnf` —— 规范性语法
-- `schemas/kip-request.schema.json`、`schemas/kip-response.schema.json`、`schemas/kip-change-envelope.schema.json` —— 规范性传输层结构
+- `schemas/kip-request.schema.json`、`schemas/kip-exec-ast.schema.json`、`schemas/kip-response.schema.json`、`schemas/kip-change-envelope.schema.json` —— 规范性传输层结构
 - `schemas/kip-common.schema.json`、`schemas/kip-projection.schema.json`、`schemas/kip-cognitive-records.schema.json`、`schemas/kip-element.schema.json`、`schemas/kip-capsule.schema.json`、`schemas/kip-schema-package.schema.json` —— 共享定义、结果与工件形态
 - `profiles/CognitiveMemoryProfile-2.0_CN.md` 与 `profiles/cognitive-memory-2.0.0.schema.json` —— 标准 Profile 及其包
 - `profiles/general-domain-1.0.0.schema.json` —— 最小通用领域包（人物、地点、组织）
@@ -1907,6 +1907,10 @@ functional_by         "object_type" → 在共享 Concept Type 谱系的候选�
                               (§25.1)；严禁与 functional: true 混用，且 object 必须声明为
                               Concept（{kinds: ["Concept"]} 或 concept_types）：Literal 没有
                               用于分区的 Concept Type
+                      "object_kind" → 当 object.attributes.kind 为非空字符串时，在由
+                              (Concept Type 谱系, object.attributes.kind) 标识的分区内函数化；
+                              当 attributes.kind 缺失时回退为按 Concept Type 谱系分区；
+                              对 functional 与 Concept 宾语的约束相同
 open_world            true  → 命题不存在代表依据不足 insufficient (§24)
                       false → 当前 Space 快照对该谓词具备权威性，缺失可视为封闭世界否决 (§24.2)
 complete              true  → 函数槽位的候选对象具有排他性：接受一个即自动拒绝其他 (§25，排他值)
@@ -1918,7 +1922,7 @@ temporal_conflict     "overlapping_valid_time" → 两个被接受的值仅在�
 
 字段缺失时的默认值：`functional: false`，`functional_by` 缺失，`open_world: true`，`complete: false`，`boolean_completeness: false`，`temporal_conflict: "overlapping_valid_time"`。认知投影策略**可以**比声明更严格，但绝不能更宽松：它不能将 `open_world: true` 的谓词视为封闭世界。
 
-**槽位 (slot)** 是函数式谓词的 主语–谓词 对；对于 `functional_by` 谓词，它是 主语–谓词–分区 三元组。本规范关于函数式槽位陈述的每一条规则 —— 冲突集（§25.1）、`complete`、时间继承（§25.4）、`BELIEF SLOT`（§47）—— 均按每个分区独立适用。`functional_by` 适用于候选备选项之间的偏好等关系：同一种类别的两个选项相互竞争，而针对不同类别的偏好则可以共存。分区是选项的概念类型，因此选项 Concept **必须**按照其所属类别（某种配色方案、某种编辑器）进行定型，绝不能使用通用兜底类型：共享通用兜底类型的选项属于同一个分区，较新者将终结较旧者，无论它们具体针对什么。若尚无已安装的包对该类别命名，则由草稿词汇提供（§20.16）。
+**槽位 (slot)** 是函数式谓词的 主语–谓词 对；对于 `functional_by` 谓词，它是 主语–谓词–分区 三元组。本规范关于函数式槽位陈述的每一条规则 —— 冲突集（§25.1）、`complete`、时间继承（§25.4）、`BELIEF SLOT`（§47）—— 均按每个分区独立适用。`functional_by` 适用于候选备选项之间的偏好等关系：同一种类别的两个选项相互竞争，而针对不同类别的偏好则可以共存。在 `"object_type"` 下，分区是选项的 Concept Type 谱系；在 `"object_kind"` 下（认知记忆 Profile 的 `prefers` 采用此模式），选项 Concept **可以**使用具体的概念类型（如 `ColorScheme`、`Editor`），或者使用标准 `Choice` 概念类型配合不可变的 `attributes.kind` 区分字段（如 `"color_scheme"` 或 `"editor"`），从而无需为每个日常偏好类别单独执行 Schema 定义，同时将不同类别严格隔离在各自分区中。当部署需要超出 `Choice` 的强类型属性或关系时，由草稿词汇提供新的概念类型（§20.16）。
 
 ---
 
@@ -1946,7 +1950,7 @@ DEFINE PREDICATE "main_instrument" {
 - 定义体是该类别之包定义（`schemas/kip-schema-package.schema.json`）去掉 `ref` 与 `kind` 后的主体，这两项由运行时补全。两种类别都**必须**提供字符串 `description`：它是后来的读者所能获得的该符号的唯一含义。参数在任何检查之前完成绑定；下文未列出的成员一律失败并报错 `ConstraintViolation`。
 - 草稿谓词**可以**声明 `subject`、`object`、`functional`、`functional_by`、`open_world`、`complete`、`boolean_completeness` 与 `temporal_conflict`，其含义与默认值见 §20.15。省略的 `subject` 或 `object` 表示该端点不受约束，因此按宾语概念类型分区的 `functional_by` 需要声明为概念的宾语。它**严禁**声明 `open_world: false` 或 `complete: true`：封闭世界解读与排他值完备性是对数据权威性的主张，唯有已安装的正式包方可声明。
 - 草稿概念类型**可以**声明 `attributes: {open: true, fields: {...}}`，每个字段声明 `type`（§9.2 的名称或其数组），并可选声明 `description`。它不声明任何必填属性、其他字段成员、切面（Facet）或结构字段；其属性是开放且可选的。
-- `DEFINE` 是一项独立操作。它**严禁**出现在 `MUTATE` 内部或与其他操作一同出现在 `atomic` 请求中（§75.3）。它作为自身的独立事务进行提交，推进 `schema_environment_version`，发布 `schema` 控制变更（§36.1），并使该符号可供后续操作解析。其结果为 `{ref, schema_environment_version}`：新符号的确切引用，以及此次定义所产生的环境版本。`DEFINE` 没有 `CLIENT KEY`：重试的请求依靠其 `idempotency_key`（§34）去重，没有幂等键的重复定义即使完全相同也会失败并报错 `SchemaSymbolConflict`。
+- `DEFINE` 是一项独立操作。它**严禁**出现在 `MUTATE` 内部或与其他操作一同出现在 `atomic` 请求中（§75.3）。它作为自身的独立事务进行提交，推进 `schema_environment_version`，发布 `schema` 控制变更（§36.1），并使该符号可供后续操作解析 —— 包括同一个 `execution.mode: "sequence"` 请求（§75.2）中的后续操作。其结果为 `{ref, schema_environment_version}`：新符号的确切引用，以及此次定义所产生的环境版本。`DEFINE` 没有 `CLIENT KEY`：重试的请求依靠其 `idempotency_key`（§34）去重，没有幂等键的重复定义即使完全相同也会失败并报错 `SchemaSymbolConflict`。
 - 草稿包具有唯一的固定版本 `kip://local/draft@0.0.0`：草稿符号在定义后绝不改变，因此版本号不承载任何信息，且单一版本使得草稿符号不会作为不断增长的版本列表出现在胶囊嵌入、模式锁与 `DESCRIBE PACKAGE` 中。元素持久化保存该确切引用（§20.4）。每次 `DEFINE` 依然推进 `schema_environment_version`，这正是缓存与基准进行索引的依据。
 - 草稿包由运行时按 Space、依据该 Space 的模式环境历史合成，绝不在整个 Nexus 范围内安装。自其第一次 `DEFINE` 起，它属于该 Space 之后的每一个模式环境；激活或迁移其他包绝不会移除它。`LIST SCHEMA PACKAGES` 与 `DESCRIBE PACKAGE` 报告其状态为 `active`、迄今为止的定义，以及运行时按 `kip-jcs-safe-v1`（§37.7）计算的 `integrity.content_digest`，因此其摘要随每次 `DEFINE` 变化，而其引用保持不变。
 - 晋升属于 `manage_schema` 下的模式迁移，记录在 Space 的模式环境中：从草稿符号到某个已安装包中同一类别符号的谱系映射，遵循 §20.14 的重命名语义。它绝不在模式包工件内部声明 —— 可移植的模式包不能指名某个特定 Space 的草稿符号。任何内容均不会被隐式晋升，且一个草稿符号至多晋升一次。`DESCRIBE SCHEMA ENVIRONMENT` 以 `lineage_maps` 报告晋升：每个已晋升符号一个条目 `{kind, from, to}`，从其草稿谱系（`kip://local/draft/<name>`）指向其目标谱系 —— 条目写明类别，因为符号类别是各自独立的命名空间，而谱系身份不含类别；晋升之前的 `AS OF` 读取看不到它。此后所有按谱系匹配的规则（§20.14）都把两个谱系视为一个，而在草稿符号下写入的元素保留其确切的 `kip://local/draft@0.0.0/<name>` 引用，并依然可通过其谱系读取。
@@ -2121,11 +2125,11 @@ valid_at，以及 next_invalid_at：下一个已知的时间失效时刻，或 n
                                        候选者 B 的合格支持中的最大起始键时，候选者 A 胜出
 ```
 
-这些规则按顺序适用：使某一个候选者胜过冲突集中的所有其他候选者的第一条规则做出决议。胜出的候选者将其候选状态作为最终状态；其胜过的每个候选者变为 `uncertain`，不确定性原因为 `outranked`，且账本中有一条记录指名该规则，绝不是 `rejected`，因为并未有人主张反对它。当没有任何候选者胜过所有其他候选者时 —— 在规则 3 下，当最大起始键相同时 —— 冲突依然成立，其中的每个候选者保持为 `contested`。该策略不使用任何数值：`score` 为 `null`，且两个运行时在给定相同可见状态时产生完全相同的状态、`leading` 与账本。
+这些规则通过**非支配前沿过滤（undominated frontier filtering）**按顺序适用：在每一条规则处，凡被至少一个其他幸存候选者严格压过的幸存候选者，均被淘汰为 `uncertain`（不确定性原因为 `outranked`，账本记录指名该规则与胜出候选者；绝不是 `rejected`，因为并未有人主张反对它）。唯有未被支配的前沿候选集合进入下一条规则。若前沿中仅剩单一候选者，则该候选者胜出并将其候选状态作为最终状态；若经过规则 3 后仍有宿敌互不支配（例如最大起始键并列），冲突仅在这些幸存的前沿候选者之间成立（均保持 `contested`），而在较早规则中被淘汰的候选者保持为 `uncertain`（`outranked`）。该策略不使用任何数值：`score` 为 `null`，且两个运行时在给定相同可见状态时产生完全相同的状态、`leading` 与账本。
 
 规则 3 是跨行动者的时间继承对应物：时间继承允许某行动者后续的值终结该行动者较早的值，而新近度则在不同行动者的值发生冲突时，允许声称在最近时刻成立的值胜出 —— 例如设备的旧观测对比个人的较新陈述，或两个仪器的读数。它比较的是值被声称成立的时间，绝不是 Brain 写入它们的时间（§13.2），因此较晚记录的旧主张绝不会因为最后写入而胜出。规则 1 和规则 2 优先适用，因此个人自身的陈述依然胜过较新的传闻，且任务指令依然胜过较新的通用指令：
 
-- 由于继承链按 `(actor, context_refs)` 分区（§25.4），较新的全局主张（`context_refs: []`）不会终结仍处于活跃状态的特定上下文主张。规则 1 只有在局部候选胜过冲突集中的所有其他候选时才赋予它优先地位。若局部竞争候选的上下文集合互不包含，且没有候选赢得规则 1，后续规则仍可选出全局候选；这会改变最终信念，但不会终结局部主张。修订或解除局部主张本身仍需要在同一 `context_refs` 作用域内写入新断言或撤回原断言。
+- 由于继承链按 `(actor, context_refs)` 分区（§25.4），较新的全局主张（`context_refs: []`）不会终结仍处于活跃状态的特定上下文主张。在非支配前沿过滤下，只要存在至少一个匹配当前基准的活跃特定上下文候选者 —— 即便两个活跃局部竞争者的非空上下文集合互不包含 —— 规则 1 也会立即淘汰全局候选者，使较新的全局默认值绝不会在规则 3 下反超特定上下文指令。修订或解除局部主张本身仍需要在同一 `context_refs` 作用域内写入新断言或撤回原断言。
 - 规则 2 保护当事人第一人称证言不受第三方 `stated` 或 `inferred` 传闻覆盖，但在竞争候选者具有 `mode: "observed"` 时让步，从而使较新的客观观测能够在规则 3 下胜出。若第三方机构或环境报告需在无直接观测的情况下覆盖较早的自述，部署应从权威主语建模该关系或采用版本化的 `weighted_projection` 策略。
 - 未显式声明 `from` 的 `inferred` 断言不会通过时间继承收窄早期区间（§25.4），在规则 3 下被压过时变为 `uncertain`（`outranked`）而非 `insufficient`，从而不会凭空捏造世界时间变更边界。从带时间戳的源数据派生 `inferred` 主张的形成工作流**应当**根据源数据设置 `from`（或 `from` 时间界限），而非依赖推理运行时的 `asserted_at`。
 
@@ -3406,30 +3410,6 @@ space_id + space_seq + tx_id
 
 ---
 
-# 38. 胶囊身份模型 (Capsule Identity Model)
-
-参见胶囊伴随规范 §38。
-
----
-
-# 39. 胶囊导入模式 (Capsule Import Modes)
-
-参见胶囊伴随规范 §39。
-
----
-
-# 40. 胶囊闭包与外部引用 (Capsule Closure and External References)
-
-参见胶囊伴随规范 §40。
-
----
-
-# 41. 胶囊导出/导入管线 (Capsule Export/Import Pipeline)
-
-参见胶囊伴随规范 §41。
-
----
-
 # 42. KQL — 认知查询语言 (Cognitive Query Language)
 
 ## 42.1 用途与定位 (Purpose)
@@ -3984,9 +3964,11 @@ proposition_id = null
 ```prolog
 ?slot BELIEF SLOT (
   ?subject,
-  "predicate"
+  "predicate" [, "partition"]
 )
 ```
+
+对于 `functional_by` 谓词（§20.15），省略可选的第三个参数会为 `?subject` 与 `"predicate"` 的每个活跃分区各产出一行绑定结果；提供 `"partition"`（匹配 `"object_kind"` 下的 `attributes.kind` 区分值、本地概念类型名，或确切的概念类型引用/谱系）则将求值限定于该单一分区，并在返回的 `Slot` 对象上报告解析后的 `partition` 标识。对于非 `functional_by` 谓词，提供第三个参数将失败并报错 `ConstraintViolation`。
 
 ---
 
@@ -4112,9 +4094,12 @@ WITH EPISTEMIC {
   context_refs: [],
   include_historical: false,
   include_hypothetical: false,
+  include_imported: false,
   explanation: "summary"
 }
 ```
+
+`include_historical`、`include_hypothetical` 与 `include_imported` 均为默认 `false` 的布尔选项。`mode: "imported"` 的断言默认不参与常规信念投影（`include_imported: false`），以防未经复审的胶囊或迁移导入数据静默成为本地信念；设置 `include_imported: true` 可将未处于隔离（quarantine）且有证据支撑的 `imported` 断言纳入合格候选集，但绝不自动赋予信任度、第一人称证言地位（§21.13 规则 2）或治理权限。
 
 ---
 
@@ -4691,7 +4676,7 @@ current        其他情况
 
 当捕获的源数据完全正确时，提取或归属仍可能出错：例如 Brain 记录了 Alice 说了某句话，而她实际上从未说过。这既不是 Alice 本人撤回主张，也不是对完好 Evidence 的纠错，**严禁**被写入为这两种情况中的任何一种。
 
-公布了 `recording_repair` (§67.4) 的运行时提供符合 `RecordingRepair` 输入结构 (`schemas/kip-cognitive-records.schema.json`) 的受保护操作。该操作需要 `repair_recording` 权限 (§29) 以及针对任何替换断言的常规权限；无论是记录归属权限还是 `update` 均不赋予修复权限。默认情况下，该权限仅限于经认证的录入者自身基于源数据的输出；更广泛的复审需要显式的受保护授权（protected grant）。
+公布了 `recording_repair` (§67.4) 的运行时提供符合 `RecordingRepair` 输入结构 (`schemas/kip-cognitive-records.schema.json`) 的受保护操作，在标准传输外壳中作为 `action: "repair_recording"` 的 `CONTROL` 控制操作调用（§73.2）。该操作需要 `repair_recording` 权限 (§29) 以及针对任何替换断言的常规权限；无论是记录归属权限还是 `update` 均不赋予修复权限。默认情况下，该权限仅限于经认证的录入者自身基于源数据的输出；更广泛的复审需要显式的受保护授权（protected grant）。
 
 在一个事务内，引擎**必须**校验不可变源标识与摘要、源定位符、录入者的主体来源、预期版本、替换项的引用闭包以及 actor/上下文绑定；随后追加一个终态 `recording_repair` Activity，以及对错误提取的受保护作废标记，暴露为受治理的虚拟字段 `_system.recording_validity`（`valid | invalidated`，带有可发现的 `repair_ref` 或 `null`）。作废操作会在不重写元素认知载荷的前提下推进受影响元素的版本；源数据字节、原始断言载荷以及 actor 的生命周期均得以完整保留。当前的投影会排除已作废的提取，其下游依赖变为 `needs_review` (§57.6)；原始历史指明该修复，而历史读取在当前授权下使用其快照处的修复状态。修复操作推进 Space 序列号及相关的控制坐标 (§36.1)。
 
@@ -4937,7 +4922,7 @@ source / generated_by 来源与生成活动引用
 
 ## 60.7 语义擦除 (Semantic erasure)
 
-载荷清除并不等同于语义遗忘。用户级的遗忘操作如果必须消除 Brain 从源数据中学到的认知——而不仅仅是源数据字节——则需在 `purge` 权限下执行 **ErasurePlan** (`schemas/kip-cognitive-records.schema.json`)。该计划声明其作用域（`payload_only` 或 `semantic_forgetting`；记忆接口中 `mode: "semantic"` 的 `forget` 请求在计划记录中对应 `scope: "semantic_forgetting"`）、基线以及匹配到的源事件，并枚举作用域内保留的语义副本、派生摘要、重放工件、索引与缓存、运行时持有的 blob 以及受控备份副本，连同法定保留（hold）、不可用表面和既有的外部导出记录。派生副本**可以**采用脱敏或替换操作，而非直接删除不相关的整条记录。在策略允许的前提下，每个步骤均保留充足的非内容审计信息以证明操作的执行情况。
+载荷清除并不等同于语义遗忘。用户级的遗忘操作如果必须消除 Brain 从源数据中学到的认知——而不仅仅是源数据字节——则需在 `purge` 权限下执行 **ErasurePlan**（`schemas/kip-cognitive-records.schema.json`，传输层 `CONTROL` 动作 `"erasure_plan"`，§73.2）。该计划声明其作用域（`payload_only` 或 `semantic_forgetting`；记忆接口中 `mode: "semantic"` 的 `forget` 请求在计划记录中对应 `scope: "semantic_forgetting"`）、基线以及匹配到的源事件，并枚举作用域内保留的语义副本、派生摘要、重放工件、索引与缓存、运行时持有的 blob 以及受控备份副本，连同法定保留（hold）、不可用表面和既有的外部导出记录。派生副本**可以**采用脱敏或替换操作，而非直接删除不相关的整条记录。在策略允许的前提下，每个步骤均保留充足的非内容审计信息以证明操作的执行情况。
 
 执行器会针对并发写入重新验证授权、保留状态与闭包，建立有界批次的检查点，使物化视图失效，并验证作用域内的每个受控表面。其执行结果为 `completed`、`partial` 或 `blocked`，并附带覆盖清单（coverage manifest）与凭据（receipts）；只要仍存在任何处于作用域内的受控副本、待处理的备份擦除或未处理的依赖项，**严禁**标记为 `completed`。擦除绝不宣称能够召回先前的外部导出 (§60.6)。在声明的保留策略范围内，通过非内容的源事件墓碑阻止已擦除源事件的重新摄入；新的经授权观测则属于独立的策略决策。对于输入已被擦除的重放操作，报告其输入不可用，绝不能凭空捏造成功的重新计算。
 
@@ -5320,7 +5305,7 @@ SEARCH 索引新鲜度 (§66.5) 是通用规则的一个实例。
 仅限追加              条目绝不被重写；宿主对其进行显式记录
 ```
 
-宿主或 Memory Interface 适配器针对其返回的条目记录 `retrieved`，针对 DecisionRecord 的 `used_refs` 记录 `used` (Profile §6.4)。维护机制（Maintenance）以有界批次读取该日志并显式写入强化操作 (§59.1)。使用情况仅通过两条显式渠道影响 `memory_strength` 或 `utility`——DecisionRecord 的 `used_refs` 以及本日志——运行时**严禁**基于未记录的读取派生上述属性；未配备该日志的 Brain 仍可严格依据其自身决策所记录的内容进行显式强化。
+宿主或 Memory Interface 适配器针对其返回的条目记录 `retrieved`，针对 DecisionRecord 的 `used_refs` 记录 `used` (Profile §6.4)。维护机制（Maintenance）以有界批次（通过传输层 `CONTROL` 动作 `"read_exposures"`，§73.2）读取该日志并显式写入强化操作 (§59.1)。使用情况仅通过两条显式渠道影响 `memory_strength` 或 `utility`——DecisionRecord 的 `used_refs` 以及本日志——运行时**严禁**基于未记录的读取派生上述属性；未配备该日志的 Brain 仍可严格依据其自身决策所记录的内容进行显式强化。
 
 ---
 
@@ -5365,6 +5350,8 @@ limits (配额限制)
 ```text
 serializable_isolation      §32.2
 atomic_batch                §75.3   单一事务中的多个操作
+exec_ast                    §73.2   预降级结构化 Operation.ast 执行
+control_operations          §73.2   结构化 language: "CONTROL" 管理与审计操作
 idempotency_retention       §34.5   取值：留存窗口时长，例如 {"seconds": 86400}
 historical_reads            §48, §100
 historical_search           §66.1, §43.8
@@ -5654,7 +5641,7 @@ tx_id (事务ID)
 
 # 73. 操作对象 (Operation)
 
-推荐形式：
+推荐文本形式：
 
 ```json
 {
@@ -5666,7 +5653,7 @@ tx_id (事务ID)
 }
 ```
 
-`op_id` 在请求内部本地有效。
+`op_id` 在请求内部本地有效。每个操作提供恰好一种载荷形态（`schemas/kip-request.schema.json#/$defs/Operation`）：文本 `command`（`KQL`、`KML` 或 `META`）、预降级结构化 `ast`（`KQL`、`KML` 或 `META`），或结构化 `control` 控制载荷（`language: "CONTROL"`）。
 
 ---
 
@@ -5675,6 +5662,20 @@ tx_id (事务ID)
 运行时**必须**解析并识别真实的命令语义。
 
 调用方提供的语言标签不能将写入操作降级为只读语义。
+
+---
+
+## 73.2 结构化 AST 与 CONTROL 控制操作 (Structured AST and CONTROL operations)
+
+两种可选的结构化载荷形态复用标准请求、认证、授权、幂等键与收据外壳，而无需扩展 KML 文本语法：
+
+1. **预降级可执行 AST（`Operation.ast`，能力 `exec_ast`）。** 当 `language` 为 `KQL | KML | META` 时，确定性宿主构建器**可以**提交符合 `schemas/kip-exec-ast.schema.json`（`urn:kip:2.0:schema:exec-ast`）的 `ast` 来替代 `command`。运行时**必须**按照与降级文本完全一致的 Schema、参数绑定、授权与事务规则对 `ast` 进行校验和语义分类。
+2. **受保护的控制平面操作（`Operation.control`，`language: "CONTROL"`，能力 `control_operations`）。** 刻意排除在模型生成的 KML 之外的管理与审计动作，通过 `control.action` 调用（`schemas/kip-request.schema.json#/$defs/ControlOperation`）：
+   - `repair_recording`：执行 `RecordingRepair`（§57.8；需要 `recording_repair` 能力与 `repair_recording` 权限）。
+   - `read_exposures`：从曝光日志分页读取有界 `ExposureRecord`（`after_seq`、`limit`、`cursor`）（§66.8；需要 `exposure_log` 能力与 `read_audit` 权限）。
+   - `promote_draft`：记录从 `kip://local/draft/<name>` 到已安装符号的 `lineage_maps` 晋升 `{kind, from, to}`（§20.16；需要 `manage_schema` 权限）。
+   - `set_quarantine`：对目标元素设置或解除治理隔离（`quarantined: boolean`、`reason`）（§29.7、§31.6；需要 `quarantine` 权限）。
+   - `erasure_plan`：执行或恢复受治理的 `ErasurePlan`（§60.7；需要 `purge` 权限）。
 
 ---
 
@@ -6731,380 +6732,22 @@ Remember (核心准则):
 ```
 
 ---
-# 附录 A. KQL 语法草图 (KQL Grammar Sketch)
-
-非规范性 EBNF 风格语法统合草图：
-
-```text
-query :=
-    FIND "(" projection_list ")"
-    WHERE "{" where_clause* "}"
-    as_of_clause?
-    for_time_clause?
-    epistemic_clause?
-    order_clause?
-    limit_clause?
-    cursor_clause?
-
-where_clause :=
-      concept_pattern
-    | proposition_pattern
-    | assertion_pattern
-    | evidence_pattern
-    | activity_pattern
-    | structural_pattern
-    | belief_pattern
-    | belief_slot_pattern
-    | search_pattern
-    | filter_clause
-    | not_clause
-    | optional_clause
-    | union_clause
-
-concept_pattern :=
-    variable ("CONCEPT")? object_pattern
-
-proposition_pattern :=
-    variable? ("PROPOSITION")? proposition_tuple
-
-proposition_tuple :=
-      "(" term "," predicate_term "," term ")"
-    | "(" "id" ":" scalar ")"
-
-assertion_pattern :=
-    variable "ASSERTION" object_pattern
-
-evidence_pattern :=
-    variable "EVIDENCE" object_pattern
-
-activity_pattern :=
-    variable "ACTIVITY" object_pattern
-
-structural_pattern :=
-    variable? "STRUCTURAL"
-    "(" term "," structural_field "," term ")"
-
-belief_pattern :=
-      variable "BELIEF" "(" variable ")"
-        (* 内部变量必须绑定到某个命题 *)
-    | variable "BELIEF" "(" "id" ":" scalar ")"
-        (* 与 proposition_tuple 相同的 id 形式 *)
-    | variable "BELIEF"
-      "(" term "," predicate_term "," term ")"
-        (* 仅限确切谓词——不接受原始路径 *)
-
-belief_slot_pattern :=
-    variable "BELIEF" "SLOT"
-    "(" term "," predicate_term ")"
-
-search_pattern :=
-    variable "SEARCH" search_kind value
-    ("WITH TYPE" value)? ("WITH PREDICATE" value)?
-    ("MODE" value)? ("THRESHOLD" value)?
-    limit_clause
-        (* 必需的 LIMIT 约束候选集边界；严禁出现在 NOT 内部 (§43.8) *)
-
-as_of_clause :=
-    "AS OF SEQ" value
-
-for_time_clause :=
-    "FOR TIME" value
-
-epistemic_clause :=
-    "WITH EPISTEMIC" object_literal
-
-predicate_term :=
-    predicate_atom path_quantifier?
-    ("|" predicate_atom path_quantifier?)*
-        (* 原始谓词路径仅在 proposition_tuple 内合法；
-           BELIEF / BELIEF SLOT 只接受裸 predicate_atom *)
-
-predicate_atom :=
-    string | parameter | variable
-
-path_quantifier :=
-    "{" integer ("," integer?)? "}"
-```
-
-形式化的解析器语法随本规范一同发布，见 [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf)、[`grammar/KIP-2.0-KML.ebnf`](./grammar/KIP-2.0-KML.ebnf) 与 [`grammar/KIP-2.0-META.ebnf`](./grammar/KIP-2.0-META.ebnf)。当本附录中的草图不如对应 EBNF 完整时，语法以 EBNF 为准。本附录中被引用但未展开的产生式（`structural_field`、`order_clause`、`limit_clause`、`cursor_clause`、`scalar`、`value` 等）在 [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf) 中定义。
-
----
-
-# 附录 B. KML 语法草图 (KML Grammar Sketch)
-
-非规范性语法草图：
-
-```text
-kml_statement :=
-      mutate_statement
-    | create_concept
-    | upsert_concept
-    | ensure_proposition
-    | assert_statement
-    | create_evidence
-    | create_assertion
-    | create_activity
-    | update_statement
-    | transition_statement
-    | set_retention
-    | purge_statement
-    | purge_payload_statement
-    | merge_concept
-    | define_statement
-
-mutate_statement :=
-    "MUTATE" "{"
-      mutation_clause*
-    "}"
-    (* mutation_clause：除 mutate_statement 与 define_statement 之外的任意 kml_statement *)
-
-ensure_proposition :=
-    "ENSURE PROPOSITION" handle?
-    "(" term "," predicate_term "," term ")"
-    expect_version_clause*
-    (* EXPECT VERSION 0 为仅创建形式，§35.2 *)
-
-assert_statement :=
-    "ASSERT" handle?
-    "(" term "," predicate_term "," term ")"
-    assignment_object
-    ("SUPERSEDING" target)?
-    (* 规范性语法糖，§55.1 *)
-
-update_statement :=
-    "UPDATE" target
-    update_action+
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    (* ?variable 目标由 WHERE 绑定；直接引用目标可省略 WHERE *)
-
-transition_statement :=
-    "TRANSITION" target
-    "TO" value
-    ("BY" target)?
-    set_fields_clause?
-    set_structural_clause?
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    (* 带引号的状态指明迁移，§52.5；BY 仅用于
-       superseded / corrected；SET 子句仅用于 Activity 状态 *)
-
-set_retention :=
-    "SET RETENTION" target
-    assignment_object
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-
-purge_statement :=
-    "PURGE" target
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    ("REFERENCE POLICY" value)?
-    "CONFIRM" "\"PURGE\""
-
-purge_payload_statement :=
-    "PURGE PAYLOAD" target
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    "CONFIRM" "\"PURGE\""
-        (* 仅限证据字节；元素本身存活，因此没有 REFERENCE POLICY 子句 *)
-
-merge_concept :=
-    "MERGE CONCEPT" target
-    "INTO" target
-    ("WHERE" "{" where_clause* "}")?
-    expect_version_clause*
-        (* 无 limit_clause：源与目标都已直接指名 *)
-
-define_statement :=
-    "DEFINE" ("PREDICATE" | "CONCEPT TYPE") symbol object_literal
-        (* 仅限独立执行：单独提交 (§20.16) *)
-```
-
-规范性语法**必须**在 MUTATE 块内完整保留声明式本地句柄语义与前向引用支持。
-
----
-
-# 附录 C. META 语法草图 (META Grammar Sketch)
-
-非规范性语法草图：
-
-```text
-meta_statement :=
-      describe_statement
-    | list_statement
-    | search_statement
-    | verify_statement
-    | validate_statement
-    | preview_statement
-    | history_statement
-    | changes_statement
-    | export_capsule_statement
-
-describe_target :=
-      PRIMER
-    | PROTOCOL
-    | CAPABILITIES
-    | SPACE
-    | SCHEMA_ENVIRONMENT
-    | PACKAGE
-    | TYPE
-    | PREDICATE
-    | FACET
-    | STRUCTURAL_FIELD
-    | COMPATIBILITY
-    | ERROR
-    | TRANSACTION
-    | SNAPSHOT
-        (* DESCRIBE SNAPSHOT [AS OF SEQ :s | AT TIME :t]，见 §68 *)
-    | EPISTEMIC_POLICY
-    | TRUST
-    | ACCESS
-    | CAPSULE
-
-list_target :=
-      SPACES
-    | SCHEMA_PACKAGES
-    | TYPES
-    | PREDICATES
-    | FACETS
-    | STRUCTURAL_FIELDS
-    | EPISTEMIC_POLICIES
-    | DEPENDENTS
-        (* LIST DEPENDENTS :id [DEPTH :n] [LIMIT :n] [CURSOR :c]，见 §63.5 *)
-```
-
----
-
-# 附录 D. 运行时请求外壳 Schema 草图 (Runtime Envelope Schema Sketch)
-
-说明性全表面 JSON 结构（根据 `kip-request.schema.json` 校验；缺省的可选字段完全省略 —— 不使用显式 `null` 表示可选性）：
-
-```json
-{
-  "kip": "2.0",
-
-  "request_id": "req-42",
-
-  "space": {
-    "id": "space-id"
-  },
-
-  "compatibility_profile": "kip-1-compat",
-
-  "execution": {
-    "mode": "atomic",
-    "isolation": "serializable",
-    "idempotency_key": "formation:42"
-  },
-
-  "read": {
-    "snapshot_token": "opaque-snapshot-token"
-  },
-
-  "ingest": {
-    "evidence": [
-      {
-        "key": "msg",
-        "evidence_class": "user_statement",
-        "payload": "I prefer dark mode.",
-        "media_type": "text/plain",
-        "observed_at": "2026-08-14T01:00:00.000Z",
-        "source_actor": {"id": "concept-alice"},
-        "client_key": "message:msg-123"
-      }
-    ]
-  },
-
-  "preconditions": {
-    "space_seq": 1500,
-    "schema_environment_version": 17
-  },
-
-  "operations": [
-    {
-      "op_id": "op-1",
-      "language": "KQL",
-      "command": "...",
-      "parameters": {},
-      "options": {}
-    }
-  ],
-
-  "parameters": {},
-
-  "context": {
-    "purpose": "answer_user",
-    "risk": "low",
-    "locale": "en-US",
-    "client": "anda-brain/2.0"
-  },
-
-  "requires": {},
-
-  "options": {
-    "dry_run": false,
-    "deadline_ms": 10000
-  },
-
-  "extensions": {}
-}
-```
-
----
-
-# 附录 E. 运行时响应外壳 Schema 草图 (Response Schema Sketch)
-
-说明性已提交写入响应（根据 `kip-response.schema.json` 校验）：
-
-```json
-{
-  "kip": "2.0",
-  "request_id": "req-42",
-  "status": "succeeded",
-
-  "execution": {
-    "mode": "atomic"
-  },
-
-  "results": [
-    {
-      "op_id": "op-1",
-      "status": "succeeded",
-      "result": {},
-      "context": {},
-      "warnings": []
-    }
-  ],
-
-  "context": {
-    "space_id": "space-1"
-  },
-
-  "snapshot": {
-    "space_id": "space-1",
-    "snapshot_seq": 1500
-  },
-
-  "receipt": {
-    "status": "committed",
-    "tx_id": "tx-900",
-    "space_id": "space-1",
-    "snapshot_seq": 1500,
-    "space_seq": 1501,
-    "committed_at": "2026-08-14T03:00:00.000Z"
-  },
-
-  "warnings": []
-}
-```
-
-只读响应携带 `"receipt": null`（且在无快照上下文适用时**可以**携带 `"snapshot": null`）。顶层的 `error` 对象仅在失败 / 结果未知的响应中出现；在其他情况下直接省略，绝不返回 `null`。
+# 附录 A. 机器可读语法与线协议 Schema (Machine-Readable Grammars and Wire Schemas)
+
+原附录 A–E 曾重复摘录机器可读语法与 JSON Schema 的非规范性草图，现统一归并至此，以保持单一规范性语法与线协议定义。凡本规范中的文本示例不如以下工件完整之处，一律以这些规范性文件为准：
+
+| 协议表面 | 规范性工件 |
+| --- | --- |
+| KQL 只读查询语法 | [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf) |
+| KML 变更与草稿模式语法 | [`grammar/KIP-2.0-KML.ebnf`](./grammar/KIP-2.0-KML.ebnf) |
+| META 自省与接地语法 | [`grammar/KIP-2.0-META.ebnf`](./grammar/KIP-2.0-META.ebnf) |
+| 请求外壳与 `CONTROL` 控制操作 | [`schemas/kip-request.schema.json`](./schemas/kip-request.schema.json) |
+| 预降级可执行 AST（`Operation.ast`） | [`schemas/kip-exec-ast.schema.json`](./schemas/kip-exec-ast.schema.json) |
+| 响应外壳与提交回执 | [`schemas/kip-response.schema.json`](./schemas/kip-response.schema.json) |
+| 变更流信封 | [`schemas/kip-change-envelope.schema.json`](./schemas/kip-change-envelope.schema.json) |
+| 投影、认知记录与元素结构 | [`schemas/kip-projection.schema.json`](./schemas/kip-projection.schema.json)、[`schemas/kip-cognitive-records.schema.json`](./schemas/kip-cognitive-records.schema.json)、[`schemas/kip-element.schema.json`](./schemas/kip-element.schema.json) |
+
+附录 F–J 保留原有字母编号，以确保跨文档引用（`附录 F.2`、`附录 G.4`、`附录 I`）稳定不变。
 
 ---
 

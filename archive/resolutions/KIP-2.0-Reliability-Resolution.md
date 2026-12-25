@@ -16,7 +16,7 @@ are unchanged. This is an unreleased protocol revision, not a deployment or lear
 
 Each item below is handled at the KIP layer. “Contract/model” means an implementable
 normative contract with typed records and executable contract checks; it does not mean
-an external engine has implemented it. The [reliability scenarios](conformance/KIP-2.0-Reliability-Tests.md)
+an external engine has implemented it. The [reliability scenarios](../../conformance/KIP-2.0-Reliability-Tests.md)
 are the independent engine acceptance obligations.
 
 | Original item | KIP change / decision | Verification / downstream boundary |
@@ -39,7 +39,7 @@ are the independent engine acceptance obligations.
 | S4 Lineage duplication | Activity/DependencyBasis are authoritative; redundant lineage is generated or validated; typed reference_paths avoid string replacement | REL-016/017; engines enforce correspondence at commit |
 | S5 Shared definitions | Timestamp, ProjectionBasis and ArtifactPin reused through refs; digest lock covers their complete closure | REL-001/015 plus isolated validator tests; old resources unchanged |
 | S6 Applicability vs improvement | ProcedureAssessment remains advisory and cannot promote; keep one Skill lifecycle and the comparative adoption requirement | REL-012; deliberate decision not to weaken validated learning |
-| G1 Actual implementation evidence | Inspect and run existing Anda Brain all-feature library tests; add new engine scenarios and preserve the external MIB behavioral workflow | [Evidence report](conformance/Brain-Implementation-Evidence.md); no fake real-model or 2.2.0 conformance result |
+| G1 Actual implementation evidence | Inspect and run existing Anda Brain all-feature library tests; add new engine scenarios and preserve the external MIB behavioral workflow | [Evidence report](../../conformance/Brain-Implementation-Evidence.md); no fake real-model or 2.2.0 conformance result |
 
 ## Downstream implementation order
 

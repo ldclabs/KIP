@@ -80,8 +80,100 @@
         "recall",
         "revise",
         "feedback",
-        "forget"
+        "forget",
+        "stage",
+        "status"
       ]
+    },
+    "StageInput": {
+      "type": "object",
+      "description": "Host-to-Brain source staging input (Memory Interface §3). Admission and retention run before storing bytes.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "message",
+            "tool_trace",
+            "document",
+            "artifact"
+          ],
+          "default": "message"
+        },
+        "content": {
+          "type": [
+            "string",
+            "object",
+            "array"
+          ],
+          "minLength": 1
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "observed_at": {
+          "$ref": "urn:kip:2.0:schema:common#/$defs/Timestamp"
+        },
+        "source_actor": {
+          "$ref": "#/$defs/Ref"
+        },
+        "source_order": {
+          "$ref": "urn:kip:2.0:schema:cognitive-records#/$defs/SourceOrder"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "StageResult": {
+      "type": "object",
+      "properties": {
+        "source_ref": {
+          "$ref": "#/$defs/Ref"
+        },
+        "source_digest": {
+          "$ref": "urn:kip:2.0:schema:common#/$defs/Digest"
+        },
+        "captured_at": {
+          "$ref": "urn:kip:2.0:schema:common#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "source_ref",
+        "source_digest",
+        "captured_at"
+      ],
+      "additionalProperties": false
+    },
+    "StatusInput": {
+      "type": "object",
+      "description": "Read-only processing receipt inspection without executing a recall query (Memory Interface §5).",
+      "properties": {
+        "receipt_ref": {
+          "$ref": "#/$defs/Ref"
+        }
+      },
+      "required": [
+        "receipt_ref"
+      ],
+      "additionalProperties": false
+    },
+    "StatusResult": {
+      "type": "object",
+      "properties": {
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
+        },
+        "progress": {
+          "$ref": "#/$defs/Progress"
+        }
+      },
+      "required": [
+        "receipt",
+        "progress"
+      ],
+      "additionalProperties": false
     },
     "ObserveInput": {
       "type": "object",
@@ -971,6 +1063,52 @@
               "idempotency_key"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "stage"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "$ref": "#/$defs/StageInput"
+              }
+            },
+            "required": [
+              "idempotency_key"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "status"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "input": {
+                "$ref": "#/$defs/StatusInput"
+              }
+            },
+            "not": {
+              "required": [
+                "idempotency_key"
+              ]
+            }
+          }
         }
       ]
     },
@@ -1197,6 +1335,84 @@
               "result": {
                 "$ref": "#/$defs/ForgetResult"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "stage"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "failed"
+                ]
+              },
+              "result": {
+                "$ref": "#/$defs/StageResult"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "receipt"
+                  ]
+                },
+                {
+                  "required": [
+                    "progress"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "status"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "failed"
+                ]
+              },
+              "result": {
+                "$ref": "#/$defs/StatusResult"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "receipt"
+                  ]
+                },
+                {
+                  "required": [
+                    "progress"
+                  ]
+                }
+              ]
             }
           }
         },

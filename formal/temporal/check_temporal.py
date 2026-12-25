@@ -34,10 +34,14 @@ context sets), and checks:
                       by rule 2; equal start keys stay contested
   P3 rule order       recency never overrides context specificity or the
                       subject's own statement, and decides only strict order
+  P4 undominated      a candidate strictly dominated under an earlier rule is
+     frontier         eliminated (uncertain) and never wins a later rule when
+                      undominated rivals are mutually incomparable
 
 Usage: check_temporal.py [--cross-actor | --agreeing-cuts | --no-start-bound |
                           --arrival-order | --outrank-observation |
-                          --infer-succeeds | --recency-first]
+                          --infer-succeeds | --recency-first |
+                          --winner-only-precedence]
 Each bug flag must produce a counterexample; the script exits 0 only when the
 spec mode passes everything and a bug mode finds its violation.
 """
@@ -58,6 +62,7 @@ EXPECTED_BUG = {
     "outrank-observation": {"P2"},
     "infer-succeeds": {"T9"},
     "recency-first": {"P3"},
+    "winner-only-precedence": {"P4"},
 }
 if BUG is not None and BUG not in EXPECTED_BUG:
     sys.exit(f"unknown mode --{BUG}")
@@ -195,9 +200,14 @@ def project(assertions, t, policy="structural", subject="a", functional=True, re
         rows[c] = {"status": status, "sup": sup}
     conflict = [c for c in cands if rows[c]["sup"] and rows[c]["status"] != "uncertain"]
     if functional and len(conflict) > 1:
-        winner = precedence(eligible, rows, conflict, subject) if policy == "memory-default" else None
+        if policy == "memory-default":
+            winner, outranked = precedence(eligible, rows, conflict, subject)
+        else:
+            winner, outranked = None, set()
         for c in conflict:
-            if winner is None:
+            if c in outranked:
+                rows[c]["status"] = "uncertain"
+            elif winner is None:
                 rows[c]["status"] = "contested"
             elif c != winner:
                 rows[c]["status"] = "uncertain"
@@ -222,11 +232,24 @@ def precedence(assertions, rows, conflict, subject):
         return newest(a_) > newest(b_)
 
     order = (recency, spec, first_person) if BUG == "recency-first" else (spec, first_person, recency)
+    if BUG == "winner-only-precedence":
+        for rule in order:
+            winners = [a_ for a_ in conflict if all(b_ == a_ or rule(a_, b_) for b_ in conflict)]
+            if len(winners) == 1:
+                return winners[0], {c for c in conflict if c != winners[0]}
+        return None, set()
+
+    frontier = list(conflict)
+    outranked = set()
     for rule in order:
-        winners = [a_ for a_ in conflict if all(b_ == a_ or rule(a_, b_) for b_ in conflict)]
-        if len(winners) == 1:
-            return winners[0]
-    return None
+        undominated = [a_ for a_ in frontier if not any(b_ != a_ and rule(b_, a_) for b_ in frontier)]
+        for c in frontier:
+            if c not in undominated:
+                outranked.add(c)
+        frontier = undominated
+        if len(frontier) == 1:
+            return frontier[0], outranked
+    return None, outranked
 
 
 # ---------------------------------------------------------------- the domain
@@ -421,6 +444,20 @@ def check_scenarios():
     res = project([OLD_SAY, NEW_SEE], 3.5, policy="memory-default", subject="a")
     if res != {"v1": "uncertain", "v2": "accepted"}:
         fail("P3", f"recency did not decide between an old statement and a newer observation: {res}")
+    # P4 undominated frontier: two incomparable scoped claims eliminate a newer
+    # global claim on Rule 1 rather than letting recency pick the global default
+    SCOPED_A = A("a", "v_proj", "support", None, None, 0, mode="stated", ctx=("proj",))
+    SCOPED_B = A("a", "v_env", "support", None, None, 0, mode="stated", ctx=("env",))
+    NEWER_GLOBAL = A("a", "v_global", "support", None, None, 3, mode="stated", ctx=())
+    res_tie = project([SCOPED_A, SCOPED_B, NEWER_GLOBAL], 3.5, policy="memory-default",
+                      subject="a", request_ctx=("proj", "env"))
+    if res_tie != {"v_proj": "contested", "v_env": "contested", "v_global": "uncertain"}:
+        fail("P4", f"dominated global claim was not eliminated by incomparable scoped claims: {res_tie}")
+    SCOPED_B_NEWER = A("a", "v_env", "support", None, None, 1, mode="stated", ctx=("env",))
+    res_rec = project([SCOPED_A, SCOPED_B_NEWER, NEWER_GLOBAL], 3.5, policy="memory-default",
+                      subject="a", request_ctx=("proj", "env"))
+    if res_rec != {"v_proj": "uncertain", "v_env": "accepted", "v_global": "uncertain"}:
+        fail("P4", f"newer global claim beat surviving scoped frontier: {res_rec}")
     # T9 scenario: two inferences never make a world change (structural: contested;
     # memory-default: recency, with the older still eligible)
     I1 = A("brain", "v1", "support", None, None, 0, mode="inferred")
@@ -456,7 +493,7 @@ def main():
         sys.exit(1)
     print(f"temporal: {size} witnessed assertions, {pairs} pairs exhaustive, {inferences} inferences x "
           f"{size} witnessed = {inference_pairs} pairs (T9), {sampled} sampled triples from an extended "
-          f"universe of {extended}; T1-T9, P1-P3 hold")
+          f"universe of {extended}; T1-T9, P1-P4 hold")
 
 
 if __name__ == "__main__":

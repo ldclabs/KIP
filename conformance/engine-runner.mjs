@@ -118,19 +118,47 @@ export function flatten(envelope, expectedCount) {
   return { result: results[0].result ?? null }
 }
 
+function buildOperation(spec, parameters = {}) {
+  if (spec.control !== undefined) {
+    return {
+      language: spec.language ?? 'CONTROL',
+      control: spec.control,
+      ...(Object.keys(parameters).length ? { parameters } : {})
+    }
+  }
+  if (spec.ast !== undefined) {
+    return {
+      ...(spec.language ? { language: spec.language } : {}),
+      ast: spec.ast,
+      parameters
+    }
+  }
+  return {
+    ...(spec.language ? { language: spec.language } : {}),
+    command: spec.command,
+    parameters
+  }
+}
+
 const request = (command, parameters = {}, extra = {}) =>
   ({ kip: '2.0', operations: [{ command, parameters }], ...extra })
 
 /**
- * A case's request: its one `command`, or its `operations` in order, each with
- * the fixture's captured parameters under its own. The envelope supplies the
- * rest — for a batch, the `execution` block §75 requires.
+ * A case's request: its one `command` / `ast` / `control`, or its `operations`
+ * in order, each with the fixture's captured parameters under its own. The
+ * envelope supplies the rest — for a batch, the `execution` block §75 requires.
  */
 export function caseRequest(testCase, parameters = {}) {
-  if (!testCase.operations) return request(testCase.command, { ...parameters, ...testCase.params }, testCase.envelope ?? {})
+  if (!testCase.operations) {
+    return {
+      kip: '2.0',
+      operations: [buildOperation(testCase, { ...parameters, ...testCase.params })],
+      ...(testCase.envelope ?? {})
+    }
+  }
   return {
     kip: '2.0',
-    operations: testCase.operations.map(op => ({ command: op.command, parameters: { ...parameters, ...op.params } })),
+    operations: testCase.operations.map(op => buildOperation(op, { ...parameters, ...op.params })),
     ...(testCase.envelope ?? {})
   }
 }

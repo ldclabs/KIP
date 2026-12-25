@@ -67,10 +67,13 @@ means "no later than the claim" — and let `at` carry the statement's time; nev
 invented instant. A value that simply stopped is the same actor's `stance: "reject"`
 from the end. Scoped revisions keep `context: :contexts` on the ASSERT.
 
-A preference is a `prefers` claim whose option is a Concept typed by its kind
-(`ColorScheme`, `Editor`): a newer preference of one kind succeeds the older. When no
-installed type names the kind, `DEFINE CONCEPT TYPE` it first; never type options with
-a catch-all such as `Topic`, under which every preference would compete with every other.
+A preference is a `prefers` claim (`functional_by: "object_kind"`): for everyday options
+use the standard `Choice` Concept Type with required immutable `attributes.kind` (for
+example `key: "color_scheme:dark"`, `attributes: {kind: "color_scheme"}`) so a newer
+preference succeeds the older within its kind without needing `DEFINE CONCEPT TYPE`.
+Domain-specific option types (`ColorScheme`, `Editor`) also work; never put unrelated
+options under an unpartitioned catch-all such as `Topic`, under which every preference
+would compete with every other.
 
 A relation no package names is added once with `DEFINE PREDICATE` (Spec §20.16) **only**
 when the relation genuinely requires slot queries (`BELIEF SLOT`), temporal succession, or

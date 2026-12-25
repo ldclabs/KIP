@@ -21,7 +21,7 @@ The ten `design/` notes and `KIP-2.0-Architecture.md` are informative. The `desi
 The following artifacts are normative companions to this Specification:
 
 - `grammar/KIP-2.0-KQL.ebnf`, `grammar/KIP-2.0-KML.ebnf`, `grammar/KIP-2.0-META.ebnf` — normative syntax
-- `schemas/kip-request.schema.json`, `schemas/kip-response.schema.json`, `schemas/kip-change-envelope.schema.json` — normative wire shapes
+- `schemas/kip-request.schema.json`, `schemas/kip-exec-ast.schema.json`, `schemas/kip-response.schema.json`, `schemas/kip-change-envelope.schema.json` — normative wire shapes
 - `schemas/kip-common.schema.json`, `schemas/kip-projection.schema.json`, `schemas/kip-cognitive-records.schema.json`, `schemas/kip-element.schema.json`, `schemas/kip-capsule.schema.json`, `schemas/kip-schema-package.schema.json` — shared definitions, result and artifact shapes
 - `profiles/CognitiveMemoryProfile-2.0.md` and `profiles/cognitive-memory-2.0.0.schema.json` — the standard Profile and its package
 - `profiles/general-domain-1.0.0.schema.json` — a minimal general-purpose domain package (people, places, organizations)
@@ -1969,6 +1969,11 @@ functional_by         "object_type" → functional within each partition of cand
                               (§25.1); MUST NOT be combined with functional: true, and the
                               object MUST be declared as Concepts ({kinds: ["Concept"]} or
                               concept_types): a Literal has no Concept Type to partition by
+                      "object_kind" → functional within each partition identified by
+                              (Concept Type lineage, object.attributes.kind) when
+                              object.attributes.kind is a non-empty string, falling back
+                              to Concept Type lineage when attributes.kind is absent;
+                              same constraints on functional and Concept objects apply
 open_world            true  → absence of a Proposition means insufficient (§24)
                       false → the Space's snapshot is authoritative for this Predicate
                               and absence may be read as closed-world (§24.2)
@@ -1984,7 +1989,7 @@ temporal_conflict     "overlapping_valid_time" → two accepted values conflict 
 
 Defaults when a field is absent: `functional: false`, `functional_by` absent, `open_world: true`, `complete: false`, `boolean_completeness: false`, `temporal_conflict: "overlapping_valid_time"`. A Projection Policy MAY be stricter than a declaration, never looser: it cannot treat an `open_world: true` Predicate as closed.
 
-A **slot** is the subject–predicate pair of a functional Predicate; for a `functional_by` Predicate it is the subject–predicate–partition triple. Every rule this Specification states about a functional slot — conflict sets (§25.1), `complete`, temporal succession (§25.4), `BELIEF SLOT` (§47) — applies per partition. `functional_by` exists for relations such as a preference among alternatives: two options of one kind compete, while preferences over different kinds coexist. The partition is the option's Concept Type, so an option Concept MUST be typed by its kind (a color scheme, an editor), never by a catch-all type: options that share a catch-all type are one partition, and the newer would end the older whatever they are about. Where no installed package names the kind, the draft vocabulary supplies it (§20.16).
+A **slot** is the subject–predicate pair of a functional Predicate; for a `functional_by` Predicate it is the subject–predicate–partition triple. Every rule this Specification states about a functional slot — conflict sets (§25.1), `complete`, temporal succession (§25.4), `BELIEF SLOT` (§47) — applies per partition. `functional_by` exists for relations such as a preference among alternatives: two options of one kind compete, while preferences over different kinds coexist. Under `"object_type"`, the partition is the option's Concept Type lineage; under `"object_kind"` (used by the Cognitive Memory Profile's `prefers`), an option Concept MAY either carry a specific Concept Type (`ColorScheme`, `Editor`) or use the standard `Choice` Concept Type with an immutable `attributes.kind` discriminator (for example `"color_scheme"` or `"editor"`), avoiding a new schema definition per everyday preference kind while keeping distinct kinds in separate partitions. Where a deployment needs typed attributes or relations beyond `Choice`, the draft vocabulary supplies a new Concept Type (§20.16).
 
 ---
 
@@ -2012,7 +2017,7 @@ Rules:
 - The definition is the body of the package definition of that kind (`schemas/kip-schema-package.schema.json`) without `ref` and `kind`, which the runtime supplies. Both kinds REQUIRE a string `description`: it is the only meaning a later reader of the symbol gets. Parameters are bound before any check, and a member not listed below fails `ConstraintViolation`.
 - A draft Predicate MAY declare `subject`, `object`, `functional`, `functional_by`, `open_world`, `complete`, `boolean_completeness` and `temporal_conflict` with the meanings and defaults of §20.15. An omitted `subject` or `object` leaves that endpoint unconstrained, so `functional_by`, which partitions by the object's Concept Type, needs a declared Concept object. It MUST NOT declare `open_world: false` or `complete: true`: a closed-world reading and exclusive-value completeness are claims about authority over the data, which only an installed package makes.
 - A draft Concept Type MAY declare `attributes: {open: true, fields: {...}}`, each field declaring `type` — a §9.2 name or an array of them — and optionally `description`. It declares no required attributes, no other field members, no Facets and no Structural Fields; its attributes are open and optional.
-- `DEFINE` is a standalone operation. It MUST NOT appear inside `MUTATE` or in an `atomic` request with other operations (§75.3). It commits as its own transaction, advances `schema_environment_version`, publishes a `schema` control change (§36.1) and makes the symbol resolvable for later operations. Its result is `{ref, schema_environment_version}`: the new symbol's exact reference and the environment version the definition created. `DEFINE` has no `CLIENT KEY`: a retried request is deduplicated by its `idempotency_key` (§34), and a repeated definition without one fails `SchemaSymbolConflict`, even when it is identical.
+- `DEFINE` is a standalone operation. It MUST NOT appear inside `MUTATE` or in an `atomic` request with other operations (§75.3). It commits as its own transaction, advances `schema_environment_version`, publishes a `schema` control change (§36.1) and makes the symbol resolvable for later operations — including subsequent operations in the same `execution.mode: "sequence"` request (§75.2). Its result is `{ref, schema_environment_version}`: the new symbol's exact reference and the environment version the definition created. `DEFINE` has no `CLIENT KEY`: a retried request is deduplicated by its `idempotency_key` (§34), and a repeated definition without one fails `SchemaSymbolConflict`, even when it is identical.
 - The draft package has one fixed version, `kip://local/draft@0.0.0`: a draft symbol never changes after it is defined, so a version number would carry no information, and one version keeps every draft symbol out of Capsule embeddings, Schema Locks and `DESCRIBE PACKAGE` as a growing list of versions. Elements persist that exact reference (§20.4). Each `DEFINE` still advances `schema_environment_version`, which is what caches and bases key on.
 - The draft package is synthesized by the runtime, per Space, from the Space's Schema Environment history, never installed Nexus-wide. From its first `DEFINE` it is part of every later Schema Environment of the Space; activating or migrating other packages never removes it. `LIST SCHEMA PACKAGES` and `DESCRIBE PACKAGE` report it with status `active`, its definitions so far and an `integrity.content_digest` the runtime computes under `kip-jcs-safe-v1` (§37.7), so its digest changes with every `DEFINE` while its reference does not.
 - Promotion is a Schema migration under `manage_schema`, recorded in the Space's Schema Environment: a lineage mapping from the draft symbol to a symbol of the same kind in an installed package, with the rename semantics of §20.14. It is never declared inside a package artifact — a portable package cannot name one Space's draft symbols. Nothing is promoted implicitly, and a draft symbol is promoted at most once. `DESCRIBE SCHEMA ENVIRONMENT` reports the promotions as `lineage_maps`, one entry `{kind, from, to}` per promoted symbol, from its draft lineage (`kip://local/draft/<name>`) to its target lineage — the entry names the kind because symbol kinds are separate namespaces and a lineage identity does not; an `AS OF` read before a promotion does not see it. Afterwards every rule that matches by lineage (§20.14) treats the two lineages as one, while elements written under the draft symbol keep their exact `kip://local/draft@0.0.0/<name>` reference and stay readable through its lineage.
@@ -2195,11 +2200,11 @@ The structural baseline (§21.10) resolves no conflict: two eligible, materially
                          than the greatest start key among B's eligible support
 ```
 
-The rules apply in order: the first rule under which one candidate prevails over every other candidate of the conflict set decides it. A candidate that prevails receives its candidate status as its final status; each candidate it prevails over becomes `uncertain` with the uncertainty reason `outranked` and a ledger entry naming the rule, never `rejected`, because no opposition was asserted. When no candidate prevails over all others — under rule 3, when the greatest start keys tie — the conflict stands and every candidate in it remains `contested`. The policy uses no numbers: `score` is `null`, and two runtimes given the same visible state produce the same status, `leading` and ledger.
+The rules apply in order by **undominated frontier filtering**: at each rule, every surviving candidate that is strictly prevailed over by at least one other surviving candidate is eliminated as `uncertain` with the uncertainty reason `outranked` and a ledger entry naming the rule and the prevailing candidate(s) — never `rejected`, because no opposition was asserted. Only the undominated frontier advances to the next rule. If a single candidate remains in the frontier, it prevails and receives its candidate status as its final status; if two or more mutually incomparable candidates survive after rule 3 (for example, when greatest start keys tie), the conflict stands among those surviving frontier candidates and each remains `contested`, while candidates eliminated at an earlier rule stay `uncertain` (`outranked`). The policy uses no numbers: `score` is `null`, and two runtimes given the same visible state produce the same status, `leading` and ledger.
 
 Rule 3 is the cross-actor counterpart of temporal succession: succession lets an actor's later value end that actor's earlier one, and recency lets the value most recently claimed to hold prevail when different actors' values conflict — a device's old observation against the person's newer statement, or two instruments' readings. It compares when values were claimed to hold, never when the Brain wrote them (§13.2), so a late-recorded old claim never wins by being recorded last. Rules 1 and 2 come first, so a person's own statement still prevails over newer hearsay and a task instruction over a newer general one:
 
-- Because succession lines are partitioned by `(actor, context_refs)` (§25.4), a newer global claim (`context_refs: []`) does not end an active context-specific claim. Rule 1 gives a scoped candidate precedence only when it prevails over every other candidate in the conflict set. If scoped rivals have incomparable context sets and no candidate wins Rule 1, later rules can select a general candidate; that changes final belief without ending the scoped claims. Revising or lifting a scoped claim itself requires a new Assertion or retraction in that same `context_refs` scope.
+- Because succession lines are partitioned by `(actor, context_refs)` (§25.4), a newer global claim (`context_refs: []`) does not end an active context-specific claim. Under undominated frontier filtering, Rule 1 eliminates a global candidate whenever at least one active context-specific candidate matches the basis — even when two active scoped rivals have mutually incomparable non-empty context sets — so a newer global default never outranks scoped instructions under Rule 3. Revising or lifting a scoped claim itself requires a new Assertion or retraction in that same `context_refs` scope.
 - Rule 2 protects first-person testimony against third-party `stated` or `inferred` hearsay, while stepping aside when the rival has `mode: "observed"` so that a newer observation can prevail under Rule 3. Where a third-party institutional or environmental report should outweigh an older self-report without direct observation, a deployment models the relation from the authoritative subject or uses a versioned `weighted_projection` policy.
 - An `inferred` Assertion without a written `from` does not narrow earlier intervals by temporal succession (§25.4), and when outranked under Rule 3 becomes `uncertain` (`outranked`) rather than `insufficient`, so no world-time change boundary is invented. Formation workflows that derive an `inferred` claim from dated sources SHOULD set `from` (or a `from` bound) from those sources rather than relying on the inference run's `asserted_at`.
 
@@ -3490,30 +3495,6 @@ Two rules are restated here because the rest of the Core depends on them. A Caps
 
 ---
 
-# 38. Capsule Identity Model
-
-See the Capsule companion, §38.
-
----
-
-# 39. Capsule Import Modes
-
-See the Capsule companion, §39.
-
----
-
-# 40. Capsule Closure and External References
-
-See the Capsule companion, §40.
-
----
-
-# 41. Capsule Export/Import Pipeline
-
-See the Capsule companion, §41.
-
----
-
 # 42. KQL — Cognitive Query Language
 
 ## 42.1 Purpose
@@ -4078,9 +4059,11 @@ A read MUST NOT create the Proposition.
 ```prolog
 ?slot BELIEF SLOT (
   ?subject,
-  "predicate"
+  "predicate" [, "partition"]
 )
 ```
+
+For a `functional_by` Predicate (§20.15), omitting the optional third argument produces one binding row per active partition of `?subject` and `"predicate"`; supplying `"partition"` (matching either the `attributes.kind` discriminator under `"object_kind"`, a local Concept Type name, or an exact Concept Type reference/lineage) restricts evaluation to that single partition and reports its resolved `partition` identifier on the returned `Slot` object. For a non-`functional_by` Predicate, supplying a third argument fails `ConstraintViolation`.
 
 ---
 
@@ -4206,9 +4189,12 @@ WITH EPISTEMIC {
   context_refs: [],
   include_historical: false,
   include_hypothetical: false,
+  include_imported: false,
   explanation: "summary"
 }
 ```
+
+`include_historical`, `include_hypothetical` and `include_imported` are boolean options defaulting to `false`. Assertions with `mode: "imported"` are excluded from ordinary belief projection by default (`include_imported: false`) so unreviewed Capsule or migration imports never silently become local belief; setting `include_imported: true` admits non-quarantined, evidence-backed `imported` Assertions as eligible candidates without granting trust, first-person standing (§21.13 Rule 2) or authority.
 
 ---
 
@@ -4827,7 +4813,7 @@ Insertions, removals and eligibility changes that affect the selection — inclu
 
 Extraction or attribution can be wrong while the captured source is right: the Brain recorded that Alice said something she never said. That is neither Alice's retraction nor a correction of sound Evidence, and it MUST NOT be written as either.
 
-A runtime advertising `recording_repair` (§67.4) provides a protected operation with the `RecordingRepair` input shape (`schemas/kip-cognitive-records.schema.json`). It requires `repair_recording` (§29) plus the ordinary permissions for any replacement Assertions; neither recording attribution nor `update` confers repair authority. By default it is limited to the authenticated recorder's own source-backed outputs; broader review requires an explicit protected grant.
+A runtime advertising `recording_repair` (§67.4) provides a protected operation with the `RecordingRepair` input shape (`schemas/kip-cognitive-records.schema.json`), invoked over the standard wire envelope as a `CONTROL` operation with `action: "repair_recording"` (§73.2). It requires `repair_recording` (§29) plus the ordinary permissions for any replacement Assertions; neither recording attribution nor `update` confers repair authority. By default it is limited to the authenticated recorder's own source-backed outputs; broader review requires an explicit protected grant.
 
 In one transaction the engine MUST verify the immutable source identity and digest, the source locator, the recorder's origin, the expected versions, the replacement's reference closure and the actor/context bindings; it then appends a terminal `recording_repair` Activity and a protected invalidation of the wrong extraction, exposed as the governed virtual field `_system.recording_validity` (`valid | invalidated`, with a discoverable `repair_ref` or `null`). The invalidation advances the affected element's version without rewriting its epistemic payload; the source bytes, the original Assertion payload and the actor's lifecycle are preserved. Current projection excludes the invalidated extraction and its dependents become `needs_review` (§57.6); raw history identifies the repair, and historical reads use the repair state at their snapshot under current authorization. Repair advances the Space sequence and the relevant control coordinates (§36.1).
 
@@ -5136,7 +5122,7 @@ Payload purge is the data-minimization instrument: a Space can discard observed 
 
 ## 60.7 Semantic erasure
 
-Payload purge is not semantic forgetting. A user-level forgetting operation that must remove what the Brain learned from a source — not only the source bytes — runs an **ErasurePlan** (`schemas/kip-cognitive-records.schema.json`) under `purge` authority. The plan states its scope (`payload_only` or `semantic_forgetting`; a Memory Interface `forget` request with `mode: "semantic"` compiles to `scope: "semantic_forgetting"`), basis and matched source events, and enumerates the retained semantic copies, dependent summaries, replay artifacts, indexes and caches, runtime-held blobs and controlled backup copies in scope, together with holds, unavailable surfaces and prior external exports. A derived copy MAY need redaction or replacement rather than deletion of an unrelated whole record. Every step keeps enough non-content audit to prove what was done where policy allows.
+Payload purge is not semantic forgetting. A user-level forgetting operation that must remove what the Brain learned from a source — not only the source bytes — runs an **ErasurePlan** (`schemas/kip-cognitive-records.schema.json`, wire `CONTROL` action `"erasure_plan"`, §73.2) under `purge` authority. The plan states its scope (`payload_only` or `semantic_forgetting`; a Memory Interface `forget` request with `mode: "semantic"` compiles to `scope: "semantic_forgetting"`), basis and matched source events, and enumerates the retained semantic copies, dependent summaries, replay artifacts, indexes and caches, runtime-held blobs and controlled backup copies in scope, together with holds, unavailable surfaces and prior external exports. A derived copy MAY need redaction or replacement rather than deletion of an unrelated whole record. Every step keeps enough non-content audit to prove what was done where policy allows.
 
 The executor revalidates authorization, holds and closure against concurrent writes, checkpoints bounded batches, invalidates materializations and verifies every in-scope controlled surface. Its outcome is `completed`, `partial` or `blocked`, with a coverage manifest and receipts; `completed` is forbidden while any in-scope controlled copy, pending backup erasure or unprocessed dependency remains. Erasure never claims to recall prior external exports (§60.6). Re-ingestion of an erased source event is prevented within the stated retention policy by a non-content source-event tombstone; a new authorized observation is a separate policy decision. A replay whose inputs were erased reports them unavailable and never fabricates a successful recomputation.
 
@@ -5523,7 +5509,7 @@ bounded               subject to retention, and to semantic erasure plans (§60.
 append-only           entries are never rewritten; a host records them explicitly
 ```
 
-The host or Memory Interface Adapter records `retrieved` for items it returned and `used` for the `used_refs` of a DecisionRecord (Profile §6.4). Maintenance reads the log in bounded batches and writes reinforcement explicitly (§59.1). Use reaches `memory_strength` or `utility` through two explicit channels only — a DecisionRecord's `used_refs` and this log — and a runtime MUST NOT derive either from reads it did not log; a Brain without the log still reinforces explicitly from what its own decisions record.
+The host or Memory Interface Adapter records `retrieved` for items it returned and `used` for the `used_refs` of a DecisionRecord (Profile §6.4). Maintenance reads the log in bounded batches (via the wire `CONTROL` action `"read_exposures"`, §73.2) and writes reinforcement explicitly (§59.1). Use reaches `memory_strength` or `utility` through two explicit channels only — a DecisionRecord's `used_refs` and this log — and a runtime MUST NOT derive either from reads it did not log; a Brain without the log still reinforces explicitly from what its own decisions record.
 
 ---
 
@@ -5568,6 +5554,8 @@ Enumeration itself is governed.
 ```text
 serializable_isolation      §32.2
 atomic_batch                §75.3   several operations in one Transaction
+exec_ast                    §73.2   pre-lowered structured Operation.ast execution
+control_operations          §73.2   structured language: "CONTROL" administrative operations
 idempotency_retention       §34.5   value: the retention window, e.g. {"seconds": 86400}
 historical_reads            §48, §100
 historical_search           §66.1, §43.8
@@ -5862,7 +5850,7 @@ tx_id
 
 # 73. Operation
 
-Recommended:
+Recommended text form:
 
 ```json
 {
@@ -5874,7 +5862,7 @@ Recommended:
 }
 ```
 
-`op_id` is request-local.
+`op_id` is request-local. Each operation supplies exactly one payload form (`schemas/kip-request.schema.json#/$defs/Operation`): a text `command` (`KQL`, `KML` or `META`), a pre-lowered structured `ast` (`KQL`, `KML` or `META`), or a structured `control` payload (`language: "CONTROL"`).
 
 ---
 
@@ -5883,6 +5871,20 @@ Recommended:
 The runtime MUST parse/classify actual semantics.
 
 A caller-supplied language label cannot downgrade a write into read-only semantics.
+
+---
+
+## 73.2 Structured AST and CONTROL operations
+
+Two optional structured payload forms share the standard request, authentication, authorization, idempotency and receipt envelope without extending KML text syntax:
+
+1. **Pre-lowered executable AST (`Operation.ast`, capability `exec_ast`).** For `language` in `KQL | KML | META`, a deterministic host builder MAY submit `ast` conforming to `schemas/kip-exec-ast.schema.json` (`urn:kip:2.0:schema:exec-ast`) in place of `command`. The runtime MUST validate and classify `ast` under the exact same Schema, parameter-binding, authorization and transaction rules as lowered text.
+2. **Protected control-plane operations (`Operation.control`, `language: "CONTROL"`, capability `control_operations`).** Administrative and audit actions that deliberately stay outside model-authored KML are invoked through `control.action` (`schemas/kip-request.schema.json#/$defs/ControlOperation`):
+   - `repair_recording`: executes a `RecordingRepair` (§57.8; requires `recording_repair` capability and `repair_recording` permission).
+   - `read_exposures`: reads bounded `ExposureRecord` pages (`after_seq`, `limit`, `cursor`) from the exposure log (§66.8; requires `exposure_log` capability and `read_audit` permission).
+   - `promote_draft`: records a `lineage_maps` promotion `{kind, from, to}` from `kip://local/draft/<name>` to an installed symbol (§20.16; requires `manage_schema` permission).
+   - `set_quarantine`: sets or releases Governance quarantine (`quarantined: boolean`, `reason`) on target elements (§29.7, §31.6; requires `quarantine` permission).
+   - `erasure_plan`: executes or resumes a governed `ErasurePlan` (§60.7; requires `purge` permission).
 
 ---
 
@@ -6953,382 +6955,22 @@ Remember:
 
 ---
 
-# Appendix A. KQL Grammar Sketch
-
-Non-normative EBNF-style consolidation:
-
-```text
-query :=
-    FIND "(" projection_list ")"
-    WHERE "{" where_clause* "}"
-    as_of_clause?
-    for_time_clause?
-    epistemic_clause?
-    order_clause?
-    limit_clause?
-    cursor_clause?
-
-where_clause :=
-      concept_pattern
-    | proposition_pattern
-    | assertion_pattern
-    | evidence_pattern
-    | activity_pattern
-    | structural_pattern
-    | belief_pattern
-    | belief_slot_pattern
-    | search_pattern
-    | filter_clause
-    | not_clause
-    | optional_clause
-    | union_clause
-
-concept_pattern :=
-    variable ("CONCEPT")? object_pattern
-
-proposition_pattern :=
-    variable? ("PROPOSITION")? proposition_tuple
-
-proposition_tuple :=
-      "(" term "," predicate_term "," term ")"
-    | "(" "id" ":" scalar ")"
-
-assertion_pattern :=
-    variable "ASSERTION" object_pattern
-
-evidence_pattern :=
-    variable "EVIDENCE" object_pattern
-
-activity_pattern :=
-    variable "ACTIVITY" object_pattern
-
-structural_pattern :=
-    variable? "STRUCTURAL"
-    "(" term "," structural_field "," term ")"
-
-belief_pattern :=
-      variable "BELIEF" "(" variable ")"
-        (* the inner variable must be bound to a Proposition *)
-    | variable "BELIEF" "(" "id" ":" scalar ")"
-        (* same id form as proposition_tuple *)
-    | variable "BELIEF"
-      "(" term "," predicate_term "," term ")"
-        (* exact predicate only — no raw path *)
-
-belief_slot_pattern :=
-    variable "BELIEF" "SLOT"
-    "(" term "," predicate_term ")"
-
-search_pattern :=
-    variable "SEARCH" search_kind value
-    ("WITH TYPE" value)? ("WITH PREDICATE" value)?
-    ("MODE" value)? ("THRESHOLD" value)?
-    limit_clause
-        (* required LIMIT bounds the candidates; never inside NOT (§43.8) *)
-
-as_of_clause :=
-    "AS OF SEQ" value
-
-for_time_clause :=
-    "FOR TIME" value
-
-epistemic_clause :=
-    "WITH EPISTEMIC" object_literal
-
-predicate_term :=
-    predicate_atom path_quantifier?
-    ("|" predicate_atom path_quantifier?)*
-        (* raw predicate paths are legal only inside proposition_tuple;
-           BELIEF / BELIEF SLOT take a bare predicate_atom *)
-
-predicate_atom :=
-    string | parameter | variable
-
-path_quantifier :=
-    "{" integer ("," integer?)? "}"
-```
-
-The normative parser grammars ship with this Specification as [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf), [`grammar/KIP-2.0-KML.ebnf`](./grammar/KIP-2.0-KML.ebnf) and [`grammar/KIP-2.0-META.ebnf`](./grammar/KIP-2.0-META.ebnf). Where a sketch in these appendices is less complete than its EBNF, the EBNF governs syntax. Productions referenced but not spelled out here (`structural_field`, `order_clause`, `limit_clause`, `cursor_clause`, `scalar`, `value`, …) are defined in [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf).
-
----
-
-# Appendix B. KML Grammar Sketch
-
-Non-normative:
-
-```text
-kml_statement :=
-      mutate_statement
-    | create_concept
-    | upsert_concept
-    | ensure_proposition
-    | assert_statement
-    | create_evidence
-    | create_assertion
-    | create_activity
-    | update_statement
-    | transition_statement
-    | set_retention
-    | purge_statement
-    | purge_payload_statement
-    | merge_concept
-    | define_statement
-
-mutate_statement :=
-    "MUTATE" "{"
-      mutation_clause*
-    "}"
-    (* mutation_clause: any kml_statement except mutate_statement
-       and define_statement *)
-
-ensure_proposition :=
-    "ENSURE PROPOSITION" handle?
-    "(" term "," predicate_term "," term ")"
-    expect_version_clause*
-    (* EXPECT VERSION 0 is the create-only form, §35.2 *)
-
-assert_statement :=
-    "ASSERT" handle?
-    "(" term "," predicate_term "," term ")"
-    assignment_object
-    ("SUPERSEDING" target)?
-    (* normative sugar, §55.1 *)
-
-update_statement :=
-    "UPDATE" target
-    update_action+
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    (* a ?variable target is bound by WHERE; a direct target may omit it *)
-
-transition_statement :=
-    "TRANSITION" target
-    "TO" value
-    ("BY" target)?
-    set_fields_clause?
-    set_structural_clause?
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    (* the quoted state names the move, §52.5; BY only for
-       superseded / corrected; SET clauses only for Activity states *)
-
-set_retention :=
-    "SET RETENTION" target
-    assignment_object
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-
-purge_statement :=
-    "PURGE" target
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    ("REFERENCE POLICY" value)?
-    "CONFIRM" "\"PURGE\""
-
-purge_payload_statement :=
-    "PURGE PAYLOAD" target
-    ("WHERE" "{" where_clause* "}")?
-    limit_clause?
-    expect_version_clause*
-    "CONFIRM" "\"PURGE\""
-        (* Evidence bytes only; the element survives, so there is
-           no REFERENCE POLICY clause *)
-
-merge_concept :=
-    "MERGE CONCEPT" target
-    "INTO" target
-    ("WHERE" "{" where_clause* "}")?
-    expect_version_clause*
-        (* no limit_clause: source and target are already named *)
-
-define_statement :=
-    "DEFINE" ("PREDICATE" | "CONCEPT TYPE") symbol object_literal
-        (* standalone only: commits alone (§20.16) *)
-```
-
-The normative grammar MUST preserve declarative local-handle semantics and forward references within MUTATE.
-
----
-
-# Appendix C. META Grammar Sketch
-
-Non-normative:
-
-```text
-meta_statement :=
-      describe_statement
-    | list_statement
-    | search_statement
-    | verify_statement
-    | validate_statement
-    | preview_statement
-    | history_statement
-    | changes_statement
-    | export_capsule_statement
-
-describe_target :=
-      PRIMER
-    | PROTOCOL
-    | CAPABILITIES
-    | SPACE
-    | SCHEMA_ENVIRONMENT
-    | PACKAGE
-    | TYPE
-    | PREDICATE
-    | FACET
-    | STRUCTURAL_FIELD
-    | COMPATIBILITY
-    | ERROR
-    | TRANSACTION
-    | SNAPSHOT
-        (* DESCRIBE SNAPSHOT [AS OF SEQ :s | AT TIME :t], §68 *)
-    | EPISTEMIC_POLICY
-    | TRUST
-    | ACCESS
-    | CAPSULE
-
-list_target :=
-      SPACES
-    | SCHEMA_PACKAGES
-    | TYPES
-    | PREDICATES
-    | FACETS
-    | STRUCTURAL_FIELDS
-    | EPISTEMIC_POLICIES
-    | DEPENDENTS
-        (* LIST DEPENDENTS :id [DEPTH :n] [LIMIT :n] [CURSOR :c], §63.5 *)
-```
-
----
-
-# Appendix D. Runtime Envelope Schema Sketch
-
-Illustrative full-surface JSON shape (validates against `kip-request.schema.json`; an absent optional field is omitted entirely — explicit `null` is not used for optionality):
-
-```json
-{
-  "kip": "2.0",
-
-  "request_id": "req-42",
-
-  "space": {
-    "id": "space-id"
-  },
-
-  "compatibility_profile": "kip-1-compat",
-
-  "execution": {
-    "mode": "atomic",
-    "isolation": "serializable",
-    "idempotency_key": "formation:42"
-  },
-
-  "read": {
-    "snapshot_token": "opaque-snapshot-token"
-  },
-
-  "ingest": {
-    "evidence": [
-      {
-        "key": "msg",
-        "evidence_class": "user_statement",
-        "payload": "I prefer dark mode.",
-        "media_type": "text/plain",
-        "observed_at": "2026-08-14T01:00:00.000Z",
-        "source_actor": {"id": "concept-alice"},
-        "client_key": "message:msg-123"
-      }
-    ]
-  },
-
-  "preconditions": {
-    "space_seq": 1500,
-    "schema_environment_version": 17
-  },
-
-  "operations": [
-    {
-      "op_id": "op-1",
-      "language": "KQL",
-      "command": "...",
-      "parameters": {},
-      "options": {}
-    }
-  ],
-
-  "parameters": {},
-
-  "context": {
-    "purpose": "answer_user",
-    "risk": "low",
-    "locale": "en-US",
-    "client": "anda-brain/2.0"
-  },
-
-  "requires": {},
-
-  "options": {
-    "dry_run": false,
-    "deadline_ms": 10000
-  },
-
-  "extensions": {}
-}
-```
-
----
-
-# Appendix E. Response Schema Sketch
-
-Illustrative committed-write response (validates against `kip-response.schema.json`):
-
-```json
-{
-  "kip": "2.0",
-  "request_id": "req-42",
-  "status": "succeeded",
-
-  "execution": {
-    "mode": "atomic"
-  },
-
-  "results": [
-    {
-      "op_id": "op-1",
-      "status": "succeeded",
-      "result": {},
-      "context": {},
-      "warnings": []
-    }
-  ],
-
-  "context": {
-    "space_id": "space-1"
-  },
-
-  "snapshot": {
-    "space_id": "space-1",
-    "snapshot_seq": 1500
-  },
-
-  "receipt": {
-    "status": "committed",
-    "tx_id": "tx-900",
-    "space_id": "space-1",
-    "snapshot_seq": 1500,
-    "space_seq": 1501,
-    "committed_at": "2026-08-14T03:00:00.000Z"
-  },
-
-  "warnings": []
-}
-```
-
-A read-only response carries `"receipt": null` (and MAY carry `"snapshot": null` when no snapshot context applies). A top-level `error` object appears only in failed / outcome-unknown responses; it is omitted, never `null`, elsewhere.
+# Appendix A. Machine-Readable Grammars and Wire Schemas
+
+Former Appendices A–E duplicated subsets of the machine-readable grammars and JSON schemas and have been consolidated here to keep a single normative definition of syntax and wire shapes. Where any prose example in this Specification is less complete than the artifacts below, these normative files govern:
+
+| Surface | Normative artifact |
+| --- | --- |
+| KQL read syntax | [`grammar/KIP-2.0-KQL.ebnf`](./grammar/KIP-2.0-KQL.ebnf) |
+| KML mutation & draft-schema syntax | [`grammar/KIP-2.0-KML.ebnf`](./grammar/KIP-2.0-KML.ebnf) |
+| META introspection & grounding syntax | [`grammar/KIP-2.0-META.ebnf`](./grammar/KIP-2.0-META.ebnf) |
+| Request envelope & `CONTROL` operations | [`schemas/kip-request.schema.json`](./schemas/kip-request.schema.json) |
+| Pre-lowered executable AST (`Operation.ast`) | [`schemas/kip-exec-ast.schema.json`](./schemas/kip-exec-ast.schema.json) |
+| Response envelope & receipts | [`schemas/kip-response.schema.json`](./schemas/kip-response.schema.json) |
+| Change stream envelopes | [`schemas/kip-change-envelope.schema.json`](./schemas/kip-change-envelope.schema.json) |
+| Projection, records & element shapes | [`schemas/kip-projection.schema.json`](./schemas/kip-projection.schema.json), [`schemas/kip-cognitive-records.schema.json`](./schemas/kip-cognitive-records.schema.json), [`schemas/kip-element.schema.json`](./schemas/kip-element.schema.json) |
+
+Appendices F–J retain their letters so cross-document citations (`Appendix F.2`, `Appendix G.4`, `Appendix I`) remain stable.
 
 ---
 

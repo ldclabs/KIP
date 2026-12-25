@@ -54,7 +54,7 @@ Brain 可以嵌入在执行动作的智能体中、使用专职模型实现、�
 
 运行时认证与经授权的 Space 解析遵循 Core 规则。仅当连接具备安全默认值时，`space` 才是可选的。`scope.task_ref` 是已存在的经授权任务/上下文句柄；`context_refs` 是确切引用。适配器将其解析为 ProjectionBasis 的规范上下文集（规范 §25.3）。任务标签、主题字符串和消息内容**严禁**用于选择归属或权限。未知/模糊的范围报错或显式延期处理，绝不能静默拓宽。任务范围内的观测在抽取与巩固过程中保持范围限定（Profile §20.3）；单次任务的指令不会自动提升为持久的全局偏好。
 
-`source_ref` 命名宿主已捕获的不可变源：消息、工具轨迹、证据或暂存源工件。宿主提供其确切字节、源标识和摘要。模型引用该句柄，而非重新誊写载荷。它不是 URL 或凭证。缺失的源按存在中立（existence-neutrally）原则报错；捏造源角色、观察者身份和 `outcome` 密级分类绝不能绕过 Governance。
+`source_ref` 命名宿主已捕获的不可变源：消息、工具轨迹、证据或暂存源工件。宿主提供其确切字节、源标识和摘要。模型引用该句柄，而非重新誊写载荷。对于调用方尚未在带外预捕获句柄的独立宿主与 MCP Server，线协议 Schema 定义了仅面向宿主的 `stage` 操作（`schemas/kip-memory.schema.json#/$defs/StageInput`），在持久化不可变源字节前先行执行准入与留存检查，并返回 `{source_ref, content_digest, observed_at}`（或在策略要求跳过时返回 `disposition: "skipped"` 且不存储受禁字节）。`stage` 与 `status`（§5）是宿主传输辅助操作，而非面向模型的第六或第七种意图。`source_ref` 不是 URL 或凭证。缺失的源按存在中立（existence-neutrally）原则报错；捏造源角色、观察者身份和 `outcome` 密级分类绝不能绕过 Governance。
 
 变更请求**必须**携带幂等键。适配器/SDK **应当**从逻辑输入标识生成并保留该键；模型无需编造重试元数据。范围包括已认证的命名空间、Space 和意图。语义摘要涵盖意图、已解析范围和输入（包括不可变源标识/摘要）；排除传输层 `request_id` 和响应预算。
 ```text
@@ -81,7 +81,7 @@ Brain 可以嵌入在执行动作的智能体中、使用专职模型实现、�
 - `resume` 限定于当前任务范围：全局 WorkingState 在所请求的范围内进行过滤或重建，绝不作为另一个任务的工作上下文提供；且恢复简报必须（MUST）包含自该任务上次注意力游标以来在该范围内引发的注意力事项。
 - `attention` 返回 Brain 引发的注意力 —— 触发的 Watch（`watch_fired`）与到期的承诺（`commitment_due`），作为 `AttentionItem` 返回 —— 位于请求的 `attention_cursor` 之后，并附带新游标。每个条目均由某次提交引发：`watch_fire` Activity，或记录承诺到期的 `commitment_review` Activity —— 它按承诺与到期时间设键，因此同一到期时间只会引发一次（Profile §5.7、§17）；条目的 `raised_seq` 即为该提交的 `space_seq`。条目按 `(raised_seq, ref)` 顺序投递，游标标记最后投递的条目：一次提交可以引发多个条目，因此一页可能止于某个 `raised_seq` 的中间，下一页从该条目之后继续，而绝不跳过整个序号。游标绝不越过其所在页未返回的条目，空页返回所给的原游标。到期时间的流逝本身不会引发任何事项。主动记忆正是通过此机制在无需推送通道的情况下触达业务智能体；部署环境可以（MAY）额外通过其通告的推送传输协议投递相同条目。注意力召回是只读的：宿主持有游标，且消费条目不会改变记忆中的任何状态。**注意力条目不赋予任何权限**（Profile §5.11）；对其采取行动与任何其他行动一样，必须通过行动网关与 Governance 治理。
 - `input.context` 是调用方提供的瞬态情境，绝非隐式写入。`detail: "evidence"` 在当前 Governance 治理下展开目标；它不是第六种意图，也不修改任何状态。
-- **确定性实体简报（仅传 `target_ref` 而省略 `query`）。** 当处于 `answer` 或 `action` 模式的 `recall` 请求提供实体/Concept 句柄 `target_ref` 且省略 `query`（且 `target_ref` 并非 `continuation_ref` 或既有结果展开句柄）时，适配器必须（MUST）执行确定性、无模型参与的固定简报计划，而非调用自由规划大模型：按时间倒序有界读取涉及 `target_ref` 的双向 Proposition，在当前策略与作用域下计算每条命题的最终 `BELIEF` 投影，附带支撑 `Evidence` 引用（并在存在未解析证据时补充限定范围的 `SEARCH EVIDENCE`），并在当前 Governance 治理、完整 `RecallCoverage` 及 `after` 屏障约束下返回有界 `Briefing`。未知或不可见的 `target_ref` 须存在中立地报错（`NotFoundOrNotVisible`）或返回空授权简报，严禁泄露隐藏状态。
+- **确定性实体简报（仅传 `target_ref` 而省略 `query`）。** 当处于 `answer` 或 `action` 模式的 `recall` 请求提供实体/Concept 句柄 `target_ref` 且省略 `query`（且 `target_ref` 并非 `continuation_ref` 或既有结果展开句柄）时，适配器必须（MUST）执行确定性、无模型参与的固定简报计划，而非调用自由规划大模型：按时间倒序有界读取并去重涉及 `target_ref` 的双向 Proposition，在当前策略与作用域下计算每条命题的最终 `BELIEF` 投影，读取关联到 `target_ref`（通过 `committed_to`、`owed_to`、`involves`、`mentions`、`about`、`watches`）的已授权结构化记忆产物（`Commitment`、`Event`、`Insight` 与 `Watch`），附带支撑 `Evidence` 引用（并在存在未解析证据时补充限定范围的 `SEARCH EVIDENCE`），并在当前 Governance 治理、完整 `RecallCoverage` 及 `after` 屏障约束下返回有界 `Briefing`。未知或不可见的 `target_ref` 须存在中立地报错（`NotFoundOrNotVisible`）或返回空授权简报，严禁泄露隐藏状态。
 - `input.time` 将 `valid_at`（现实世界时间）与 `as_of_seq`（保留的认知历史）分离。历史读取需要底层能力与保留的历史控制状态支持（规范 §48.6）；不受支持的请求显式报错。比显式固定的 `as_of_seq` 更晚的 `after` 屏障报错 `PreconditionFailed`，而非无限等待或静默推进快照。
 
 **revise.** `change_kind` 指明源数据所描述的是三类历史中的哪一种（规范 §14.2）：
@@ -108,7 +108,7 @@ unspecified    由适配器决定并披露其选择；绝不基于猜测进行�
 
 ## 5. 处理回执与读取屏障 (Processing receipt and read barrier)
 
-成功的摄入在返回不透明的 `receipt_ref` 之前，持久记录其源与意图，以及其结果或挂起的工作。不可变的确认信息包含意图、Space 和 `accepted_seq`。它与 KIP 事务收据（Transaction Receipt）不同：一个记忆意图可能（MAY）在后续产生多个事务。具有相同键的重放返回原始确认；当前进度是独立识别的读取视图，绝不是重写的事务结果，因此在工作完成后，摄入重放可以（MAY）重复其原始确认，而带有 `after` 的 `recall` 则读取当前进度。
+成功的摄入在返回不透明的 `receipt_ref` 之前，持久记录其源与意图，以及其结果或挂起的工作。不可变的确认信息包含意图、Space 和 `accepted_seq`。它与 KIP 事务收据（Transaction Receipt）不同：一个记忆意图可能（MAY）在后续产生多个事务。具有相同键的重放返回原始确认；当前进度是独立识别的读取视图（通过只读 `status` 操作向宿主暴露，`schemas/kip-memory.schema.json#/$defs/StatusInput`），绝不是重写的事务结果，因此在工作完成后，摄入重放可以（MAY）重复其原始确认，而 `status` 或带有 `after` 的 `recall` 则读取当前进度。
 
 准入与保留检查先于持久源捕获。当策略要求跳过源字节时，适配器仅保留允许的非内容摄入与处置数据；**严禁**（MUST NOT）为了签发回执而先存储机密内容。无效应的跳过可以（MAY）使用当前 Space 序列号，而无需分配认知提交。被拒绝的摄入不绑定幂等键，也不伪造捕获。
 

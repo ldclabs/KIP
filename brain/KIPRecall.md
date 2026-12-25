@@ -59,23 +59,23 @@ FOR TIME :world_time
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", explanation: "ledger"}
 ```
 
-To read everything held about one known entity, use one bounded query instead of a
-search: Propositions in both directions, newest claims first, each with its final belief
-and any visible Assertion (also available as a deterministic, model-free `recall` with
-`target_ref` and no `query` in Memory Interface §4, or via `buildEntityBriefingQuery` in
-`@ldclabs/kip-lang`). Page with the cursor; an entity with no visible claim returns
-no rows, which is not absence.
+To read everything held about one known entity, use bounded deterministic queries instead
+of a free-form search: deduplicated Propositions in both directions (newest first, each
+with its final belief) paired with authorized structural memory products (`Commitment`,
+`Event`, `Insight`, `Watch`) linked to the entity (also available as a deterministic,
+model-free `recall` with `target_ref` and no `query` in Memory Interface §4, or via
+`buildEntityBriefingQuery` and `buildEntityStructureQuery` in `@ldclabs/kip-lang`). Page
+with the cursor; an entity with no visible claim returns no rows, which is not absence.
 
 ```kip
-FIND(?p, ?belief.status, ?a)
+FIND(?p, ?belief)
 WHERE {
   ?p (:entity, ?predicate, ?object)
   UNION { ?p (?subject, ?predicate, :entity) }
-  OPTIONAL { ?a ASSERTION {proposition: ?p} }
   ?belief BELIEF (?p)
 }
 WITH EPISTEMIC {context_refs: :contexts, purpose: "answer_user", policy: "kip:memory-default"}
-ORDER BY ?a.asserted_at DESC
+ORDER BY ?p._system.created_at DESC, ?p.id DESC
 LIMIT 20
 ```
 

@@ -1535,6 +1535,197 @@
           "uncertain"
         ]
       }
+    },
+    {
+      "id": "MEM-029h",
+      "name": "memory-default: incomparable scoped claims eliminate a newer unscoped default on Rule 1 before recency runs",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "debug",
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "context_refs": [
+                "proj-x"
+              ],
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "value": "warn",
+          "assertions": [
+            {
+              "root": "E2",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "context_refs": [
+                "env-prod"
+              ],
+              "asserted_at": "2026-09-02T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P3",
+          "value": "info",
+          "assertions": [
+            {
+              "root": "E3",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "context_refs": [],
+              "asserted_at": "2026-09-10T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional": true,
+        "context_refs": [
+          "proj-x",
+          "env-prod"
+        ],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "accepted",
+        "accepted_values": [
+          "warn"
+        ],
+        "candidate_statuses": [
+          "uncertain",
+          "accepted",
+          "uncertain"
+        ]
+      }
+    },
+    {
+      "id": "MEM-028b",
+      "name": "partitioned BELIEF SLOT isolates one object_kind partition from conflicts in other kinds and answers insufficient when empty",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "dark",
+          "partition": "Option",
+          "kind": "color_scheme",
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "value": "airline-a",
+          "partition": "Option",
+          "kind": "airline",
+          "assertions": [
+            {
+              "root": "E2",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "bob",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P3",
+          "value": "airline-b",
+          "partition": "Option",
+          "kind": "airline",
+          "assertions": [
+            {
+              "root": "E3",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "carol",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional_by": "object_kind",
+        "partition": "color_scheme",
+        "context_refs": [],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "accepted",
+        "accepted_values": [
+          "dark"
+        ],
+        "candidate_statuses": [
+          "accepted"
+        ]
+      }
+    },
+    {
+      "id": "MEM-031a",
+      "name": "WITH EPISTEMIC include_imported admits evidence-backed imported claims when explicitly requested",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "Shanghai",
+          "assertions": [
+            {
+              "root": "E-mig-1",
+              "status": "active",
+              "mode": "imported",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2025-05-01T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional": true,
+        "context_refs": [],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice",
+        "include_imported": true
+      },
+      "expected": {
+        "slot_status": "accepted",
+        "accepted_values": [
+          "Shanghai"
+        ],
+        "candidate_statuses": [
+          "accepted"
+        ]
+      }
     }
   ],
   "records": {

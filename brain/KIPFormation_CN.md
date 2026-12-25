@@ -38,7 +38,7 @@ ASSERT (:subject, :predicate, :new_value) {
 
 未知的变更时间应保持为未知：完全不要写 `valid` —— 缺失起点已然代表“不晚于该主张”，让 `at` 携带陈述的时间；绝不要凭空捏造时刻。某项取值仅仅停止适用，则由同一行动者记录一条从截止时起算的 `stance: "reject"`。限定作用域的修订在 ASSERT 上保留 `context: :contexts`。
 
-偏好是一条 `prefers` 主张，其选项为按类别分类的 Concept（如 `ColorScheme`、`Editor`）：同一类别的新偏好将继承替代旧偏好。当已安装的类型中没有对应类别时，先使用 `DEFINE CONCEPT TYPE`；切勿使用 `Topic` 这种包罗万象的类别来为选项分类，否则每项偏好都会与其他所有偏好相互竞争。
+偏好是一条 `prefers` 主张（`functional_by: "object_kind"`）：对于日常偏好，直接使用携带必填且不可变 `attributes.kind` 的标准 `Choice` 概念类型（如 `key: "color_scheme:dark"`、`attributes: {kind: "color_scheme"}`），同一类别的新偏好即可继承替代旧偏好，无需每次调用 `DEFINE CONCEPT TYPE`。领域特定的选项类型（如 `ColorScheme`、`Editor`）同样受支持；切勿将不相关的偏好塞进 `Topic` 这类无分区的兜底类型，否则每项偏好都会与其他所有偏好相互竞争。
 
 当部署环境授予了 `propose_schema` 权限时，**仅当**某项未在任何 package 中定义的关系确需槽位查询（`BELIEF SLOT`）、时间继承或冲突裁决时，才允许通过 `DEFINE PREDICATE`（规范 §20.16）添加一次：在使用它的 MUTATE 之前单独发出请求，随后以 `CLIENT KEY "review_schema:PredicateType:<ref>"` 排入一个 `review_schema` 睡眠任务；`SchemaSymbolConflict` 表示它已存在。一次性待办、提醒与未来计划统一写入 `Commitment` 而非铸造 `plans_to_*` 谓词；不确定性统一写入 `mode` / `stance`（或 `TimeBound`），切勿塞进字符串字面量。其余情形将该素材写入 `Event` / `Insight` 或保留为仅限证据，并排入一个指名所缺关系的 `review_schema` 睡眠任务交给所有者。切勿强行扭曲无关的 Predicate 来迁就数据。
 

@@ -15,7 +15,7 @@
     "validation_schemas": [
       {
         "id": "urn:kip:2.0:schema:projection",
-        "content_digest": "sha256:27ca80388dd6d5737492298735478fede5e77fecfdf5c0a8c2e1b706accbcdfd"
+        "content_digest": "sha256:3d85cad79b15e971f12879d82b48ebdd9f83910dfc7559a9e08fa7bf87aae6a9"
       },
       {
         "id": "urn:kip:2.0:schema:cognitive-records",
@@ -31,7 +31,7 @@
       },
       {
         "id": "urn:kip:2.0:schema:schema-package",
-        "content_digest": "sha256:9fce839f937c084d92f29a3a25956a0d54dd5fd2dd0d9c532523676e10d4d9dd"
+        "content_digest": "sha256:b76acc369901598edca293120482a9cb7977cf7ed6c32f043f40e4627225a443"
       },
       {
         "id": "urn:kip:2.0:schema:common",
@@ -865,13 +865,31 @@
             "$ref": "urn:kip:2.0:schema:cognitive-records#/$defs/SkillRevision"
           }
         }
+      },
+      "Choice": {
+        "ref": "kip://profiles/cognitive-memory@2.0.0/Choice",
+        "kind": "ConceptType",
+        "description": "A preference option partitioned by its immutable kind attribute (for example \"color_scheme\", \"editor\") so everyday preferences succeed within their kind without minting a draft Concept Type per topic.",
+        "attributes": {
+          "open": true,
+          "fields": {
+            "kind": {
+              "type": "string",
+              "required": true,
+              "mutable": false
+            }
+          }
+        },
+        "model_hints": {
+          "identity_hint": "Key as '<kind>:<option>' (for example 'color_scheme:dark') with attributes.kind = '<kind>'."
+        }
       }
     },
     "predicates": {
       "prefers": {
         "ref": "kip://profiles/cognitive-memory@2.0.0/prefers",
         "kind": "PredicateType",
-        "description": "Subject prefers the object over the other options of the same kind: the object's Concept Type lineage partitions the slot, so a newer preference among options of one kind succeeds the older one (Spec §20.15, §25.4) while preferences over different kinds coexist. Each option is therefore a Concept typed by its kind (a ColorScheme, an Editor) from a domain package or the draft vocabulary, never a catch-all type. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.",
+        "description": "Subject prefers the object over other options of the same kind: when the object carries a non-empty string attributes.kind (such as a Choice Concept with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage partitions the slot (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.",
         "subject": {
           "concept_types": [
             "kip://profiles/cognitive-memory@2.0.0/Person"
@@ -885,7 +903,7 @@
         "functional": false,
         "open_world": true,
         "complete": false,
-        "functional_by": "object_type",
+        "functional_by": "object_kind",
         "temporal_conflict": "overlapping_valid_time"
       },
       "caused_by": {
@@ -2953,7 +2971,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:d9ac14b97268297c5c6718e2a88f21ff3dea36697329bd83c13226fe9216b32e",
+    "content_digest": "sha256:22596885f617a2974dbcbc4ac6af1a9d5e9719f928681027362bbec870f66591",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

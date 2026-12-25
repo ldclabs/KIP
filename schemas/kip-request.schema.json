@@ -256,9 +256,10 @@
           "enum": [
             "KQL",
             "KML",
-            "META"
+            "META",
+            "CONTROL"
           ],
-          "description": "Optional declared language. The parsed command remains authoritative for security classification."
+          "description": "Optional declared language. The parsed command, AST, or control payload remains authoritative for security classification."
         },
         "command": {
           "type": "string",
@@ -266,9 +267,12 @@
           "description": "KIP textual command."
         },
         "ast": {
-          "type": "object",
-          "description": "Optional structured AST when the runtime advertises a compatible AST capability.",
-          "additionalProperties": true
+          "$ref": "urn:kip:2.0:schema:exec-ast",
+          "description": "Structured executable AST when the runtime advertises exec_ast (Spec §67.4, §73)."
+        },
+        "control": {
+          "$ref": "#/$defs/ControlOperation",
+          "description": "Protected control-plane or non-cognitive audit operation (Spec §73.2)."
         },
         "parameters": {
           "$ref": "#/$defs/Parameters"
@@ -288,9 +292,27 @@
           "required": [
             "command"
           ],
+          "properties": {
+            "language": {
+              "enum": [
+                "KQL",
+                "KML",
+                "META"
+              ]
+            }
+          },
           "not": {
-            "required": [
-              "ast"
+            "anyOf": [
+              {
+                "required": [
+                  "ast"
+                ]
+              },
+              {
+                "required": [
+                  "control"
+                ]
+              }
             ]
           }
         },
@@ -298,9 +320,51 @@
           "required": [
             "ast"
           ],
+          "properties": {
+            "language": {
+              "enum": [
+                "KQL",
+                "KML",
+                "META"
+              ]
+            }
+          },
           "not": {
-            "required": [
-              "command"
+            "anyOf": [
+              {
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "required": [
+                  "control"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "control"
+          ],
+          "properties": {
+            "language": {
+              "const": "CONTROL"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "command"
+                ]
+              },
+              {
+                "required": [
+                  "ast"
+                ]
+              }
             ]
           }
         }
@@ -555,6 +619,125 @@
         }
       ],
       "$comment": "Exactly one of payload / payload_artifact. Minting is transactional; on abort no Evidence is durably created."
+    },
+    "ControlOperation": {
+      "type": "object",
+      "description": "Protected control-plane or non-cognitive audit operation (Spec §73.2). Never model-generated KQL/KML text.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "repair"
+          ],
+          "properties": {
+            "action": {
+              "const": "repair_recording"
+            },
+            "repair": {
+              "$ref": "urn:kip:2.0:schema:cognitive-records#/$defs/RecordingRepair"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "const": "read_exposures"
+            },
+            "after_seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "cursor": {
+              "$ref": "#/$defs/OpaqueToken"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "kind",
+            "from",
+            "to"
+          ],
+          "properties": {
+            "action": {
+              "const": "promote_draft"
+            },
+            "kind": {
+              "enum": [
+                "ConceptType",
+                "PredicateType"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "target_ref",
+            "quarantined"
+          ],
+          "properties": {
+            "action": {
+              "const": "set_quarantine"
+            },
+            "target_ref": {
+              "$ref": "#/$defs/ElementReference"
+            },
+            "quarantined": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "plan"
+          ],
+          "properties": {
+            "action": {
+              "const": "erasure_plan"
+            },
+            "plan": {
+              "$ref": "urn:kip:2.0:schema:cognitive-records#/$defs/ErasurePlan"
+            }
+          }
+        }
+      ]
     }
   }
 }

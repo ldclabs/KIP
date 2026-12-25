@@ -39,6 +39,7 @@ Capsule
 
 ```text
 Person
+Choice
 Event
 Experience
 ExperienceStep
@@ -244,7 +245,7 @@ context | observation | decision | action | feedback | belief_update
 
 偏好是一项主张，而不是一种类型：“爱丽丝偏好深色模式”是带有爱丽丝的断言及其证据的 `prefers` 命题（§7），发生变更的偏好是其所属类别内的一条较新的断言（§15）。本 Profile 未定义独立的 Preference 概念。值得概括的相对稳定模式——作用域、稳定性、反例——是一条 `about` 该选项类别的 Insight（§5.6），如同其他 Insight 一样通过有记录的 Activity 派生；它绝不替代其所概括的主张历史，且召回始终从 `prefers` 槽位回答，而非从该概括中回答。
 
-一个人可以偏好的每个选项都是按其类别定型的 Concept——某种配色方案、某种编辑器——因为该类型正是 `prefers` 进行分区的依据（规范 §20.15）。形成过程**严禁**使用包罗万象的兜底类型为选项定型；若尚无已安装的包为该类别命名，则先在草稿词汇中定义一个（规范 §20.16）。
+一个人可以偏好的每个选项都是按其类别分区的 Concept，因为 `prefers` 声明了 `functional_by: "object_kind"`（规范 §20.15）。对于无需专门模式字段的日常偏好，形成过程直接使用标准的 `Choice` 概念类型配合必填且不可变的 `attributes.kind` 区分字段（例如 `key: "color_scheme:dark"`、`attributes: {kind: "color_scheme"}`），既将不同偏好类别严格隔离，又无需每次执行 `DEFINE CONCEPT TYPE` 往返或排入 `review_schema` 睡眠任务。使用具体概念类型（来自领域包或草稿词汇的 `ColorScheme`、`Editor`）定型的选项继续受支持，在缺失 `attributes.kind` 时按其 Concept Type 谱系分区。形成过程**严禁**将不相关的选项放入无分区的兜底类型（例如不含 `attributes.kind` 的 `Topic`）。
 
 ---
 
@@ -556,7 +557,7 @@ caused_by  ExperienceStep → ExperienceStep      结果 → 原因主张
 same_as    Concept → Concept                    未核验的同一性主张
 ```
 
-`prefers` 声明 `functional_by: "object_type"`（规范 §20.15）：宾语的概念类型对槽位进行分区，因此偏好一种配色方案与偏好另一种配色方案相互竞争，而配色方案偏好与编辑器偏好可以共存。这只有在每个选项都按其类别定型时才成立（§5.5）：由领域包或 Space 的草稿词汇定义的 `ColorScheme` 与 `Editor`，绝不是诸如 `Topic` 之类的兜底类型——在那样的类型之下，每一项偏好都会与其他所有偏好竞争。同一类别内较新的偏好通过时间继承（规范 §25.4）接替较旧的偏好——“我现在偏好浅色模式”是一条断言，而不是一次撤回加一条断言。表示“喜欢若干个”的关系是另一个不同的谓词。
+`prefers` 声明 `functional_by: "object_kind"`（规范 §20.15）：当宾语携带非空字符串 `attributes.kind`（在标准 `Choice` 概念类型上为必填且不可变）时，槽位按 `(Concept Type 谱系, attributes.kind)` 分区；否则回退为按宾语的 Concept Type 谱系分区。因此，偏好一种配色方案（带 `kind: "color_scheme"` 的 `Choice` 或 `ColorScheme`）与偏好另一种配色方案相互竞争，而配色方案偏好与编辑器偏好可以共存，无需为每个偏好类别单独定义模式。调用方还可通过 `?slot BELIEF SLOT (?person, "prefers", "color_scheme")` 直接查询单一类别（规范 §47.1）。形成过程**严禁**将不相关的偏好放入诸如 `Topic` 之类的无分区兜底类型——在那样的类型之下，每一项偏好都会与其他所有偏好竞争。同一类别内较新的偏好通过时间继承（规范 §25.4）接替较旧的偏好——“我现在偏好浅色模式”是一条断言，而不是一次撤回加一条断言。表示“喜欢若干个”的关系是另一个不同的谓词。
 
 `same_as` 为身份审阅提供输入（类似维护 §15 风格的工作流）；它绝不自动合并 Concept，也绝不凭自身确立 `canonical_id`。
 
@@ -767,7 +768,7 @@ revoked                                            revoked（已撤销）
 
 显式陈述保持为 Evidence + Assertions。对稳定模式的摘要是 Insight（§5.5），绝不替代历史。
 
-发生变更的偏好是自变更发生时起的一条新的 `prefers` Assertion，携带 `at`（陈述发生的时间），使其起始键为该人员表达该偏好的时间，而不是 Brain 记录该偏好的时间（规范 §13.2）；时间继承（规范 §25.4）在同类选项内终结旧偏好，而旧偏好在其所属的时间段内依然有效。仅限特定任务的偏好（例如“在此仓库中使用制表符缩进”）限定在该任务的上下文范围内，并在 `kip:memory-default` 的 `context_specificity` 能决定整个冲突集时胜过通用竞争候选（规范 §21.13），而无需替代通用历史。由于继承链按 `(actor, context_refs)` 分区，修订或解除该任务级主张本身需要在同一 `context_refs` 作用域内写入新断言或撤回原断言；较新的通用偏好（`context_refs: []`）仅更新通用继承链。若没有候选能凭 `context_specificity` 胜过整个集合，后续规则仍可能将通用偏好选为最终信念，但不会终结局部主张。
+发生变更的偏好是自变更发生时起的一条新的 `prefers` Assertion，携带 `at`（陈述发生的时间），使其起始键为该人员表达该偏好的时间，而不是 Brain 记录该偏好的时间（规范 §13.2）；时间继承（规范 §25.4）在同类选项内终结旧偏好，而旧偏好在其所属的时间段内依然有效。仅限特定任务的偏好（例如“在此仓库中使用制表符缩进”）限定在该任务的上下文范围内，并在 `kip:memory-default` 的非支配前沿过滤下淘汰任何通用（`context_refs: []`）竞争候选（规范 §21.13），而无需替代通用历史 —— 即便两个活跃局部偏好的上下文集合互不包含也是如此。由于继承链按 `(actor, context_refs)` 分区，修订或解除该任务级主张本身需要在同一 `context_refs` 作用域内写入新断言或撤回原断言；较新的通用偏好（`context_refs: []`）仅更新通用继承链。
 
 ---
 

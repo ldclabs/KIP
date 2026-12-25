@@ -23,7 +23,13 @@ test('engine suite: the manifest counts what ships', () => {
   assert.ok(manifest.source.fixtures_commit.match(/^[0-9a-f]{40}$/))
 })
 
-test('engine suite: every setup and case command is current KIP syntax', () => {
+test('engine suite: every setup and case command is current KIP syntax or a schema-valid AST/CONTROL request', async () => {
+  const { readdir } = await import('node:fs/promises')
+  const ajv = new Ajv2020({ strict: false, allErrors: true }); addFormats(ajv)
+  for (const file of (await readdir(new URL('schemas/', root))).filter(f => f.endsWith('.json')))
+    ajv.addSchema(await json('schemas/' + file))
+  const validateReq = ajv.getSchema('urn:kip:2.0:schema:request')
+
   for (const fixture of fixtures) {
     for (const setup of fixture.setup ?? []) {
       const errors = parse(typeof setup === 'string' ? setup : setup.command).diagnostics.filter(d => d.severity === 'error')
@@ -31,9 +37,17 @@ test('engine suite: every setup and case command is current KIP syntax', () => {
     }
     for (const c of fixture.cases) {
       if (SYNTAX.has(c.expect?.error)) continue
-      // A case is one command or one batch, never both.
-      assert.ok((c.command === undefined) !== (c.operations === undefined), `${fixture.name}: ${c.name}`)
-      for (const command of c.operations?.map(op => op.command) ?? [c.command]) {
+      // A case is one single operation (command | ast | control) or one batch, never both.
+      const hasSingle = [c.command, c.ast, c.control].filter(v => v !== undefined).length === 1
+      assert.ok(hasSingle !== (c.operations !== undefined), `${fixture.name}: ${c.name}`)
+      const ops = c.operations ?? [c]
+      for (const op of ops) {
+        if (op.ast !== undefined || op.control !== undefined) {
+          const req = caseRequest(c)
+          assert.ok(validateReq(req), `${fixture.name}: ${c.name} -> ${JSON.stringify(validateReq.errors)}`)
+          continue
+        }
+        const command = op.command
         if (c.expect?.error === 'ConstraintViolation' && /CONFIRM "purge"|EXPECT VERSION 1\s+SET/.test(command)) continue
         const errors = parse(command).diagnostics.filter(d => d.severity === 'error')
         assert.deepEqual(errors.map(e => e.message), [], `${fixture.name}: ${c.name}`)
@@ -73,8 +87,10 @@ test('engine suite: multi-row ID expectations require deterministic ordering bef
   for (const c of fixtures.flatMap(f => f.cases)) {
     if (!requiresStableRowOrder(c.expect?.result)) continue
     assert.equal(c.ordered, true, c.name)
-    const [stmt] = parse(c.command ?? c.operations[0].command).ast.statements
-    if (stmt.kind === 'FindStatement') assert.ok(stmt.orderBy, c.name)
+    const [stmt] = c.command || c.operations?.[0]?.command
+      ? parse(c.command ?? c.operations[0].command).ast.statements
+      : []
+    if (stmt?.kind === 'FindStatement') assert.ok(stmt.orderBy, c.name)
   }
   const rows = [{ name: 'Alice', refs: ['C-7'] }, { name: 'Bob', refs: ['C-8', 'C-7'] }]
   const expected = normalize(rows)

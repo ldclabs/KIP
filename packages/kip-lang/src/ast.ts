@@ -228,12 +228,14 @@ export interface BeliefPattern extends BaseNode {
   object?: Term
 }
 
-/** `?slot BELIEF SLOT (?s, "pred")` — candidates and conflicts for one slot. */
+/** `?slot BELIEF SLOT (?s, "pred" [, "partition"])` — candidates and conflicts for one slot. */
 export interface BeliefSlotPattern extends BaseNode {
   kind: 'BeliefSlotPattern'
   variable: VariableRef
   subject: Term
   predicate: PredicateAtom
+  /** Optional partition selector for `functional_by` predicates (Spec §20.15, §47.1). */
+  partition?: SchemaSymbol
 }
 
 export interface FilterClause extends BaseNode {

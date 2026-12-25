@@ -209,7 +209,65 @@ describe('@ldclabs/kip-mcp server', () => {
       assert.ok(validateMemoryResponse(reply.result.structuredContent), JSON.stringify(validateMemoryResponse.errors))
     }
 
-    // 5. invalid input fails cleanly as MCP tool error without crashing server
+    // 5. standalone MCP mode: inline `content` stages automatically via `stage` before `observe`
+    const standaloneSent = []
+    const standaloneServer = new KipMcpServer({
+      session: { space_id: 'personal://alice', scope: { task_ref: 'task-9' }, outstanding: [] },
+      transport: async (req) => {
+        assert.ok(validateMemoryRequest(req), JSON.stringify(validateMemoryRequest.errors))
+        standaloneSent.push(req)
+        if (req.operation === 'stage') {
+          return {
+            kip_memory: '2.0',
+            operation: 'stage',
+            status: 'succeeded',
+            result: {
+              source_ref: 'staged-src-1',
+              source_digest: 'sha256:' + 'c'.repeat(64),
+              captured_at: '2026-09-01T08:00:00.000Z'
+            }
+          }
+        }
+        return {
+          kip_memory: '2.0',
+          operation: req.operation,
+          status: 'succeeded',
+          result: { summary: 'Staged and formed.', memory_refs: ['A-9'] },
+          receipt: { receipt_ref: 'rcpt-staged', operation: req.operation, space_id: 'personal://alice', accepted_seq: 20 },
+          progress: { receipt_ref: 'rcpt-staged', phase: 'available', disposition: 'formed', resolved_seq: 20, available_seq: 20 }
+        }
+      }
+    })
+    const stagedReply = await standaloneServer.handleMessage({
+      jsonrpc: '2.0',
+      id: 90,
+      method: 'tools/call',
+      params: {
+        name: 'observe',
+        arguments: {
+          content: 'Alice prefers dark mode.',
+          observed_at: '2026-09-01T08:00:00.000Z',
+          source_kind: 'message'
+        }
+      }
+    })
+    assert.equal(stagedReply.result.isError, undefined)
+    assert.equal(standaloneSent.length, 2)
+    assert.equal(standaloneSent[0].operation, 'stage')
+    assert.equal(standaloneSent[1].operation, 'observe')
+    assert.equal(standaloneSent[1].input.source_ref, 'staged-src-1')
+    assert.deepEqual(standaloneServer.sessionSnapshot().outstanding, ['rcpt-staged'])
+
+    const bothGiven = await standaloneServer.handleMessage({
+      jsonrpc: '2.0',
+      id: 91,
+      method: 'tools/call',
+      params: { name: 'observe', arguments: { source_ref: 's1', content: 'both' } }
+    })
+    assert.equal(bothGiven.result.isError, true)
+    assert.match(bothGiven.result.content[0].text, /exactly one of source_ref or content/)
+
+    // 6. invalid input fails cleanly as MCP tool error without crashing server
     const bad = await server.handleMessage({
       jsonrpc: '2.0',
       id: 8,

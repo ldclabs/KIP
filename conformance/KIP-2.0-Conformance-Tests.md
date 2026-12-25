@@ -1015,11 +1015,11 @@ Primary profile: `KIP-Schema`
 
 ---
 
-## KIP2-SCHEMA-021 — functional_by partitions a slot by object type
+## KIP2-SCHEMA-021 — functional_by partitions a slot by object type or kind
 
 **Level:** MUST
 
-**Expected semantic behavior:** A Predicate declaring `functional_by: "object_type"` treats candidate objects of one Concept Type lineage as one slot: two supported objects of the same type conflict (or succeed one another for the same actor, §25.4), while objects of different types coexist. `BELIEF SLOT` reports per-partition accepted values. A package declaring both `functional: true` and `functional_by`, or `functional_by` on a Predicate whose object is a Literal, fails validation (§20.15). Oracle: MEM-028a; engine: `world-time.json`.
+**Expected semantic behavior:** A Predicate declaring `functional_by: "object_type"` treats candidate objects of one Concept Type lineage as one slot; a Predicate declaring `functional_by: "object_kind"` (such as `prefers`) partitions by `(Concept Type lineage, object.attributes.kind)` when `attributes.kind` is a non-empty string, falling back to Concept Type lineage otherwise. Two supported objects in the same partition conflict (or succeed one another for the same actor, §25.4), while objects in different partitions coexist. `BELIEF SLOT` reports per-partition accepted values and accepts an optional 3rd partition selector (§47.1). A package declaring both `functional: true` and `functional_by`, or `functional_by` on a Predicate whose object is a Literal, fails validation (§20.15). Oracle: MEM-028a–b; engine: `world-time.json`, `slot-and-control.json`.
 
 **Forbidden outcome:** objects of different types reported as conflicting; one partition's winner suppressing another partition; a package combining `functional: true` with `functional_by` activated.
 

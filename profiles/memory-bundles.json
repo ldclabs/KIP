@@ -32,6 +32,7 @@
       "symbols": {
         "concept_types": [
           "Person",
+          "Choice",
           "Event",
           "Insight",
           "Commitment",
@@ -79,6 +80,7 @@
       "symbols": {
         "concept_types": [
           "Person",
+          "Choice",
           "Event",
           "Experience",
           "ExperienceStep",
@@ -144,6 +146,7 @@
       "symbols": {
         "concept_types": [
           "Person",
+          "Choice",
           "Event",
           "Experience",
           "ExperienceStep",
