@@ -19,7 +19,7 @@ The standard vocabulary trimmed for the `memory_basic` Memory Interface level (p
 
 ### Predicates
 
-- `prefers` (Person → Concept; one value at a time per option kind): Subject prefers the object over other options of the same kind: when the object carries a non-empty string attributes.kind (such as a Choice Concept with kind "color_scheme"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage partitions the slot (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.
+- `prefers` (Person → Concept; one value at a time per option kind): Subject prefers the object over other options of the same kind: when the object's Concept Type declares attributes.kind immutable (such as Choice, with kind "color_scheme"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage alone does (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.
 - `same_as` (Concept → Concept): Unverified identity claim: subject and object are believed to denote the same real-world entity. Feeds identity review; it never auto-merges Concepts and never establishes canonical_id by itself.
 
 ### Facets

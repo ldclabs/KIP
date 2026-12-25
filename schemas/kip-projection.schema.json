@@ -76,6 +76,16 @@
           "type": "string",
           "minLength": 1
         },
+        "include": {
+          "type": "array",
+          "description": "The include_* options the read turned on (Spec §49), each without its prefix, sorted: for example [\"imported\"]. Absent when it turned on none.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
         "valid_at": {
           "$ref": "urn:kip:2.0:schema:common#/$defs/Timestamp"
         },

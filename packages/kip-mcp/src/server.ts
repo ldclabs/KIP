@@ -147,7 +147,7 @@ export class KipMcpServer {
         : new MemorySession(options.session)
     this.transport = options.transport
     this.serverName = options.serverName ?? '@ldclabs/kip-mcp'
-    this.serverVersion = options.serverVersion ?? '0.2.0'
+    this.serverVersion = options.serverVersion ?? '0.3.0'
     this.docsRoot = options.docsRoot
     this.resources = options.resources ?? DEFAULT_RESOURCES
   }

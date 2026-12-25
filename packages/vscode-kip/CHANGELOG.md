@@ -2,7 +2,9 @@
 
 All notable changes to the **KIP Language** extension are documented here.
 
-## Unreleased
+## 2.6.0
+
+Bundles `@ldclabs/kip-lang` 2.6.0.
 
 - Recognize the partition argument of `BELIEF SLOT` and
   `functional_by: "object_kind"`, and add `Choice` to the standard vocabulary.

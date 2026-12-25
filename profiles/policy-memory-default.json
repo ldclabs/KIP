@@ -152,6 +152,7 @@
       "functional_predicate_rule": "If two or more distinct candidate objects each have accepted/strong support and their valid-time intervals overlap for a functional Predicate, the slot status is contested.",
       "non_overlapping_valid_time": "not_a_conflict",
       "empty_slot_status": "insufficient",
+      "only_rejected_candidates_status": "uncertain",
       "empty_slot_accepted_values": []
     },
     "open_world": {
@@ -225,7 +226,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:c5011223d9aada235a8dbad7042c5843af502f92460f648137a534e4480f8496",
+    "content_digest": "sha256:d5ee9ca90777f44165dacbb28d2cca6f3c25eed518229f9c0cffa8f63fa7d92f",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

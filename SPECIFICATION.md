@@ -1970,10 +1970,12 @@ functional_by         "object_type" → functional within each partition of cand
                               object MUST be declared as Concepts ({kinds: ["Concept"]} or
                               concept_types): a Literal has no Concept Type to partition by
                       "object_kind" → functional within each partition identified by
-                              (Concept Type lineage, object.attributes.kind) when
-                              object.attributes.kind is a non-empty string, falling back
-                              to Concept Type lineage when attributes.kind is absent;
-                              same constraints on functional and Concept objects apply
+                              (Concept Type lineage, kind), or by the lineage alone for
+                              an object that has no kind. The kind is a non-empty string
+                              object.attributes.kind whose Concept Type declares that
+                              attribute mutable: false; any other attributes.kind is an
+                              ordinary attribute and never partitions. Same constraints
+                              on functional and Concept objects apply
 open_world            true  → absence of a Proposition means insufficient (§24)
                       false → the Space's snapshot is authoritative for this Predicate
                               and absence may be read as closed-world (§24.2)
@@ -1989,7 +1991,7 @@ temporal_conflict     "overlapping_valid_time" → two accepted values conflict 
 
 Defaults when a field is absent: `functional: false`, `functional_by` absent, `open_world: true`, `complete: false`, `boolean_completeness: false`, `temporal_conflict: "overlapping_valid_time"`. A Projection Policy MAY be stricter than a declaration, never looser: it cannot treat an `open_world: true` Predicate as closed.
 
-A **slot** is the subject–predicate pair of a functional Predicate; for a `functional_by` Predicate it is the subject–predicate–partition triple. Every rule this Specification states about a functional slot — conflict sets (§25.1), `complete`, temporal succession (§25.4), `BELIEF SLOT` (§47) — applies per partition. `functional_by` exists for relations such as a preference among alternatives: two options of one kind compete, while preferences over different kinds coexist. Under `"object_type"`, the partition is the option's Concept Type lineage; under `"object_kind"` (used by the Cognitive Memory Profile's `prefers`), an option Concept MAY either carry a specific Concept Type (`ColorScheme`, `Editor`) or use the standard `Choice` Concept Type with an immutable `attributes.kind` discriminator (for example `"color_scheme"` or `"editor"`), avoiding a new schema definition per everyday preference kind while keeping distinct kinds in separate partitions. Where a deployment needs typed attributes or relations beyond `Choice`, the draft vocabulary supplies a new Concept Type (§20.16).
+A **slot** is the subject–predicate pair of a functional Predicate; for a `functional_by` Predicate it is the subject–predicate–partition triple. Every rule this Specification states about a functional slot — conflict sets (§25.1), `complete`, temporal succession (§25.4), `BELIEF SLOT` (§47) — applies per partition. `functional_by` exists for relations such as a preference among alternatives: two options of one kind compete, while preferences over different kinds coexist. Under `"object_type"`, the partition is the option's Concept Type lineage; under `"object_kind"` (used by the Cognitive Memory Profile's `prefers`), an option Concept MAY either carry a specific Concept Type (`ColorScheme`, `Editor`) or use the standard `Choice` Concept Type with an immutable `attributes.kind` discriminator (for example `"color_scheme"` or `"editor"`), avoiding a new schema definition per everyday preference kind while keeping distinct kinds in separate partitions. Only an immutable `kind` partitions, because a partition decides which claims compete: if an ordinary attribute edit could move an option to another partition, it would change past and present beliefs without any new Assertion. A type SHOULD also declare `kind` `required: true`, as `Choice` does, since establishing a missing `kind` later moves the option once. A draft Concept Type cannot declare a member immutable (§20.16), so each draft type is one partition. Where a deployment needs typed attributes or relations beyond `Choice`, the draft vocabulary supplies a new Concept Type (§20.16).
 
 ---
 
@@ -2174,10 +2176,12 @@ Schema Environment version and identity-resolution version (§11.5)
 Projection Policy id/version and the protected trust-state version (§22.5)
 an opaque current authorization-view identity — never a Grant list or a hidden count
 the canonical sorted context reference set (§25.3), purpose and risk
+include: the include_* options the read turned on (§49), each named without its
+prefix, sorted — for example ["imported"]; absent when it turned on none
 valid_at, and next_invalid_at: the next known temporal invalidation instant, or null
 ```
 
-A cache key MUST include every basis member except the computed `next_invalid_at`, and every `include_*` option of the read that differs from its default (§49): those options change which Assertions are eligible, and the basis does not carry them. Reuse requires current authorization and validation of every basis dependency: trust, identity, Schema, policy or authorization changes invalidate the relevant cached results even when no Assertion changed, and a result reaching `next_invalid_at` MUST be recomputed or served explicitly as historical. An engine MAY use dependency-specific invalidation instead of discarding every result on each Space commit, provided the reused result equals a fresh computation; it then issues the reused result under a fresh basis and never relabels an old snapshot as a new read. WorkingState and other compiled views carry the same basis where applicable. Strength decay (§59.1) is not a belief input and never invalidates a basis.
+A cache key MUST include every basis member except the computed `next_invalid_at`. `include` is one of them because those options change which Assertions are eligible: without it a reader could not tell a belief that rests on admitted imports from one that does not. Reuse requires current authorization and validation of every basis dependency: trust, identity, Schema, policy or authorization changes invalidate the relevant cached results even when no Assertion changed, and a result reaching `next_invalid_at` MUST be recomputed or served explicitly as historical. An engine MAY use dependency-specific invalidation instead of discarding every result on each Space commit, provided the reused result equals a fresh computation; it then issues the reused result under a fresh basis and never relabels an old snapshot as a new read. WorkingState and other compiled views carry the same basis where applicable. Strength decay (§59.1) is not a belief input and never invalidates a basis.
 
 ---
 
@@ -4063,9 +4067,9 @@ A read MUST NOT create the Proposition.
 )
 ```
 
-The answer is one row per subject, also for a `functional_by` Predicate (§20.15): candidates conflict only within their own partition, `accepted_values` collects the accepted values of every partition, and `status` is `contested` when any partition is contested, otherwise `accepted` when any candidate is accepted. Without the third argument a conflict within one kind therefore marks the whole answer; the third argument narrows the answer to the kind that was asked about.
+The answer is one row per subject, also for a `functional_by` Predicate (§20.15): candidates conflict only within their own partition, `accepted_values` collects the accepted values of every partition, and `status` summarizes the final status of the candidates it covers, first match first: `contested` when any is contested, `accepted` when any is accepted, `uncertain` when any is `uncertain` or `rejected`, otherwise `insufficient`. Without the third argument a conflict within one kind therefore marks the whole answer; the third argument narrows the answer to the kind that was asked about.
 
-The third argument is legal only for a `functional_by` Predicate; for any other it fails `ConstraintViolation`. It selects every partition whose Concept Type lineage it names, by local name or exact reference (§20.14), and under `"object_kind"` also every partition whose `attributes.kind` equals it. Under `"object_type"` it is a Concept Type symbol and resolves as one; under `"object_kind"` a string that names no Concept Type is simply a kind. The answer covers the selected partitions only and echoes the argument as `partition`; when it selects none, the answer is the empty slot of §47.4.
+The third argument is legal only for a `functional_by` Predicate; for any other it fails `ConstraintViolation`. It selects every partition whose Concept Type lineage it names, by local name or exact reference (§20.14), and under `"object_kind"` also every partition whose kind (§20.15) equals it. Under `"object_type"` it is a Concept Type symbol and resolves as one; under `"object_kind"` a string that names no Concept Type is simply a kind. The answer covers the selected partitions only and echoes the argument as `partition`; when it selects none, the answer is the empty slot of §47.4.
 
 ---
 
@@ -4096,7 +4100,7 @@ Shape (`schemas/kip-projection.schema.json#/$defs/Slot`):
 
 ---
 
-A slot has no `rejected` status: a slot is not a claim, so it has nothing to reject. Rejection belongs to a candidate's own projection inside `candidate_projections`.
+A slot has no `rejected` status: a slot is not a claim, so it has nothing to reject. Rejection belongs to a candidate's own projection inside `candidate_projections`. A slot whose only candidates are rejected is `uncertain`, not `insufficient`: eligible material says what the value is not, and nothing says what it is. A candidate's own `slot_status` (§27.2) follows the same summary over its slot.
 
 ---
 
@@ -4196,7 +4200,7 @@ WITH EPISTEMIC {
 }
 ```
 
-`include_historical`, `include_hypothetical` and `include_imported` are boolean options defaulting to `false`. Assertions with `mode: "imported"` are excluded from ordinary belief projection by default (`include_imported: false`) so unreviewed Capsule or migration imports never silently become local belief; setting `include_imported: true` admits non-quarantined, evidence-backed `imported` Assertions as eligible candidates without granting trust, first-person standing (§21.13 Rule 2) or authority.
+`include_historical`, `include_hypothetical` and `include_imported` are boolean options defaulting to `false`. Assertions with `mode: "imported"` are excluded from ordinary belief projection by default (`include_imported: false`) so unreviewed Capsule or migration imports never silently become local belief; setting `include_imported: true` admits non-quarantined, evidence-backed `imported` Assertions as eligible candidates without granting trust, first-person standing (§21.13 Rule 2) or authority. The `basis` of the result names every `include_*` option that was on in its `include` member (§21.12); turning one on does not rename the policy.
 
 ---
 
@@ -5557,7 +5561,7 @@ Enumeration itself is governed.
 serializable_isolation      §32.2
 atomic_batch                §75.3   several operations in one Transaction
 exec_ast                    §73.2   pre-lowered structured Operation.ast execution
-control_operations          §73.2   structured language: "CONTROL" administrative operations
+control_operations          §73.2   value: the CONTROL actions served, e.g. {"actions": ["read_exposures"]}
 idempotency_retention       §34.5   value: the retention window, e.g. {"seconds": 86400}
 historical_reads            §48, §100
 historical_search           §66.1, §43.8
@@ -5882,15 +5886,15 @@ Two optional structured payload forms share the standard request, authentication
 
 1. **Pre-lowered executable AST (`Operation.ast`, capability `exec_ast`).** For `language` in `KQL | KML | META`, a deterministic host builder MAY submit `ast` conforming to `schemas/kip-exec-ast.schema.json` (`urn:kip:2.0:schema:exec-ast`) in place of `command`. The runtime MUST validate and classify `ast` under the exact same grammar, Schema, parameter-binding, authorization and transaction rules as lowered text. JSON Schema validity is not sufficient: an `ast` that no `command` could have lowered to — a belief or Search Pattern in a mutation or export selection, `SEARCH` inside `NOT`, an update expression over another element — fails with the error its textual form would.
 2. **Protected control-plane operations (`Operation.control`, `language: "CONTROL"`, capability `control_operations`).** Administrative and audit actions that deliberately stay outside model-authored KML are invoked through `control.action` (`schemas/kip-request.schema.json#/$defs/ControlOperation`):
-   - `repair_recording`: executes a `RecordingRepair` (§57.8; requires `recording_repair` capability and `repair_recording` permission).
-   - `read_exposures`: reads the exposure log in bounded pages (§66.8; requires `exposure_log` capability and `read_audit` permission). `after_seq` keeps the entries whose `snapshot_seq` is greater; `limit` bounds the page and `cursor` continues one. The result is `{entries: [ExposureRecord], next_cursor: string | null}` in recording order. Many entries can share one `snapshot_seq`, so a reader resumes by `cursor`, never by the last `snapshot_seq` it saw. The read is itself read-only and logs no exposure.
-   - `promote_draft`: records a `lineage_maps` promotion `{kind, from, to}` from `kip://local/draft/<name>` to an installed symbol (§20.16; requires `manage_schema` permission).
-   - `set_quarantine`: sets or releases Governance quarantine (`quarantined: boolean`, `reason`) on a target element (§31.6; requires `quarantine` permission, §29.10).
+   - `repair_recording`: executes a `RecordingRepair` (§57.8; requires `recording_repair` capability and `repair_recording` permission). The result is `{repair_ref, invalidated_refs, replacement_refs}`.
+   - `read_exposures`: reads the exposure log in bounded pages (§66.8; requires `exposure_log` capability and `read_audit` permission). `after_seq` keeps the entries whose `snapshot_seq` is greater; `limit` bounds the page and `cursor` continues one. The result is `{entries: [ExposureRecord], next_cursor: string | null, cursor: string | null}` in recording order. `cursor` is the position after the last entry delivered, and `next_cursor` is that same position while the page left entries behind, otherwise `null`; a reader that reached the end keeps `cursor` and later continues from it. Many entries can share one `snapshot_seq`, so a reader resumes by `cursor`, never by the last `snapshot_seq` it saw. The read is itself read-only and logs no exposure.
+   - `promote_draft`: records a `lineage_maps` promotion `{kind, from, to}` from `kip://local/draft/<name>` to an installed symbol (§20.16; requires `manage_schema` permission). The result is that entry with the `schema_environment_version` it created.
+   - `set_quarantine`: sets or releases Governance quarantine (`quarantined: boolean`, `reason`) on a target element (§31.6; requires `quarantine` permission, §29.10). The result is `{target_ref, quarantined}`; an element already in the requested state is `no_effect`.
    - `erasure_plan`: executes or resumes a governed `ErasurePlan` (§60.7; requires `purge` permission).
 
    Every action except `read_exposures` changes state. Such an action commits by itself, as `DEFINE` does (§20.16), and MUST NOT share an `atomic` request with other operations (§75.3).
 
-A runtime that does not advertise the capability a payload form or a `CONTROL` action needs rejects the operation with `UnsupportedCapability`.
+A runtime MAY serve only some actions; the value of `control_operations` (§67.4) lists the ones it serves. A runtime that does not advertise the capability a payload form or a `CONTROL` action needs, or does not serve the action, rejects the operation with `UnsupportedCapability`.
 
 ---
 

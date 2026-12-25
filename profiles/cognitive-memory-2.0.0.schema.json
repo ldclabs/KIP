@@ -15,7 +15,7 @@
     "validation_schemas": [
       {
         "id": "urn:kip:2.0:schema:projection",
-        "content_digest": "sha256:4dd85ea5f3302256996aa9e90b1646f5760012a6f8ee1e1aae6e9b3b806306f8"
+        "content_digest": "sha256:5a1c0a1c40778d28309878ef9689cff342bfa8d74d9c70e51f001aedf10cdcd5"
       },
       {
         "id": "urn:kip:2.0:schema:cognitive-records",
@@ -31,7 +31,7 @@
       },
       {
         "id": "urn:kip:2.0:schema:schema-package",
-        "content_digest": "sha256:b76acc369901598edca293120482a9cb7977cf7ed6c32f043f40e4627225a443"
+        "content_digest": "sha256:f277fb8f41cd3815c90f0263d40bf6704127d7a01945ec6e827ab84c3bb54a9e"
       },
       {
         "id": "urn:kip:2.0:schema:common",
@@ -889,7 +889,7 @@
       "prefers": {
         "ref": "kip://profiles/cognitive-memory@2.0.0/prefers",
         "kind": "PredicateType",
-        "description": "Subject prefers the object over other options of the same kind: when the object carries a non-empty string attributes.kind (such as a Choice Concept with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage partitions the slot (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.",
+        "description": "Subject prefers the object over other options of the same kind: when the object's Concept Type declares attributes.kind immutable (such as Choice, with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage alone does (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type.",
         "subject": {
           "concept_types": [
             "kip://profiles/cognitive-memory@2.0.0/Person"
@@ -2971,7 +2971,7 @@
   },
   "integrity": {
     "digest_profile": "kip-jcs-safe-v1",
-    "content_digest": "sha256:d66b445d6488c20f4ada6694c3dbff214e1b6b8f03095a853d5c6169128b8a9b",
+    "content_digest": "sha256:d28de430ed143cf228601b9ba54e35cad9dc412d4138e9b6a715a2e714cede50",
     "covers": "all top-level fields except integrity",
     "signatures": []
   }

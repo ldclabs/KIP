@@ -2,7 +2,7 @@
 
 All notable changes to `@ldclabs/kip-lang` are documented here.
 
-## Unreleased
+## 2.6.0
 
 - `BELIEF SLOT` accepts a third argument that selects `functional_by`
   partitions: `?slot BELIEF SLOT (?s, "prefers", "color_scheme")`. The

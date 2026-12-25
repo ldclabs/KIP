@@ -1907,10 +1907,11 @@ functional_by         "object_type" → 在共享 Concept Type 谱系的候选�
                               (§25.1)；严禁与 functional: true 混用，且 object 必须声明为
                               Concept（{kinds: ["Concept"]} 或 concept_types）：Literal 没有
                               用于分区的 Concept Type
-                      "object_kind" → 当 object.attributes.kind 为非空字符串时，在由
-                              (Concept Type 谱系, object.attributes.kind) 标识的分区内函数化；
-                              当 attributes.kind 缺失时回退为按 Concept Type 谱系分区；
-                              对 functional 与 Concept 宾语的约束相同
+                      "object_kind" → 在由 (Concept Type 谱系, 类别) 标识的分区内函数化；没有
+                              类别的宾语仅按谱系分区。类别是非空字符串
+                              object.attributes.kind，且其 Concept Type 将该属性声明为
+                              mutable: false；其他任何 attributes.kind 都是普通属性，绝不
+                              参与分区。对 functional 与 Concept 宾语的约束相同
 open_world            true  → 命题不存在代表依据不足 insufficient (§24)
                       false → 当前 Space 快照对该谓词具备权威性，缺失可视为封闭世界否决 (§24.2)
 complete              true  → 函数槽位的候选对象具有排他性：接受一个即自动拒绝其他 (§25，排他值)
@@ -1922,7 +1923,7 @@ temporal_conflict     "overlapping_valid_time" → 两个被接受的值仅在�
 
 字段缺失时的默认值：`functional: false`，`functional_by` 缺失，`open_world: true`，`complete: false`，`boolean_completeness: false`，`temporal_conflict: "overlapping_valid_time"`。认知投影策略**可以**比声明更严格，但绝不能更宽松：它不能将 `open_world: true` 的谓词视为封闭世界。
 
-**槽位 (slot)** 是函数式谓词的 主语–谓词 对；对于 `functional_by` 谓词，它是 主语–谓词–分区 三元组。本规范关于函数式槽位陈述的每一条规则 —— 冲突集（§25.1）、`complete`、时间继承（§25.4）、`BELIEF SLOT`（§47）—— 均按每个分区独立适用。`functional_by` 适用于候选备选项之间的偏好等关系：同一种类别的两个选项相互竞争，而针对不同类别的偏好则可以共存。在 `"object_type"` 下，分区是选项的 Concept Type 谱系；在 `"object_kind"` 下（认知记忆 Profile 的 `prefers` 采用此模式），选项 Concept **可以**使用具体的概念类型（如 `ColorScheme`、`Editor`），或者使用标准 `Choice` 概念类型配合不可变的 `attributes.kind` 区分字段（如 `"color_scheme"` 或 `"editor"`），从而无需为每个日常偏好类别单独执行 Schema 定义，同时将不同类别严格隔离在各自分区中。当部署需要超出 `Choice` 的强类型属性或关系时，由草稿词汇提供新的概念类型（§20.16）。
+**槽位 (slot)** 是函数式谓词的 主语–谓词 对；对于 `functional_by` 谓词，它是 主语–谓词–分区 三元组。本规范关于函数式槽位陈述的每一条规则 —— 冲突集（§25.1）、`complete`、时间继承（§25.4）、`BELIEF SLOT`（§47）—— 均按每个分区独立适用。`functional_by` 适用于候选备选项之间的偏好等关系：同一种类别的两个选项相互竞争，而针对不同类别的偏好则可以共存。在 `"object_type"` 下，分区是选项的 Concept Type 谱系；在 `"object_kind"` 下（认知记忆 Profile 的 `prefers` 采用此模式），选项 Concept **可以**使用具体的概念类型（如 `ColorScheme`、`Editor`），或者使用标准 `Choice` 概念类型配合不可变的 `attributes.kind` 区分字段（如 `"color_scheme"` 或 `"editor"`），从而无需为每个日常偏好类别单独执行 Schema 定义，同时将不同类别严格隔离在各自分区中。只有不可变的 `kind` 才参与分区，因为分区决定哪些主张相互竞争：若一次普通的属性修改就能把选项移到另一个分区，它便会在没有任何新断言的情况下改变过去与当前的信念。类型还**应当**像 `Choice` 那样将 `kind` 声明为 `required: true`，因为事后补上缺失的 `kind` 会使该选项移动一次。草稿 Concept Type 不能将成员声明为不可变（§20.16），因此每个草稿类型就是一个分区。当部署需要超出 `Choice` 的强类型属性或关系时，由草稿词汇提供新的概念类型（§20.16）。
 
 ---
 
@@ -2102,10 +2103,12 @@ space_id 以及认知快照序列号
 认知投影策略 ID/版本与受保护的信任状态版本 (§22.5)
 不透明的当前授权视图标识符 —— 绝不是 Grant 列表或隐藏计数
 规范排序的上下文引用集合 (§25.3)、目的与风险
+include：本次读取开启的 include_* 选项 (§49)，各自去掉前缀并排序，例如 ["imported"]；
+未开启任何选项时缺失
 valid_at，以及 next_invalid_at：下一个已知的时间失效时刻，或 null
 ```
 
-缓存键**必须**包含除计算得出的 `next_invalid_at` 以外的每一个基准成员，以及本次读取中与默认值不同的每个 `include_*` 选项（§49）：这些选项会改变哪些断言合格，而基准并不携带它们。复用需要当前的授权以及对每个基准依赖项的校验：即使没有断言发生改变，信任、身份、模式、策略或授权的变更也会使相关的缓存结果失效，且达到 `next_invalid_at` 的结果**必须**重新计算或显式作为历史数据提供。引擎**可以**使用特定于依赖项的失效机制，而不是在每次 Space 提交时丢弃所有结果，前提是复用的结果等价于重新计算；随后引擎在新的基准下发布复用的结果，绝不把旧快照重新标记为新读取。工作状态（WorkingState）和其他编译视图在适用时携带相同的基准。强度衰减（§59.1）不是信念输入项，绝不导致基准失效。
+缓存键**必须**包含除计算得出的 `next_invalid_at` 以外的每一个基准成员。`include` 是其中之一，因为这些选项会改变哪些断言合格：缺少它，读者就无法区分依赖已纳入导入断言的信念与不依赖它们的信念。复用需要当前的授权以及对每个基准依赖项的校验：即使没有断言发生改变，信任、身份、模式、策略或授权的变更也会使相关的缓存结果失效，且达到 `next_invalid_at` 的结果**必须**重新计算或显式作为历史数据提供。引擎**可以**使用特定于依赖项的失效机制，而不是在每次 Space 提交时丢弃所有结果，前提是复用的结果等价于重新计算；随后引擎在新的基准下发布复用的结果，绝不把旧快照重新标记为新读取。工作状态（WorkingState）和其他编译视图在适用时携带相同的基准。强度衰减（§59.1）不是信念输入项，绝不导致基准失效。
 
 ---
 
@@ -3968,9 +3971,9 @@ proposition_id = null
 )
 ```
 
-每个主语的答案都是一行，`functional_by` 谓词（§20.15）也不例外：候选者只在各自分区内发生冲突，`accepted_values` 汇集每个分区的被接受值；任一分区处于 `contested` 时 `status` 为 `contested`，否则只要有候选者被接受即为 `accepted`。因此省略第三个参数时，某一类别内部的冲突会影响整个答案；第三个参数把答案收窄到所询问的类别。
+每个主语的答案都是一行，`functional_by` 谓词（§20.15）也不例外：候选者只在各自分区内发生冲突，`accepted_values` 汇集每个分区的被接受值；`status` 汇总其所覆盖候选者的最终状态，按先匹配者为准：任一候选者为 `contested` 时为 `contested`，任一被接受时为 `accepted`，任一为 `uncertain` 或 `rejected` 时为 `uncertain`，否则为 `insufficient`。因此省略第三个参数时，某一类别内部的冲突会影响整个答案；第三个参数把答案收窄到所询问的类别。
 
-第三个参数仅对 `functional_by` 谓词合法；用于其他谓词时失败并报错 `ConstraintViolation`。它选中其所指名的 Concept Type 谱系对应的每个分区（以本地名称或确切引用指名，§20.14）；在 `"object_kind"` 下，还会选中 `attributes.kind` 与其相等的每个分区。在 `"object_type"` 下，它是一个 Concept Type 符号，并按符号规则解析；在 `"object_kind"` 下，未指名任何 Concept Type 的字符串就是一个类别值。答案仅覆盖所选分区，并以 `partition` 原样回显该参数；若未选中任何分区，答案就是 §47.4 的空槽位。
+第三个参数仅对 `functional_by` 谓词合法；用于其他谓词时失败并报错 `ConstraintViolation`。它选中其所指名的 Concept Type 谱系对应的每个分区（以本地名称或确切引用指名，§20.14）；在 `"object_kind"` 下，还会选中类别（§20.15）与其相等的每个分区。在 `"object_type"` 下，它是一个 Concept Type 符号，并按符号规则解析；在 `"object_kind"` 下，未指名任何 Concept Type 的字符串就是一个类别值。答案仅覆盖所选分区，并以 `partition` 原样回显该参数；若未选中任何分区，答案就是 §47.4 的空槽位。
 
 ---
 
@@ -4001,7 +4004,7 @@ BELIEF SLOT 用于评估特定主语-谓词语义槽位的候选值/冲突集合
 
 ---
 
-槽位没有 `rejected` 状态：槽位不是主张，因此无可拒绝。拒绝属于 `candidate_projections` 中某个候选自身的投影。
+槽位没有 `rejected` 状态：槽位不是主张，因此无可拒绝。拒绝属于 `candidate_projections` 中某个候选自身的投影。候选者全部被拒绝的槽位为 `uncertain`，而非 `insufficient`：合格材料说明了该值不是什么，但没有任何材料说明它是什么。候选者自身的 `slot_status`（§27.2）对其槽位采用同样的汇总。
 
 ---
 
@@ -4101,7 +4104,7 @@ WITH EPISTEMIC {
 }
 ```
 
-`include_historical`、`include_hypothetical` 与 `include_imported` 均为默认 `false` 的布尔选项。`mode: "imported"` 的断言默认不参与常规信念投影（`include_imported: false`），以防未经复审的胶囊或迁移导入数据静默成为本地信念；设置 `include_imported: true` 可将未处于隔离（quarantine）且有证据支撑的 `imported` 断言纳入合格候选集，但绝不自动赋予信任度、第一人称证言地位（§21.13 规则 2）或治理权限。
+`include_historical`、`include_hypothetical` 与 `include_imported` 均为默认 `false` 的布尔选项。`mode: "imported"` 的断言默认不参与常规信念投影（`include_imported: false`），以防未经复审的胶囊或迁移导入数据静默成为本地信念；设置 `include_imported: true` 可将未处于隔离（quarantine）且有证据支撑的 `imported` 断言纳入合格候选集，但绝不自动赋予信任度、第一人称证言地位（§21.13 规则 2）或治理权限。结果的 `basis` 在其 `include` 成员中列出每个已开启的 `include_*` 选项（§21.12）；开启选项不会更改策略名称。
 
 ---
 
@@ -5353,7 +5356,7 @@ limits (配额限制)
 serializable_isolation      §32.2
 atomic_batch                §75.3   单一事务中的多个操作
 exec_ast                    §73.2   预降级结构化 Operation.ast 执行
-control_operations          §73.2   结构化 language: "CONTROL" 管理与审计操作
+control_operations          §73.2   值：所服务的 CONTROL 动作，例如 {"actions": ["read_exposures"]}
 idempotency_retention       §34.5   取值：留存窗口时长，例如 {"seconds": 86400}
 historical_reads            §48, §100
 historical_search           §66.1, §43.8
@@ -5673,15 +5676,15 @@ tx_id (事务ID)
 
 1. **预降级可执行 AST（`Operation.ast`，能力 `exec_ast`）。** 当 `language` 为 `KQL | KML | META` 时，确定性宿主构建器**可以**提交符合 `schemas/kip-exec-ast.schema.json`（`urn:kip:2.0:schema:exec-ast`）的 `ast` 来替代 `command`。运行时**必须**按照与降级文本完全一致的语法、Schema、参数绑定、授权与事务规则对 `ast` 进行校验和语义分类。仅通过 JSON Schema 校验并不充分：任何 `command` 都不可能降级得到的 `ast` —— 变更或导出选择中的信念模式或搜索模式、`NOT` 内的 `SEARCH`、引用其他元素的更新表达式 —— 以其文本形式会产生的错误失败。
 2. **受保护的控制平面操作（`Operation.control`，`language: "CONTROL"`，能力 `control_operations`）。** 刻意排除在模型生成的 KML 之外的管理与审计动作，通过 `control.action` 调用（`schemas/kip-request.schema.json#/$defs/ControlOperation`）：
-   - `repair_recording`：执行 `RecordingRepair`（§57.8；需要 `recording_repair` 能力与 `repair_recording` 权限）。
-   - `read_exposures`：以有界分页读取曝光日志（§66.8；需要 `exposure_log` 能力与 `read_audit` 权限）。`after_seq` 保留 `snapshot_seq` 更大的条目；`limit` 限定单页大小，`cursor` 继续上一页。结果为按记录顺序排列的 `{entries: [ExposureRecord], next_cursor: string | null}`。多个条目可能共享同一个 `snapshot_seq`，因此读取方依靠 `cursor` 续读，绝不依靠上次看到的 `snapshot_seq`。该读取本身是只读的，也不记录任何曝光。
-   - `promote_draft`：记录从 `kip://local/draft/<name>` 到已安装符号的 `lineage_maps` 晋升 `{kind, from, to}`（§20.16；需要 `manage_schema` 权限）。
-   - `set_quarantine`：对目标元素设置或解除治理隔离（`quarantined: boolean`、`reason`）（§31.6；需要 `quarantine` 权限，§29.10）。
+   - `repair_recording`：执行 `RecordingRepair`（§57.8；需要 `recording_repair` 能力与 `repair_recording` 权限）。结果为 `{repair_ref, invalidated_refs, replacement_refs}`。
+   - `read_exposures`：以有界分页读取曝光日志（§66.8；需要 `exposure_log` 能力与 `read_audit` 权限）。`after_seq` 保留 `snapshot_seq` 更大的条目；`limit` 限定单页大小，`cursor` 继续上一页。结果为按记录顺序排列的 `{entries: [ExposureRecord], next_cursor: string | null, cursor: string | null}`。`cursor` 是最后一个已交付条目之后的位置；当本页之后仍有条目时 `next_cursor` 为同一位置，否则为 `null`；已读到末尾的读取方保留 `cursor`，以后从该处继续。多个条目可能共享同一个 `snapshot_seq`，因此读取方依靠 `cursor` 续读，绝不依靠上次看到的 `snapshot_seq`。该读取本身是只读的，也不记录任何曝光。
+   - `promote_draft`：记录从 `kip://local/draft/<name>` 到已安装符号的 `lineage_maps` 晋升 `{kind, from, to}`（§20.16；需要 `manage_schema` 权限）。结果为该条目及其产生的 `schema_environment_version`。
+   - `set_quarantine`：对目标元素设置或解除治理隔离（`quarantined: boolean`、`reason`）（§31.6；需要 `quarantine` 权限，§29.10）。结果为 `{target_ref, quarantined}`；元素已处于所请求状态时为 `no_effect`。
    - `erasure_plan`：执行或恢复受治理的 `ErasurePlan`（§60.7；需要 `purge` 权限）。
 
    除 `read_exposures` 外，每个动作都会改变状态。这类动作与 `DEFINE`（§20.16）一样单独提交，**严禁**与其他操作共处同一个 `atomic` 请求（§75.3）。
 
-若运行时未公布某种载荷形态或某个 `CONTROL` 动作所需的能力，则以 `UnsupportedCapability` 拒绝该操作。
+运行时**可以**只服务部分动作；`control_operations` 的值（§67.4）列出其所服务的动作。若运行时未公布某种载荷形态或某个 `CONTROL` 动作所需的能力，或不服务该动作，则以 `UnsupportedCapability` 拒绝该操作。
 
 ---
 

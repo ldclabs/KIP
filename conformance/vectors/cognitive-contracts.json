@@ -766,7 +766,7 @@
         "valid_at": "2026-09-20T00:00:00.000Z"
       },
       "expected": {
-        "slot_status": "insufficient",
+        "slot_status": "uncertain",
         "accepted_values": [],
         "candidate_statuses": [
           "rejected"
@@ -1624,6 +1624,7 @@
           "value": "dark",
           "partition": "Choice",
           "kind": "color_scheme",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E1",
@@ -1641,6 +1642,7 @@
           "value": "airline-a",
           "partition": "Choice",
           "kind": "airline",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E2",
@@ -1658,6 +1660,7 @@
           "value": "airline-b",
           "partition": "Choice",
           "kind": "airline",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E3",
@@ -1698,6 +1701,7 @@
           "value": "dark",
           "partition": "Choice",
           "kind": "color_scheme",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E1",
@@ -1715,6 +1719,7 @@
           "value": "airline-a",
           "partition": "Choice",
           "kind": "airline",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E2",
@@ -1732,6 +1737,7 @@
           "value": "airline-b",
           "partition": "Choice",
           "kind": "airline",
+          "kind_mutable": false,
           "assertions": [
             {
               "root": "E3",
@@ -1761,6 +1767,100 @@
           "accepted",
           "contested",
           "contested"
+        ]
+      }
+    },
+    {
+      "id": "MEM-028d",
+      "name": "a mutable attributes.kind never partitions: options of one type compete whatever it holds",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "tea",
+          "partition": "Drink",
+          "kind": "hot",
+          "kind_mutable": true,
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "P2",
+          "value": "juice",
+          "partition": "Drink",
+          "kind": "cold",
+          "kind_mutable": true,
+          "assertions": [
+            {
+              "root": "E2",
+              "status": "active",
+              "mode": "stated",
+              "stance": "support",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2026-09-05T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional_by": "object_kind",
+        "context_refs": [],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "accepted",
+        "accepted_values": [
+          "juice"
+        ],
+        "candidate_statuses": [
+          "insufficient",
+          "accepted"
+        ]
+      }
+    },
+    {
+      "id": "MEM-028e",
+      "name": "a slot whose only candidate is rejected is uncertain, not insufficient",
+      "candidates": [
+        {
+          "id": "P1",
+          "value": "debug",
+          "assertions": [
+            {
+              "root": "E1",
+              "status": "active",
+              "mode": "stated",
+              "stance": "reject",
+              "trusted": true,
+              "actor": "alice",
+              "asserted_at": "2026-09-01T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "request": {
+        "functional": true,
+        "context_refs": [],
+        "valid_at": "2026-09-20T00:00:00.000Z",
+        "policy": "memory-default",
+        "subject": "alice"
+      },
+      "expected": {
+        "slot_status": "uncertain",
+        "accepted_values": [],
+        "candidate_statuses": [
+          "rejected"
         ]
       }
     },

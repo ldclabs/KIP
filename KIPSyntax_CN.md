@@ -165,9 +165,9 @@ STRUCTURAL (?experience, "has_step", ?step)          // 边的绑定变量是可
 ?person SEARCH CONCEPT :query WITH TYPE "Person" LIMIT 10   // 在查询内绑定的联想检索；LIMIT 必填
 ```
 
-**时间与策略**：开放的 `until` 表示“未陈述结束时间”，而非“永远有效”：当两者都是该行动者自己的陈述（`stated`/`observed`，或写明了 `from`）时，同一行动者在函数型槽位上更晚的值会在其自身起点处结束旧值（时间继承，temporal succession），因此变化之前的 `FOR TIME` 仍返回旧值；两条未写明起始的 `inferred` 主张绝不相互继承。除非另有指定，召回使用标准策略 `kip:memory-default`：按非支配前沿过滤——任务限定的值在其任务内淘汰所有更宽泛/全局的竞争者；本人关于自身的陈述优先于他人转述（但绝不优先于观测）；在幸存竞争者中最近被主张成立的值优先（依据起始键，绝不依据记录顺序）；被淘汰的值为 `uncertain`（原因 `outranked`）。`mode: "imported"` 默认排除，除非显式设置 `include_imported: true`。
+**时间与策略**：开放的 `until` 表示“未陈述结束时间”，而非“永远有效”：当两者都是该行动者自己的陈述（`stated`/`observed`，或写明了 `from`）时，同一行动者在函数型槽位上更晚的值会在其自身起点处结束旧值（时间继承，temporal succession），因此变化之前的 `FOR TIME` 仍返回旧值；两条未写明起始的 `inferred` 主张绝不相互继承。除非另有指定，召回使用标准策略 `kip:memory-default`：按非支配前沿过滤——任务限定的值在其任务内淘汰所有更宽泛/全局的竞争者；本人关于自身的陈述优先于他人转述（但绝不优先于观测）；在幸存竞争者中最近被主张成立的值优先（依据起始键，绝不依据记录顺序）；被淘汰的值为 `uncertain`（原因 `outranked`）。`mode: "imported"` 默认排除，除非显式设置 `include_imported: true`；`?b.basis.include` 列出答案所用的 `include_*` 选项。
 
-**BELIEF 输出**：`status` ∈ `accepted | rejected | contested | uncertain | insufficient`，`leading` ∈ `support | opposition | none`（在 `contested` 状态下占优势的一方；仅作信息披露，绝非最终裁定），加上支持/反对依据、不确定性信息与 `basis` —— 生效策略标识（`?b.basis.policy.id`）、`valid_at` 与快照都在其中，而非单独的成员。对一个从未存储过的命题进行充分绑定的 BELIEF 查询将返回 `insufficient`（而非 0 行结果）。BELIEF SLOT 返回 `accepted_values` + `candidate_projections`。支持度与反对度得分之和不强制为 1。`BELIEF` / `BELIEF SLOT` 仅用于 `FIND`：绝不能出现在 mutation 的 `WHERE` 块或 `EXPORT` 选择集内，且其谓词必须是精确名称（不支持路径运算符）。
+**BELIEF 输出**：`status` ∈ `accepted | rejected | contested | uncertain | insufficient`，`leading` ∈ `support | opposition | none`（在 `contested` 状态下占优势的一方；仅作信息披露，绝非最终裁定），加上支持/反对依据、不确定性信息与 `basis` —— 生效策略标识（`?b.basis.policy.id`）、`valid_at` 与快照都在其中，而非单独的成员。对一个从未存储过的命题进行充分绑定的 BELIEF 查询将返回 `insufficient`（而非 0 行结果）。BELIEF SLOT 返回 `accepted_values` + `candidate_projections`；候选者全部被拒绝时槽位为 `uncertain`。支持度与反对度得分之和不强制为 1。`BELIEF` / `BELIEF SLOT` 仅用于 `FIND`：绝不能出现在 mutation 的 `WHERE` 块或 `EXPORT` 选择集内，且其谓词必须是精确名称（不支持路径运算符）。
 
 **合并（Merges）**：原始 Proposition 模式会穿透 `merged_into` 匹配——查询 term 包含 `B` 能检索出记录在已合并至 `B` 的 `A` 上的元组，term 包含 `A` 也能检索出来。`?p.subject` / `?p.object` 暴露物理存储端点，`?p.canonical_subject` / `?p.canonical_object` 暴露经合并解析后的端点；元组本身永远不会被改写。
 

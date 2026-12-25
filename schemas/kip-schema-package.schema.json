@@ -134,7 +134,7 @@
                   "object_type",
                   "object_kind"
                 ],
-                "description": "Functional within each partition of candidate objects by Concept Type lineage or normalized object kind attribute (Spec §20.15)."
+                "description": "Functional within each partition of candidate objects: by Concept Type lineage, or additionally by an attributes.kind that the Concept Type declares mutable: false (Spec §20.15)."
               },
               "open_world": {
                 "type": "boolean"

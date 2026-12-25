@@ -16,7 +16,7 @@
     "verified_head": "e9c4959a24619fcf84b0e8afaf199dd19b44b09b"
   },
   "fixtures": 30,
-  "cases": 477,
+  "cases": 491,
   "revised_on_import": [
     {
       "fixture": "core-truth-neutrality.json",
@@ -148,6 +148,10 @@
     {
       "fixture": "slot-and-control.json",
       "change": "Added pending_engine executable cases for Choice + functional_by object_kind preferences, three-argument partitioned BELIEF SLOT, kip:memory-default undominated frontier precedence, WITH EPISTEMIC include_imported, structured Operation.ast (exec_ast), and structured CONTROL wire operations."
+    },
+    {
+      "fixture": "slot-and-control.json",
+      "change": "Fourteen more pending cases: only an immutable kind partitions (§20.15), a slot whose only candidate is rejected is uncertain (§47.3), slot_status, basis.include (§21.12), an AST the grammar could not have produced, set_quarantine by type and key with no_effect, and promote_draft at most once (§73.2)."
     }
   ],
   "not_yet_covered": "The portable engine suite still lacks cases for a Principal holding only propose_schema, exposure erasure across Principals, and a space_seq check around Capsule export. Attention recall belongs to the separate Memory Interface suite.",

@@ -109,7 +109,7 @@ export const STANDARD_VOCABULARY: GeneratedVocabularyEntry[] = [
     "name": "prefers",
     "category": "predicate",
     "detail": "Person -> Concept (functional_by object_kind)",
-    "documentation": "Subject prefers the object over other options of the same kind: when the object carries a non-empty string attributes.kind (such as a Choice Concept with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage partitions the slot (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type."
+    "documentation": "Subject prefers the object over other options of the same kind: when the object's Concept Type declares attributes.kind immutable (such as Choice, with kind \"color_scheme\"), its (Concept Type lineage, kind) partitions the slot; otherwise its Concept Type lineage alone does (Spec §20.15, §25.4). Newer preferences succeed older ones within their kind while different kinds coexist, without requiring DEFINE CONCEPT TYPE for everyday options. Truth-sensitive: use Proposition + Assertion + Evidence, not a bare attribute; a preference-pattern summary is an Insight, there is no Preference type."
   },
   {
     "name": "caused_by",

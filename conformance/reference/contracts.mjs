@@ -99,9 +99,10 @@ export function project(candidates, { functional = false, functional_by = false,
   context_refs = [], valid_at, policy = 'structural', subject, include_imported = false } = {}) {
   const time = parseTimestamp(valid_at)
   const excludedModes = include_imported ? ['hypothetical', 'predicted'] : ['hypothetical', 'predicted', 'imported']
-  // A candidate's `partition` is its object's Concept Type lineage, `kind` its attributes.kind (§20.15).
-  const kindOf = candidate => functional_by === 'object_kind' && typeof candidate.kind === 'string' &&
-    candidate.kind.length > 0 ? candidate.kind : undefined
+  // A candidate's `partition` is its object's Concept Type lineage, `kind` its attributes.kind.
+  // Only a kind the Concept Type declares `mutable: false` partitions (§20.15).
+  const kindOf = candidate => functional_by === 'object_kind' && candidate.kind_mutable === false &&
+    typeof candidate.kind === 'string' && candidate.kind.length > 0 ? candidate.kind : undefined
   const resolvePartition = candidate => {
     const kind = kindOf(candidate), type = candidate.partition ?? ''
     return kind === undefined ? type : canonicalize([type, kind])
@@ -168,9 +169,10 @@ export function project(candidates, { functional = false, functional_by = false,
       if (functional) break
     }
   }
+  // A slot has no `rejected`: material that only rules values out leaves it `uncertain` (§47.3).
   const statusOf = list => list.some(r => r.status === 'contested') ? 'contested' :
     list.some(r => r.status === 'accepted') ? 'accepted' :
-    list.some(r => r.status === 'uncertain') ? 'uncertain' : 'insufficient'
+    list.some(r => r.status !== 'insufficient') ? 'uncertain' : 'insufficient'
   const partitionStatus = new Map([...new Set(out.map(r => r.partition))]
     .map(partKey => [partKey, statusOf(out.filter(r => r.partition === partKey))]))
   const status = statusOf(out)

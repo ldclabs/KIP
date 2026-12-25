@@ -2,7 +2,7 @@
 
 All notable changes to `@ldclabs/kip-mcp` are documented here.
 
-## Unreleased
+## 0.3.0
 
 - `observe`, `revise` and `feedback` accept inline `content` in place of
   `source_ref`. The server captures it through the Brain's `stage` operation
