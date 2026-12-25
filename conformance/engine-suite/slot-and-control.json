@@ -1,6 +1,5 @@
 {
   "name": "slot-and-control",
-  "status": "pending_engine",
   "description": "Concise KIP 2.0 contracts: Choice + functional_by object_kind preferences without DEFINE CONCEPT TYPE (§20.15), partitioned BELIEF SLOT (§47.1), kip:memory-default undominated frontier precedence (§21.13), WITH EPISTEMIC include_imported (§49), basis.include (§21.12), the status of a slot whose candidates are all rejected (§47.3), structured Operation.ast (exec_ast, §67.4), and structured CONTROL wire operations (§73.2).",
   "packages": [
     {

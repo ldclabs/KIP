@@ -12,8 +12,8 @@
       "ts/kip-do test/conformance.test.ts",
       "KIP conformance/engine-runner.mjs"
     ],
-    "verified_against": "All 449 cases in 27 fixtures passed with zero skips on the Rust Nexus and kip-do in workerd at the recorded anda-db revision.",
-    "verified_head": "e9c4959a24619fcf84b0e8afaf199dd19b44b09b"
+    "verified_against": "The suite of KIP 2c6f42d, 491 cases in 30 fixtures, in each engine's own harness at the recorded anda-db revision. The Rust Nexus passed all 491. kip-do in workerd passed 489 and skipped the two cases requiring capsule_import. The portable runner last ran at anda-db e9c4959.",
+    "verified_head": "9e5a06786faa4c6cabc21640c902915494e31ee2"
   },
   "fixtures": 30,
   "cases": 491,
@@ -152,11 +152,12 @@
     {
       "fixture": "slot-and-control.json",
       "change": "Fourteen more pending cases: only an immutable kind partitions (§20.15), a slot whose only candidate is rejected is uncertain (§47.3), slot_status, basis.include (§21.12), an AST the grammar could not have produced, set_quarantine by type and key with no_effect, and promote_draft at most once (§73.2)."
+    },
+    {
+      "fixtures": ["preview-and-search.json", "slot-and-control.json"],
+      "change": "verified by both engines at anda-db 9e5a067 and no longer pending_engine"
     }
   ],
   "not_yet_covered": "The portable engine suite still lacks cases for a Principal holding only propose_schema, exposure erasure across Principals, and a space_seq check around Capsule export. Attention recall belongs to the separate Memory Interface suite.",
-  "pending_engine": [
-    "preview-and-search",
-    "slot-and-control"
-  ]
+  "pending_engine": []
 }

@@ -11,7 +11,7 @@ existing deployments or declare the 2.0 protocol stable.
 
 - **The scope is frozen and released by layer.** A new contract enters the draft only together with engine evidence; corrections, simplifications and new evidence do not need that gate. `KIP-Core`, `memory_basic`, and `kip://domains/general@1.0.0` form the stable 2.0 baseline freeze boundary while higher-order learning and durable-runtime companions evolve independently ([Specification Status](./SPECIFICATION.md#status)).
 - **Names are stable; revisions are digests.** There is one memory package, `kip://profiles/cognitive-memory@2.0.0`, one general domain package, `kip://domains/general@1.0.0`, one standard projection policy, `kip:memory-default`, one standard strength policy, `kip:strength-half-life-30d`, and schema IDs `urn:kip:2.0:schema:*`. A draft revision is identified by its content digest; earlier draft packages are not retained.
-- **Engine conformance** covers 491 cases in 30 fixtures (2 fixtures / 42 cases `pending_engine`). At `anda-db e9c4959` (467-case baseline), Rust passed 465 and kip-do passed 462. Both missed literal-object Proposition search. kip-do also failed draft-symbol Capsule export and skipped the two import cases. [Suite manifest](./conformance/engine-suite/manifest.json)
+- **Engine conformance** covers 491 cases in 30 fixtures, none pending. At `anda-db 9e5a067`, Rust passed all 491; kip-do passed 489 and skipped the two cases that need Capsule import. [Suite manifest](./conformance/engine-suite/manifest.json)
 - **No learning result is claimed.** Engine runs, bounded models and structural tests are separate evidence from measured Brain behavior, which stays `not_run` until a [Brain evaluation](./brain/BrainEvaluation.md) measures it.
 
 What the earlier revisions changed, and how they were validated, is archived in [archive/resolutions/](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution.md).
@@ -110,8 +110,8 @@ This repository defines the protocol and its tooling; it does not contain a prod
 
 | Component | What it is | Evidence here |
 | --- | --- | --- |
-| [`anda_cognitive_nexus`](https://github.com/ldclabs/anda-db/tree/main/rs/anda_cognitive_nexus) | Rust KIP 2.0 engine (Cognitive Nexus) on AndaDB | 465 passed, 2 failed at `e9c4959` ([manifest](./conformance/engine-suite/manifest.json)) |
-| [`@ldclabs/kip-do`](https://github.com/ldclabs/anda-db/tree/main/ts/kip-do) | Independent TypeScript KIP 2.0 engine on SQLite Cloudflare Durable Objects | 462 passed, 3 failed, 2 skipped at `e9c4959` ([manifest](./conformance/engine-suite/manifest.json)) |
+| [`anda_cognitive_nexus`](https://github.com/ldclabs/anda-db/tree/main/rs/anda_cognitive_nexus) | Rust KIP 2.0 engine (Cognitive Nexus) on AndaDB | 491 passed at `9e5a067` ([manifest](./conformance/engine-suite/manifest.json)) |
+| [`@ldclabs/kip-do`](https://github.com/ldclabs/anda-db/tree/main/ts/kip-do) | Independent TypeScript KIP 2.0 engine on SQLite Cloudflare Durable Objects | 489 passed, 2 skipped at `9e5a067` ([manifest](./conformance/engine-suite/manifest.json)) |
 | [`anda_kip`](https://github.com/ldclabs/anda-db/tree/main/rs/anda_kip) | Rust parser, request/response types and model-facing function definitions; ships this repository's syntax card, Profile and Brain role cards for model prompts | — |
 | [Anda Brain](https://github.com/ldclabs/anda-brain) | Self-hosted memory service: Formation / Recall / Maintenance agents on the Rust engine, serving the Memory Interface at `memory_basic`, with a [harness adapter](https://github.com/ldclabs/anda-brain/tree/main/anda_brain/conformance) for the Interface and reliability vectors | A [historical evidence record](./conformance/Brain-Implementation-Evidence.md) of an earlier revision; no current harness run is recorded |
 | [Anda Brain Worker](https://github.com/ldclabs/anda-brain/tree/main/anda-brain-worker) | A compact Brain on `kip-do` for Cloudflare Workers, also serving `memory_basic` | — |
