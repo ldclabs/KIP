@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { estimateTokens } from '../hooks/lib.mjs'
+import { conceptAdmittedInScope, estimateTokens } from '../hooks/lib.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const KIP_ROOT = path.resolve(HERE, '..', '..', '..')
@@ -297,6 +297,42 @@ async function findAssertionMatching(baseUrl, spaceId, regex) {
 }
 
 async function main() {
+  // Deterministic scope-admission unit checks (including resolved Concept IDs in MemoryScope.task_ref).
+  const scopeHandles = new Map([['C-3', 'task:hotfix-42']])
+  const taskScopedConcept = {
+    id: 'C-4',
+    facets: {
+      'kip://profiles/cognitive-memory@2.0.0/MemoryScope': {
+        task_ref: 'C-3',
+        context_refs: ['C-3']
+      }
+    }
+  }
+  assert.equal(
+    conceptAdmittedInScope(taskScopedConcept, { task_ref: 'task:hotfix-42', context_refs: [] }, scopeHandles),
+    true
+  )
+  assert.equal(
+    conceptAdmittedInScope(
+      taskScopedConcept,
+      { task_ref: 'task:hotfix-42', context_refs: [] },
+      new Map([['C-3', 'unbound:task:hotfix-42']])
+    ),
+    true
+  )
+  assert.equal(
+    conceptAdmittedInScope(taskScopedConcept, { task_ref: 'task:feature-99', context_refs: [] }, scopeHandles),
+    false
+  )
+  assert.equal(
+    conceptAdmittedInScope(taskScopedConcept, { context_refs: [] }, scopeHandles),
+    false
+  )
+  assert.equal(
+    conceptAdmittedInScope({ id: 'C-1', facets: {} }, { task_ref: 'task:feature-99', context_refs: [] }, scopeHandles),
+    true
+  )
+
   const llmEnv = {
     ...loadEnvFile(path.join(ANDA_BRAIN_ROOT, '.env')),
     ...Object.fromEntries(

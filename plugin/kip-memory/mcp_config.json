@@ -2,7 +2,10 @@
   "mcpServers": {
     "kip-memory": {
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/hooks/mcp-entry.mjs"]
+      "args": ["${PLUGIN_ROOT}/hooks/mcp-entry.mjs"],
+      "env": {
+        "PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
     }
   }
 }

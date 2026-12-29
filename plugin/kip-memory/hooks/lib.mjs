@@ -339,7 +339,12 @@ export function conceptAdmittedInScope(row, scope = {}, scopeHandleById = new Ma
     }
   }
 
-  if (storedTask && !allowedTask.has(storedTask)) return false
+  if (storedTask) {
+    const resolvedTask = scopeHandleById.get(storedTask) ?? storedTask
+    if (!allowedTask.has(storedTask) && !allowedTask.has(resolvedTask)) {
+      return false
+    }
+  }
   for (const ctxRef of rawContexts) {
     const resolved = scopeHandleById.get(ctxRef) ?? ctxRef
     if (!allowedContexts.has(ctxRef) && !allowedContexts.has(resolved)) {

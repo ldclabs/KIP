@@ -4,7 +4,7 @@ This plugin connects Antigravity to a KIP 2.0 Cognitive Nexus / Anda Brain throu
 
 ## Lifecycle Automation
 
-- **SessionStart**: Automatically injects a concise `resume` + `attention` memory briefing from the workspace's KIP Space when the local Brain is reachable.
+- **SessionStart**: Automatically injects a concise, deterministic model-free memory briefing (`attention` + scoped `execute_kip_readonly` Concept scan + `target_ref` entity briefings) from the workspace's KIP Space when the local Brain is reachable.
 - **Stop**: Automatically captures completed conversation turns incrementally from the session transcript and submits immutable staged sources to `observe` with causal `SourceOrder` and shared `MemorySession` receipts.
 
 ## Active Tool Discipline

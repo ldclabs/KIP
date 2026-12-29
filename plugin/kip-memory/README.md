@@ -7,7 +7,7 @@ Native KIP 2.0 cognitive persistent memory bundle for Antigravity, connecting li
 - `plugin.json`: Antigravity plugin manifest (enabled by default, no secret prompts).
 - `mcp_config.json`: Launches `@ldclabs/kip-mcp` (`hooks/mcp-entry.mjs`) exposing the five KIP 2.0 Memory Interface tools (`observe`, `recall`, `revise`, `feedback`, `forget`) plus on-demand `kip://docs/*` resources.
 - `hooks.json`:
-  - `SessionStart` (`hooks/session-start.mjs`): Queries `recall` (`mode: "resume"` + `mode: "attention"`) with bounded latency/tokens and injects a concise memory briefing via strict camelCase protojson (`injectSteps`). Fails open (`{}`) when the Brain is unreachable or the Space has no memories.
+  - `SessionStart` (`hooks/session-start.mjs`): Assembles a deterministic, model-free startup briefing (`recall` `mode: "attention"` + scoped `execute_kip_readonly` Concept scan + parallel `recall(target_ref)` entity briefings) within a 420-token budget and injects it via strict camelCase protojson (`injectSteps`). Fails open (`{}`) when the Brain is unreachable or the Space has no memories.
   - `Stop` (`hooks/stop-observe.mjs`): Incrementally reads completed `USER_INPUT` and final `PLANNER_RESPONSE` steps from `transcriptPath`, stages verbatim role-attributed sources with causal `SourceOrder`, submits `observe`, and shares `outstanding` processing receipts with MCP and `SessionStart` through `PLUGIN_DATA/sessions/<space>.json`. Always fails open (`{"decision":"allow"}`).
 - `rules/AGENTS.md`: Always-on operational discipline for KIP memory usage.
 - `skills/kip-memory/SKILL.md`: Progressive-disclosure KIP 2.0 memory skill (identical to `skill/kip-memory/SKILL.md`).
