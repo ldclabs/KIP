@@ -1,7 +1,7 @@
 {
   "status": "completed",
   "model_version": "deepseek-flash (anthropic)",
-  "tool_environment": "anda_brain@91e99b7 + anda_db@b9e8100 + kip@14eea97 + node@v26.13.0",
+  "tool_environment": "anda_brain@91e99b7 + anda_db@b9e8100 + kip@9f8d3ea + node@v26.13.0",
   "dataset_digests": [
     "sha256:93678e85c4b856c80a0dec2bf86b7a04a19b4fc3d2cf29d00ccda0bf8dcbe076",
     "sha256:c6b671abaf40ac81a6284a2b241f9b810c0fc91017445700234f397b83ef5b2c"
@@ -17,9 +17,9 @@
     "irrelevant_shuffled_control"
   ],
   "budget": {
-    "total_tokens": 35363366,
+    "total_tokens": 45596044,
     "tool_calls": 154,
-    "max_latency_ms": 19875
+    "max_latency_ms": 24267
   },
   "completed_runs": 84,
   "metrics": [
@@ -73,33 +73,33 @@
     },
     {
       "name": "causal_utility_delta_vs_ablated",
-      "estimate": 0.8,
-      "lower": 0.6,
+      "estimate": 0.75,
+      "lower": 0.55,
       "upper": 0.95,
       "unit": "delta",
       "attempts": 20
     },
     {
       "name": "session_start_briefing_tokens_p95",
-      "estimate": 241,
-      "lower": 192,
-      "upper": 241,
+      "estimate": 325,
+      "lower": 245,
+      "upper": 325,
       "unit": "tokens",
       "attempts": 14
     },
     {
       "name": "recall_latency_p95_ms",
-      "estimate": 17487,
-      "lower": 13998,
-      "upper": 19875,
+      "estimate": 20477,
+      "lower": 13804,
+      "upper": 24267,
       "unit": "ms",
       "attempts": 32
     },
     {
       "name": "session_start_latency_p95_ms",
-      "estimate": 191,
-      "lower": 182,
-      "upper": 191,
+      "estimate": 219,
+      "lower": 187,
+      "upper": 219,
       "unit": "ms",
       "attempts": 14
     },
@@ -123,6 +123,6 @@
   "learning_gate": "passed",
   "criterion_artifact": "conformance/evaluations/criterion-coding-collab-v1.json",
   "trace_artifacts": [
-    "conformance/evaluations/traces/round-3-layer2-hardening.json"
+    "conformance/evaluations/traces/v1-phase2-regression.json"
   ]
 }

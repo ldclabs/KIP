@@ -4,7 +4,7 @@
 
 **参考评估工作流；报告完整性对于学习主张具有规范约束力。**
 
-协议一致性、可靠执行与行为改进属于相互独立的门禁。通过其中一项绝不能替代另一项。所附带的报告模板 `../conformance/fixtures/brain-evaluation-not-run.json` 保持显式标注为 `not_run`；针对本地 `anda-brain` 与 Antigravity `kip-memory` 插件的可重放编码协作评测套件及实测 `completed` 报告归档于 `../conformance/evaluations/`（参见 [coding-collaboration evaluation README](../conformance/evaluations/README.md)）。
+协议一致性、可靠执行与行为改进属于相互独立的门禁。通过其中一项绝不能替代另一项。所附带的报告模板 `../conformance/fixtures/brain-evaluation-not-run.json` 保持显式标注为 `not_run`；针对本地 `anda-brain` 与 Antigravity `kip-memory` 插件的可重放编码协作评测套件（`v1` 与 `v2`）及实测 `completed` 报告归档于 `../conformance/evaluations/`（参见 [coding-collaboration evaluation README](../conformance/evaluations/README.md)）。
 
 ## 1. 协议与制品门禁 (Protocol and artifact gate)
 
@@ -65,7 +65,7 @@ irrelevant/shuffled memory control           无关/打乱记忆对照组
 
 ## 5. 报告契约与可复现性 (Report contract and reproducibility)
 
-遵循 `../schemas/kip-brain-evaluation.schema.json` 以及模板 `../conformance/fixtures/brain-evaluation-not-run.json`（已完成实测的编码协作评测报告见 `../conformance/evaluations/brain-evaluation-coding-collab.json`）。在 Governance 治理下妥善保存模型/工具版本、语料库与观察者摘要、条件定义、随机种子、预算、独立尝试计数、指标/置信区间以及追踪制品引用。
+遵循 `../schemas/kip-brain-evaluation.schema.json` 以及模板 `../conformance/fixtures/brain-evaluation-not-run.json`（已完成实测的编码协作评测报告见 `../conformance/evaluations/brain-evaluation-coding-collab.json` 与 `../conformance/evaluations/brain-evaluation-coding-collab-v2.json`）。在 Governance 治理下妥善保存模型/工具版本、语料库与观察者摘要、条件定义、随机种子、预算、独立尝试计数、指标/置信区间以及追踪制品引用。
 
 `not_run` 要求无测量得分且已完成运行次数为零。`completed` 要求有实际运行与测量；它仅代表实验完成，不代表学习门禁已通过。每一项公开发布的学习主张均必须链接该报告及其预先声明的准则。被擦除/扣留的追踪记录会降低可复现性，必须如实汇报。
 

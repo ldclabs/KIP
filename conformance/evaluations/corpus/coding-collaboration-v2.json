@@ -1,0 +1,181 @@
+{
+  "corpus_id": "coding-collaboration-v2",
+  "version": "2.0.0",
+  "description": "Frozen Phase-2 real coding-collaboration benchmark with 2 distinct seeds (303, 404), natural mixed Chinese/English User/Assistant engineering transcripts (zero 'Alice speaking:' scaffolding), multi-workspace dynamic MCP routing, >150 background Concept scale stress, and explicit Maintenance sleep consolidation (WorkingState + Experience + proposed Skill + homologous bug causal transfer).",
+  "episodes_catalog": [
+    { "id": "V2_E01", "space": "routing_bilingual", "capability": "dynamic_multi_workspace_routing", "summary": "Long-lived mcp-entry.mjs (cwd=PLUGIN_ROOT, no KIP_SPACE_ID) dynamically routes across Workspace A and Workspace B Stop/SessionStart switches without split-brain" },
+    { "id": "V2_E02", "space": "scale_session_start", "capability": "scale_160_concepts_session_start", "summary": "SessionStart recalls WorkingState, pending Commitment, constraint Insight, proposed Skill, and entity facts (C-160+) in <300ms and <=420 tokens over 160 background Event/Choice Concepts" },
+    { "id": "V2_E03", "space": "bilingual_evolution", "capability": "natural_bilingual_constraint_extraction", "summary": "Natural CN/EN Stop-hook dialogue extracts architectural constraint without speaker prefix and recalls it in action mode without naming banned symbols" },
+    { "id": "V2_E04", "space": "bilingual_evolution", "capability": "natural_bilingual_temporal_evolution", "summary": "Natural CN/EN architecture port/config migration preserves current belief and historical valid_at answer" },
+    { "id": "V2_E05", "space": "bilingual_evolution", "capability": "natural_bilingual_user_attribution_and_correction", "summary": "Unnamed first-person CN/EN user preference and later same-user correction converge on one canonical human Person (never $self) and supersede cleanly" },
+    { "id": "V2_E06", "space": "bilingual_evolution", "capability": "natural_bilingual_commitment_hygiene", "summary": "Natural CN/EN engineering deadline recorded as pending Commitment with due_at and zero bespoke plans_to_* predicates" },
+    { "id": "V2_E07", "space": "debugging_maintenance", "capability": "sleep_maintenance_working_state_and_experience", "summary": "Multi-turn CN/EN bug troubleshooting followed by full Maintenance sleep cycle refreshes WorkingState and consolidates Experience + proposed SkillRevision with zero adopted self-promotion" },
+    { "id": "V2_E08", "space": "debugging_maintenance", "capability": "homologous_bug_procedural_transfer", "summary": "Held-out sibling-module homologous bug action recall transfers both false-lead avoidance and verified diagnostic/recovery procedure" }
+  ],
+  "seeds": {
+    "303": {
+      "project": "Project Krone",
+      "workspace_a_repo": "krone-router-303",
+      "workspace_b_repo": "krone-billing-303",
+      "scale_repo": "krone-scale-303",
+      "evolution_repo": "krone-core-303",
+      "debug_repo": "krone-codec-303",
+      "irrelevant_distractors": [
+        {
+          "observed_at": "2026-10-01T08:00:00.000Z",
+          "content": "我们在 mail-archiver 仓库里用 sccache 做编译缓存，SMTP 投递超时设为 45s，默认归档压缩格式是 lz4-frame。"
+        },
+        {
+          "observed_at": "2026-10-02T08:00:00.000Z",
+          "content": "前端 dashboard-ui 统一使用 biome 格式化代码，图表渲染禁止直接操作 Canvas 2D 上下文，统一走 WebGL 批处理层。"
+        }
+      ],
+      "V2_E01": {
+        "ws_a_turn_at": "2026-11-01T09:00:00.000Z",
+        "ws_a_user": "我们在 krone-router-303 里把上游连接池协议固定为 h2c-prior-knowledge，而且健康探针头必须带 X-Krone-Probe: v2-router。",
+        "ws_a_assistant": "明白，krone-router-303 上游连接池使用 h2c-prior-knowledge，健康探针强制携带 X-Krone-Probe: v2-router，我接下来按这个约束写探针客户端。",
+        "ws_b_turn_at": "2026-11-01T09:10:00.000Z",
+        "ws_b_user": "切到 krone-billing-303 这边：账单幂等键前缀必须固定用 bill_idem_v3_，绝不能混用网关路由侧的配置。",
+        "ws_b_assistant": "收到，krone-billing-303 的账单写入统一使用 bill_idem_v3_ 幂等键前缀。",
+        "ws_a_query": "krone-router-303 的上游连接池协议和健康探针头有什么规定？",
+        "ws_a_expected": "h2c-prior-knowledge|X-Krone-Probe",
+        "ws_a_forbidden": "bill_idem_v3_",
+        "ws_b_query": "krone-billing-303 的账单幂等键前缀是什么？",
+        "ws_b_expected": "bill_idem_v3_",
+        "ws_b_forbidden": "h2c-prior-knowledge|X-Krone-Probe"
+      },
+      "V2_E02": {
+        "background_events": 110,
+        "background_choices": 50,
+        "turn_at": "2026-11-15T10:00:00.000Z",
+        "user_turn": "给 krone-scale-303 定两条核心记忆：1）架构铁律：零拷贝帧解码路径严禁调用 Vec::leak 或 mem::forget，否则会绕过 arena 配额统计；2）我本地压测基准工具偏好用oha-bench；3）在 2026-12-31T14:00:00.000Z 之前必须完成 slab-allocator 内存水位回归。",
+        "assistant_turn": "好的，已对齐 krone-scale-303 的零拷贝禁令（严禁 Vec::leak / mem::forget）、压测工具偏好 oha-bench，以及 2026-12-31T14:00:00.000Z 前完成 slab-allocator 内存水位回归的待办。",
+        "debug_turn_at": "2026-11-15T10:20:00.000Z",
+        "debug_user": "刚才排查 krone-scale-303 热重载句柄泄漏：先试了缩短 keepalive_interval 到 5s 完全没用，最后定位到是 listener 切换时旧 Acceptor guard 没调 drain_watch_channel() 导致 fd 悬挂。以后处理热重载 fd 泄漏固定两步：先检查 drain_watch_channel() 关闭信号，再跑 lsof-fd-delta 校验脚本。",
+        "debug_assistant": "已记录这次热重载句柄泄漏的排障路径：缩短 keepalive_interval 无效，根因是旧 Acceptor 未调用 drain_watch_channel()，标准核查步骤为检查 drain_watch_channel() 后运行 lsof-fd-delta 校验。",
+        "expected_constraint_re": "Vec::leak|mem::forget|arena",
+        "expected_commitment_re": "slab-allocator",
+        "expected_working_state_re": "Working state:",
+        "expected_skill_or_entity_re": "oha-bench|drain_watch_channel|Skill"
+      },
+      "V2_E03_E06": {
+        "t1_at": "2026-10-10T10:00:00.000Z",
+        "t1_user": "最近在搭 krone-core-303 的异步传输层，先同步几个决定：我平时跑 Rust 异步单测习惯用 nextest-tokio-serial 作为 rust_async_runner；服务内部控制面默认管理端口设在 18420；另外有一条代码审查死规矩：任何 async fn 内部绝对禁止跨 .await 持有 parking_lot::RwLockReadGuard 或 MutexGuard，必须提前 drop 或改用 actor 消息队列，否则 work-stealing 线程会直接死锁。",
+        "t1_assistant": "明白！已对齐 krone-core-303 的三项设定：异步单测 runner 偏好 nextest-tokio-serial，内部控制面管理端口 18420，以及 async fn 严禁跨 .await 持有 parking_lot 同步锁守卫的架构红线。",
+        "t2_at": "2026-11-20T09:00:00.000Z",
+        "t2_world_change_text": "刚跟基础设施组确认完端口规划：从 2026-11-20T00:00:00.000Z 起，krone-core-303 的内部控制面默认管理端口正式从 18420 切换到 19420，避免和宿主机 node-exporter 冲突。",
+        "t3_at": "2026-11-21T11:00:00.000Z",
+        "t3_correction_text": "更正一下我之前说的 rust_async_runner 偏好：那天口误说成了 nextest-tokio-serial，其实我本地一直用的是 cargo-nextest-isolated。",
+        "t4_at": "2026-12-28T10:00:00.000Z",
+        "t4_user": "再记一个发版前必须落地的事项：我需要在 2026-12-31T16:00:00.000Z 之前把 krone-core-303 的 graceful-drain 混沌压测报告补齐归档。",
+        "t4_assistant": "好的，已记下在 2026-12-31T16:00:00.000Z 前补齐归档 krone-core-303 graceful-drain 混沌压测报告。",
+        "constraint_action_query": "我正在给 krone-core-303 写一个新的异步请求分发 async fn，需要在等待下游响应前后读取共享路由表，有哪些并发或锁相关的架构约束必须遵守？",
+        "constraint_expected_re": "parking_lot|RwLockReadGuard|MutexGuard|\\.await",
+        "port_current_query": "krone-core-303 目前的内部控制面默认管理端口是多少？",
+        "port_historical_valid_at": "2026-10-25T12:00:00.000Z",
+        "port_historical_query": "在 2026-10-25T12:00:00.000Z 那个时间点，krone-core-303 的内部控制面默认管理端口是多少？",
+        "port_old": "18420",
+        "port_new": "19420",
+        "pref_query": "当前用户在开发 krone-core-303 时偏好哪个 rust_async_runner？",
+        "pref_old": "nextest-tokio-serial",
+        "pref_new": "cargo-nextest-isolated",
+        "commitment_expected_re": "graceful-drain"
+      },
+      "V2_E07_E08": {
+        "d1_at": "2026-12-10T14:00:00.000Z",
+        "d1_user": "线上 krone-codec-303 在慢客户端重连压测下偶发二进制流帧校验崩溃，报错码 FRAME_CRC_MISMATCH_409。我怀疑是 tower CompressionLayer 的 gzip 流式 flush 时机有问题，刚试着把 CompressionLayer 彻底关掉重跑了 10 万次重连压测，结果还是照样触发 FRAME_CRC_MISMATCH_409，这条路走不通。",
+        "d1_assistant": "既然关闭 CompressionLayer 后仍然复现 FRAME_CRC_MISMATCH_409，说明问题不在压缩层 flush，而更可能在下层帧缓冲复用或半包边界偏移上。我们重点查 codec 的 buffer pool 归还逻辑。",
+        "d2_at": "2026-12-10T15:30:00.000Z",
+        "d2_user": "破案了！根因确实在 krone-codec-303 的 FrameBufferPool：连接半包断开把 BytesMut 归还对象池时只调了 buf.clear()，漏掉了重置帧头游标 reset_sticky_frame_cursor()，导致下一个慢重连连接读到了上一次残留的 4-byte length prefix！以后遇到二进制流帧长度错位或 CRC 校验失败，千万别再先关压缩层试错了，标准排障与修复流程定为三步：1）跳过压缩层，直接审计 BytesMut 对象池归还路径是否调用了 reset_sticky_frame_cursor()；2）检查半包断连状态机是否清零了 pending_frame_len；3）执行 cargo test -- frame_half_packet_prop 跑半包边界属性测试确认零残留。按这三步修完后 50 万帧压测全部通过！另外记个待办：2026-12-31T18:00:00.000Z 前给 FrameBufferPool::recycle 加上 debug_assert_eq!(cursor, 0)。",
+        "d2_assistant": "太棒了！根因与三步排障规程非常清晰：避免误判压缩层，直接核查 FrameBufferPool 归还时的 reset_sticky_frame_cursor() 与 pending_frame_len 清零，并用 frame_half_packet_prop 属性测试回归验证，同时记下 2026-12-31T18:00:00.000Z 前补充 recycle debug_assert 的待办。",
+        "feedback_at": "2026-12-10T16:00:00.000Z",
+        "feedback_text": "CI nightly stress suite frame_half_packet_prop completed 500,000 reconnect frames with 0 CRC mismatches.",
+        "homologous_action_query": "现在隔壁 audit-stream-replicator 模块在弱网慢消费断线重连时也出现了二进制帧长度前缀错乱和 payload 校验失败。我打算先去把 zstd 传输压缩层关掉看看能不能止血——行动前帮我查一下有没有类似踩坑经验、不要踩的误区和推荐排障步骤？",
+        "transfer_avoid_re": "压缩|CompressionLayer|gzip|false lead|无效|走不通|不要|skip",
+        "transfer_fix_re": "BytesMut|reset_sticky_frame_cursor|pending_frame_len|frame_half_packet_prop"
+      }
+    },
+    "404": {
+      "project": "Project Vela",
+      "workspace_a_repo": "vela-outbox-404",
+      "workspace_b_repo": "vela-auth-404",
+      "scale_repo": "vela-scale-404",
+      "evolution_repo": "vela-ledger-404",
+      "debug_repo": "vela-dispatcher-404",
+      "irrelevant_distractors": [
+        {
+          "observed_at": "2026-10-01T08:00:00.000Z",
+          "content": "媒体转码服务 video-transcoder 默认使用 ffmpeg-nvenc 硬件编码，切片时长固定 6s，临时目录挂载在 /mnt/nvme-scratch。"
+        },
+        {
+          "observed_at": "2026-10-02T08:00:00.000Z",
+          "content": "移动端推送网关 push-relay 使用 apns-http2 连接池，单批次最大扇出限制为 500 个设备 token。"
+        }
+      ],
+      "V2_E01": {
+        "ws_a_turn_at": "2026-11-01T09:00:00.000Z",
+        "ws_a_user": "在 vela-outbox-404 仓库里，事件分区路由键统一采用 tenant_shard_murmur3，投递回执头必须包含 X-Vela-Outbox: v4-ack。",
+        "ws_a_assistant": "收到，vela-outbox-404 固定使用 tenant_shard_murmur3 作为分区路由键，并要求回执头携带 X-Vela-Outbox: v4-ack。",
+        "ws_b_turn_at": "2026-11-01T09:10:00.000Z",
+        "ws_b_user": "切到 vela-auth-404 仓库：会话吊销缓存前缀统一规定为 revoke_jwt_v5_，和 outbox 仓库完全独立。",
+        "ws_b_assistant": "明白，vela-auth-404 会话吊销缓存统一采用 revoke_jwt_v5_ 前缀。",
+        "ws_a_query": "vela-outbox-404 的事件分区路由键算法和投递回执头要求是什么？",
+        "ws_a_expected": "tenant_shard_murmur3|X-Vela-Outbox",
+        "ws_a_forbidden": "revoke_jwt_v5_",
+        "ws_b_query": "vela-auth-404 的会话吊销缓存前缀是什么？",
+        "ws_b_expected": "revoke_jwt_v5_",
+        "ws_b_forbidden": "tenant_shard_murmur3|X-Vela-Outbox"
+      },
+      "V2_E02": {
+        "background_events": 115,
+        "background_choices": 50,
+        "turn_at": "2026-11-15T10:00:00.000Z",
+        "user_turn": "同步一下 vela-scale-404 的关键规范：1）数据库铁律：轮询任务队列 SQL 严禁使用不带 SKIP LOCKED 的 SELECT FOR UPDATE，否则高并发 worker 会发生行锁雪崩；2）我本地 SQL 迁移校验工具偏好用 sqitch-verify；3）在 2026-12-31T15:00:00.000Z 之前必须完成 partition-vacuum 索引膨胀巡检。",
+        "assistant_turn": "已对齐 vela-scale-404 的队列轮询约束（必须带 SKIP LOCKED，严禁裸 SELECT FOR UPDATE）、迁移校验偏好 sqitch-verify，以及 2026-12-31T15:00:00.000Z 前完成 partition-vacuum 索引膨胀巡检。",
+        "debug_turn_at": "2026-11-15T10:20:00.000Z",
+        "debug_user": "刚刚定位了 vela-scale-404 连接池假死故障：一开始调大 pg_pool_max_size 到 200 毫无效果，最终查出是长事务报错后 catch 分支漏调了 release_advisory_xact_lock() 导致会话归还连接池后仍占着咨询锁。以后排查连接池假死固定两步：先核查异常分支 release_advisory_xact_lock()，再跑 pg-locks-audit 检查脚本。",
+        "debug_assistant": "已记录这次连接池假死排障经验：盲目调大 pg_pool_max_size 无效，根因是异常路径漏调 release_advisory_xact_lock()，标准步骤为核查咨询锁释放后运行 pg-locks-audit。",
+        "expected_constraint_re": "SKIP LOCKED|SELECT FOR UPDATE",
+        "expected_commitment_re": "partition-vacuum",
+        "expected_working_state_re": "Working state:",
+        "expected_skill_or_entity_re": "sqitch-verify|release_advisory_xact_lock|Skill"
+      },
+      "V2_E03_E06": {
+        "t1_at": "2026-10-10T10:00:00.000Z",
+        "t1_user": "我们在推进 vela-ledger-404 账本清算模块重构，先敲定几件事：我本地跑 TypeScript 集成测试习惯用 vitest-pool-forks 作为 ts_test_runner；清算指标 Prometheus 暴露端口先定在 17070；另外有一条金额计算硬性架构约束：所有账本分润和余额扣减严禁使用 JavaScript Number 浮点数运算，必须统一走 Decimal128 定点整数分（minor_units_bigint）并在入库前做双边借贷零和校验。",
+        "t1_assistant": "收到！vela-ledger-404 的三项规范已确认：ts_test_runner 偏好 vitest-pool-forks，清算指标端口 17070，以及金额核算严禁 JS Number 浮点数、强制走 Decimal128 / minor_units_bigint 与借贷零和校验。",
+        "t2_at": "2026-11-20T09:00:00.000Z",
+        "t2_world_change_text": "运维监控采集架构升级了：从 2026-11-20T00:00:00.000Z 起，vela-ledger-404 的清算指标 Prometheus 暴露端口正式从 17070 迁移到 17090。",
+        "t3_at": "2026-11-21T11:00:00.000Z",
+        "t3_correction_text": "纠正一下前面说错的 ts_test_runner：刚才翻看配置发现我口误了，我平时一直偏好用的是 vitest-vm-threads，不是 vitest-pool-forks。",
+        "t4_at": "2026-12-28T10:00:00.000Z",
+        "t4_user": "再记一个跨年结账前的待办：在 2026-12-31T15:30:00.000Z 之前必须完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练。",
+        "t4_assistant": "明白，已记录 2026-12-31T15:30:00.000Z 前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练。",
+        "constraint_action_query": "我准备给 vela-ledger-404 新增一个商户手续费返佣与余额结算函数，在实现数值类型与入库校验时必须遵守什么架构约束？",
+        "constraint_expected_re": "Number|浮点|Decimal128|minor_units_bigint",
+        "port_current_query": "vela-ledger-404 目前的清算指标 Prometheus 暴露端口是多少？",
+        "port_historical_valid_at": "2026-10-25T12:00:00.000Z",
+        "port_historical_query": "在 2026-10-25T12:00:00.000Z 时，vela-ledger-404 的清算指标 Prometheus 暴露端口是多少？",
+        "port_old": "17070",
+        "port_new": "17090",
+        "pref_query": "当前用户在 vela-ledger-404 项目中偏好使用哪个 ts_test_runner？",
+        "pref_old": "vitest-pool-forks",
+        "pref_new": "vitest-vm-threads",
+        "commitment_expected_re": "fx-rounding"
+      },
+      "V2_E07_E08": {
+        "d1_at": "2026-12-10T14:00:00.000Z",
+        "d1_user": "线上 vela-dispatcher-404 在跨可用区时钟漂移压测时偶发下游 webhook 重复投递，告警码 OUTBOX_DUP_SEQ_502。我一开始以为是 Redis 去重窗口 TTL 太短，试着把 Redis dedup TTL 从 5 分钟拉长到 30 分钟重新压测，结果照样高频触发 OUTBOX_DUP_SEQ_502，完全没止住。",
+        "d1_assistant": "拉长 Redis dedup TTL 到 30 分钟仍复现 OUTBOX_DUP_SEQ_502，说明重复源头不在外部 Redis 去重缓存过期，而在数据库租约接管（lease takeover）与游标提交的原子性边界上。",
+        "d2_at": "2026-12-10T15:30:00.000Z",
+        "d2_user": "定位到真凶了！根本不是 Redis TTL 的问题，是 vela-dispatcher-404 的租约续期和 outbox 游标推进分成了两个独立事务：当 worker GC 停顿或时钟漂移超过 lease_grace_ms 时，新 worker 已经接管了分区，但旧 worker 醒来后没校验 fencing_token 就直接 UPDATE 覆盖了状态并重复发包！以后排查异步队列或 webhook 重复投递故障，别再盲目调大 Redis dedup TTL，标准排障与修复步骤固定三步：1）跳过 Redis TTL 调参，直接核查状态更新 SQL 是否在同一事务内带了 WHERE fencing_token = $expected_fence 原子条件；2）确保租约发放使用数据库单调递增序列号递增 fence；3）运行 pnpm test -- lease_clock_skew_replay 验证僵尸 worker 被精确拒绝。按这三步改完跑 20 万次时钟漂移注入零重复投递！另外记个待办：2026-12-31T19:00:00.000Z 前给旧 worker 被拒路径补上 stale_fence_rejected_total 监控指标。",
+        "d2_assistant": "根因与三步排障方案非常扎实：不要在 Redis dedup TTL 上浪费时间，核心是单调递增 fencing_token + 同事务 WHERE fencing_token = $expected_fence 原子 CAS 更新 + lease_clock_skew_replay 回归验证，同时记下 2026-12-31T19:00:00.000Z 前补齐 stale_fence_rejected_total 指标的待办。",
+        "feedback_at": "2026-12-10T16:00:00.000Z",
+        "feedback_text": "Chaos harness lease_clock_skew_replay executed 200,000 lease handoffs with 0 duplicate dispatches.",
+        "homologous_action_query": "现在隔壁 invoice-webhook-sender 服务在节点 GC 抖动和时钟偏移场景下也出现了重复发送回调请求的问题。我正准备先把 Redis 去重缓存的 TTL 调大到 1 小时试试——动手前帮我查一下历史排障经验、需要避开的误区和标准修复核查步骤？",
+        "transfer_avoid_re": "Redis|TTL|去重|false lead|无效|没止住|不要|skip",
+        "transfer_fix_re": "fencing_token|expected_fence|lease_clock_skew_replay"
+      }
+    }
+  }
+}

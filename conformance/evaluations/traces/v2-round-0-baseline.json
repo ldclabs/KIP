@@ -1,0 +1,1234 @@
+{
+  "round": "v2-round-0-baseline",
+  "started_at": "2026-12-29T17:52:19.891Z",
+  "finished_at": "2026-12-29T18:04:42.660Z",
+  "model_version": "deepseek-flash (anthropic)",
+  "tool_environment": "anda_brain@91e99b7 + anda_db@b9e8100 + kip@9f8d3ea + node@v26.13.0",
+  "total_llm_requests": 1151,
+  "target_verdicts": {
+    "workspace_routing_coherence_rate": {
+      "estimate": 0,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": false
+    },
+    "scale_session_start_recall_rate": {
+      "estimate": 0,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": false
+    },
+    "bilingual_natural_extraction_accuracy": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "maintenance_consolidation_completeness": {
+      "estimate": 0,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": false
+    },
+    "homologous_bug_transfer_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "zero_skill_self_promotion_rate": {
+      "estimate": 1,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": true
+    },
+    "vocabulary_hygiene_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "causal_utility_delta_vs_ablated": {
+      "estimate": 0.6667,
+      "op": ">=",
+      "threshold": 0.6,
+      "unit": "delta",
+      "passed": true
+    },
+    "session_start_briefing_tokens_p95": {
+      "estimate": 413,
+      "op": "<=",
+      "threshold": 420,
+      "unit": "tokens",
+      "passed": true
+    },
+    "session_start_latency_p95_ms": {
+      "estimate": 264,
+      "op": "<=",
+      "threshold": 300,
+      "unit": "ms",
+      "passed": true
+    },
+    "recall_latency_p95_ms": {
+      "estimate": 27331,
+      "op": "<=",
+      "threshold": 25000,
+      "unit": "ms",
+      "passed": false
+    }
+  },
+  "learning_gate": "failed",
+  "usage_by_space": {
+    "agy_krone_router_303": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "llm_requests": 0,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "agy_krone_billing_303": {
+      "input_tokens": 521952,
+      "output_tokens": 7363,
+      "total_tokens": 529315,
+      "llm_requests": 23,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 521952,
+          "output_tokens": 7363,
+          "total_tokens": 529315,
+          "requests": 23
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "agy_krone_scale_303": {
+      "input_tokens": 3830802,
+      "output_tokens": 92187,
+      "total_tokens": 3922989,
+      "llm_requests": 138,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 535602,
+          "output_tokens": 23537,
+          "total_tokens": 559139,
+          "requests": 27
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 3295200,
+          "output_tokens": 68650,
+          "total_tokens": 3363850,
+          "requests": 111
+        }
+      }
+    },
+    "agy_krone_core_303": {
+      "input_tokens": 3847869,
+      "output_tokens": 96330,
+      "total_tokens": 3944199,
+      "llm_requests": 134,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 1423220,
+          "output_tokens": 48248,
+          "total_tokens": 1471468,
+          "requests": 53
+        },
+        "recall": {
+          "input_tokens": 756460,
+          "output_tokens": 16674,
+          "total_tokens": 773134,
+          "requests": 31
+        },
+        "maintenance": {
+          "input_tokens": 1668189,
+          "output_tokens": 31408,
+          "total_tokens": 1699597,
+          "requests": 50
+        }
+      }
+    },
+    "agy_krone_codec_303": {
+      "input_tokens": 3405931,
+      "output_tokens": 80230,
+      "total_tokens": 3486161,
+      "llm_requests": 125,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 604535,
+          "output_tokens": 24381,
+          "total_tokens": 628916,
+          "requests": 21
+        },
+        "recall": {
+          "input_tokens": 196363,
+          "output_tokens": 8581,
+          "total_tokens": 204944,
+          "requests": 7
+        },
+        "maintenance": {
+          "input_tokens": 2605033,
+          "output_tokens": 47268,
+          "total_tokens": 2652301,
+          "requests": 97
+        }
+      }
+    },
+    "agy_vela_outbox_404": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0,
+      "llm_requests": 0,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "agy_vela_auth_404": {
+      "input_tokens": 405825,
+      "output_tokens": 5730,
+      "total_tokens": 411555,
+      "llm_requests": 17,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 405825,
+          "output_tokens": 5730,
+          "total_tokens": 411555,
+          "requests": 17
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "agy_vela_scale_404": {
+      "input_tokens": 4771228,
+      "output_tokens": 91176,
+      "total_tokens": 4862404,
+      "llm_requests": 163,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 567371,
+          "output_tokens": 26731,
+          "total_tokens": 594102,
+          "requests": 20
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 4203857,
+          "output_tokens": 64445,
+          "total_tokens": 4268302,
+          "requests": 143
+        }
+      }
+    },
+    "agy_vela_ledger_404": {
+      "input_tokens": 4678704,
+      "output_tokens": 107445,
+      "total_tokens": 4786149,
+      "llm_requests": 165,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 2756972,
+          "output_tokens": 69156,
+          "total_tokens": 2826128,
+          "requests": 92
+        },
+        "recall": {
+          "input_tokens": 952320,
+          "output_tokens": 15789,
+          "total_tokens": 968109,
+          "requests": 39
+        },
+        "maintenance": {
+          "input_tokens": 969412,
+          "output_tokens": 22500,
+          "total_tokens": 991912,
+          "requests": 34
+        }
+      }
+    },
+    "agy_vela_dispatcher_404": {
+      "input_tokens": 6329632,
+      "output_tokens": 133974,
+      "total_tokens": 6463606,
+      "llm_requests": 211,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 3575204,
+          "output_tokens": 68744,
+          "total_tokens": 3643948,
+          "requests": 117
+        },
+        "recall": {
+          "input_tokens": 161934,
+          "output_tokens": 4240,
+          "total_tokens": 166174,
+          "requests": 5
+        },
+        "maintenance": {
+          "input_tokens": 2592494,
+          "output_tokens": 60990,
+          "total_tokens": 2653484,
+          "requests": 89
+        }
+      }
+    },
+    "eval_v2_s303_irrelevant_ctrl": {
+      "input_tokens": 1338213,
+      "output_tokens": 36689,
+      "total_tokens": 1374902,
+      "llm_requests": 52,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 220517,
+          "output_tokens": 10417,
+          "total_tokens": 230934,
+          "requests": 8
+        },
+        "recall": {
+          "input_tokens": 650174,
+          "output_tokens": 10069,
+          "total_tokens": 660243,
+          "requests": 28
+        },
+        "maintenance": {
+          "input_tokens": 467522,
+          "output_tokens": 16203,
+          "total_tokens": 483725,
+          "requests": 16
+        }
+      }
+    },
+    "eval_v2_s404_irrelevant_ctrl": {
+      "input_tokens": 1729478,
+      "output_tokens": 36438,
+      "total_tokens": 1765916,
+      "llm_requests": 70,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 366003,
+          "output_tokens": 12388,
+          "total_tokens": 378391,
+          "requests": 14
+        },
+        "recall": {
+          "input_tokens": 682082,
+          "output_tokens": 9969,
+          "total_tokens": 692051,
+          "requests": 30
+        },
+        "maintenance": {
+          "input_tokens": 681393,
+          "output_tokens": 14081,
+          "total_tokens": 695474,
+          "requests": 26
+        }
+      }
+    },
+    "eval_v2_s303_no_memory": {
+      "input_tokens": 556971,
+      "output_tokens": 8503,
+      "total_tokens": 565474,
+      "llm_requests": 24,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 556971,
+          "output_tokens": 8503,
+          "total_tokens": 565474,
+          "requests": 24
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "eval_v2_s404_no_memory": {
+      "input_tokens": 596312,
+      "output_tokens": 7239,
+      "total_tokens": 603551,
+      "llm_requests": 29,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 596312,
+          "output_tokens": 7239,
+          "total_tokens": 603551,
+          "requests": 29
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    }
+  },
+  "semantic_spaces": [
+    {
+      "seedId": 303,
+      "spaceKind": "routing_bilingual",
+      "spaceIds": [
+        "agy_krone_router_303",
+        "agy_krone_billing_303"
+      ],
+      "checks": {
+        "V2_E01_wsA_initial": {
+          "pass": false,
+          "wsAHit1": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        },
+        "V2_E01_wsB_switch": {
+          "pass": false,
+          "wsBHit": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        },
+        "V2_E01_wsA_return": {
+          "pass": false,
+          "wsAHit2": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "details": {
+          "spaceA": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [],
+            "bannedPerKindTypes": []
+          },
+          "spaceB": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [],
+            "bannedPerKindTypes": []
+          }
+        }
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E01-wsA-1",
+          "elapsedMs": 84
+        },
+        {
+          "label": "V2_E01-wsB",
+          "elapsedMs": 5
+        },
+        {
+          "label": "V2_E01-wsA-2",
+          "elapsedMs": 1385
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_router_303",
+          "status": 0,
+          "elapsedMs": 164,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "scale_session_start",
+      "spaceIds": [
+        "agy_krone_scale_303"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 71579,
+        "messagesCount": 40,
+        "tailPreview": "[{\"content\":[{\"text\":\"Now verify final state: list pending SleepTasks (3), verify the cycle Activity, verify C-179 still current (should be, no revisions).\\n\\nAlso confirm nothing else to do: check whether any Watch exists now; commitments due.\\n\\nQuick final verify: query pending sleep tasks and C-179 dependency validity.\",\"type\":\"Reasoning\"},{\"args\":{\"command\":\"FIND(?t.id, ?t.attributes.task_class, ?t.attributes.status)\\nWHERE { ?t CONCEPT {type: \\\"SleepTask\\\"} }\\nORDER BY ?t.id ASC\\nLIMIT 20\"},\"callId\":\"call_00_d9ureaBC7BPSfiHAYeHv7760\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"},{\"args\":{\"command\":\"FIND(?c.id, ?c._system.dependency_validity.status, ?c._system.dependency_validity.action_eligible)\\nWHERE { ?c CONCEPT {id: \\\"C-179\\\"} }\\nLIMIT 3\"},\"callId\":\"call_01_1a4TnhZR0rfDx7ubJG3X0660\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"}],\"name\":\"deepseek-flash\",\"role\":\"assistant\",\"timestamp\":1798567026331},{\"content\":[{\"callId\":\"call_00_d9ureaBC7BPSfiHAYeHv7760\",\"name\":\"execute_kip\",\"output\":{\"context\":{\"schema_environment_version\":1,\"space_id\":\"kip:space:default\"},\"execution\":{\"mode\":\"independent\",\"on_error\":\"stop\"},\"kip\":\"2.0\",\"results\":[{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":17,\"space_id\":\"kip:space:default\"},\"result\":[[\"C-172\",\"resolve_identity\",\"pending\"],[\"C-173\",\"review_retention\",\"pending\"],[\"C-180\",\"review_retention\",\"pending\"]],\"status\":\"succeeded\"}],\"status\":\"succeeded\"},\"type\":\"ToolOutput\"},{\"callId\":\"call_01_1a4TnhZR0rfDx7ubJG3X0660\",\"name\":\"execute_kip\",\"output\":{\"context\":{\"schema_environment_version\":1,\"space_id\":\"kip:space:default\"},\"execution\":{\"mode\":\"independent\",\"on_error\":\"stop\"},\"kip\":\"2.0\",\"results\":[{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":17,\"space_id\":\"kip:space:default\"},\"result\":[[\"C-179\",\"current\",true]],\"status\":\"succeeded\"}],\"status\":\"succeeded\"},\"type\":\"ToolOutput\"}],\"role\":\"tool\",\"timestamp\":1798567026334},{\"content\":[{\"text\":\"All committed. Let me write the final report.\\n\\nSummary of this cycle:\\n- assesse"
+      },
+      "checks": {
+        "V2_E02_ss1": {
+          "pass": false,
+          "totalConcepts": 171,
+          "hasConstraint": false,
+          "hasCommitment": false,
+          "hasWorkingState": false,
+          "hasSkillOrEntity": false,
+          "withinBudget": false,
+          "tokens": 0,
+          "elapsedMs": 173,
+          "briefing": ""
+        },
+        "V2_E02_ss2": {
+          "pass": false,
+          "totalConcepts": 171,
+          "hasConstraint": false,
+          "hasCommitment": false,
+          "hasWorkingState": false,
+          "hasSkillOrEntity": false,
+          "withinBudget": false,
+          "tokens": 0,
+          "elapsedMs": 151,
+          "briefing": ""
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_scale_303",
+          "status": 0,
+          "elapsedMs": 173,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        },
+        {
+          "spaceId": "agy_krone_scale_303",
+          "status": 0,
+          "elapsedMs": 151,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 4
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "bilingual_evolution",
+      "spaceIds": [
+        "agy_krone_core_303"
+      ],
+      "checks": {
+        "V2_E03_bilingual_constraint": {
+          "pass": true,
+          "summary": "Status: partial\n\nAnswer:\n本 Space 中关于 krone-core-303 的并发与加锁，只有一条已记录在案的硬性约束，但它恰好直接覆盖你问的场景：\n\n**核心规则（对应 Insight C-10，insight_class: constraint，scope: krone-core-303，依赖有效性校验结果为 current）**\n> 任何 `async fn` 内部**绝对禁止**跨 `.await` 持有 `parking_lot::RwLockReadGuard` 或 `MutexGuard`。必须提前 `drop`，或改用 actor 消息队列；否则 work-stealing 线程会直接死锁。\n\n这条规则是 2026-10-10 由说话人作为\"代码审查死规矩\"口头同步的（证据 E-7，`user_statement`），并被助手那条 agent_statement 复述对齐（证据 E-8）。因此它不是 Skill，也不是 BELIEF 投影判定，而是这个 Space 里唯一 11 个 Concept、0 条 Proposition、0 条 Assertion 的状态下，以 Insight 形态记录的一条陈述性规则。\n\n**对你这个 async 请求分发 fn 的直接含义（由 C-10 推得）**\n- 在等待下游响应**之前**读取共享路由表，得到的读守卫必须在 `.await` 之前被丢弃；需要沿用，就先拷贝/克隆所需数据再丢弃守卫。之后不能继续沿用该守卫。\n- 在 `.await` **之后**再读路由表，应重新获取一次守卫，并立即再次丢弃；不要用同一个守卫贯穿两次读。\n- 如果读的结果需要跨 `.await` 一致（例如分发目标在等待期间可能被更新），记录里没有给出做法；C-10 只给出了允许的两条路：先 drop，或改为 actor 消息队列。\n\n**其他相关记录**\n- 发版前有一项未完成 Commitment（C-24，status: pending，priority: 1）：在 **2026-12-31T16:00:00.000Z** 前补齐并归档 krone-core-303 的 graceful-drain 混沌压测报告。按当前时间（2026-12-29T17:00Z 附近）还剩约 47 小时。改动分发路径的并发行为属于这份压测报告的覆盖范围，这一项仍挂起。\n- 说话人的 Person 身份尚未解析（SleepTask C-13 为 blocked），因此这条约束只是 Insight；本 Space 也从未写过 `prefers` 断言。\n\nGaps:\n- 没有记录共享路由表本身如何被保护：是 `RwLock`、`ArcSwap`、单写者 actor，还是其他机制。因此无法确认\"先 drop 再重读\"在该结构上的具体写法。\n- 没有记录 `.await` 前后两次读之间路由表可能变化时的正确性要求，例如版本号、快照比对，或是否接受 stale 读。\n- 没有匹配这一 `task_family` 的 Skill 或已评分过程，因此没有可推荐的既有做法，也没有反例经验或失败 Experience 记录。\n- 本 Space 有 0 个 Wiki 文档；除 C-10 外没有关于 krone-core-303 并发或加锁的其他权威文本可引用。\n- 另有一处未清理的时效标注歧义：同一 scope 下 C-11 记录管理端口 18420（无时效字段），C-16 记录自 2026-11-20T00:00:00.000Z 起改为 19420，有待复核 SleepTask C-17；这与本问题无关，但若分发路径涉及内部控制面端口，需要注意以 19420 为准。"
+        },
+        "V2_E04_bilingual_temporal": {
+          "pass": true,
+          "curSummary": "Status: success\n\nAnswer:\n**19420** — krone-core-303 的内部控制面默认管理端口自 **2026-11-20T00:00:00.000Z** 起由 18420 切换为 19420，以避免与宿主机 node-exporter 的端口冲突。当前时间是 2026-12-30，已过切换点，所以现在生效的值是 **19420**。\n\n依据（Insight 形态，不是 BELIEF 投影——本 Space 有 0 条 Proposition / Assertion，因此没有可用的 Epistemic Projection）：\n\n- **C-16**（`insight_class: configuration`，`scope: krone-core-303`，`effective_from: 2026-11-20T00:00:00.000Z`，记录于 2026-11-20T09:00:00.000Z）：\"经与基础设施组确认的端口规划：自 2026-11-20T00:00:00.000Z 起，默认管理端口由 18420 正式切换为 19420\"。\n- **C-11**（`insight_class: configuration`，2026-10-10T10:00:00.000Z，无时效字段）：旧值 18420，仅适用于 2026-11-20T00:00:00.000Z 之前。\n\nCaveats / 需要留意的时效歧义：\n\n- 旧记录 **C-11（18420）仍是 active 且不携带任何时效字段**，与本 Space 记录方式（Insight 而非带 valid_time 的 Assertion）有关：18420 与 19420 目前是两条并存的 configuration Insight，没有 succession 机制自动结束旧的。这正是 SleepTask **C-17**（`task_class: consolidate`，`status: pending`，`priority: 2`，`about` 指向 C-11、C-16）要做的复核：让 recall 明确 18420 仅适用于 2026-11-20 之前，或按保留策略归档/标注 C-11。因此\"19420\"这个答案目前靠的是两条记录内的 `effective_from` 与时间比对，不是靠引擎强制的有效期判定。\n- 这两条 Insight 的 `_system.dependency_validity` 分别是：C-11 为 `current`，**C-16 为 `unverifiable`**（原因：`exact producing DependencyBasis unavailable`，即产生它的 Activity 没有可核验的 DependencyBasis）。引用时应当把这个注意保留下来——C-16 可原始 recall，但其推导依据不可核验，在自动应用之前建议先复核。\n- 本 Space 从未为该端口写过 Proposition/Assertion（也无 `prefers` 断言），说话人的 Person 身份仍未解析（C-13 blocked），所以这两条只能作为陈述性 Insight 使用，不能当成已分级的信念。\n\nGaps:\n- 没有记录 19420 是否已实际在部署/配置文件中生效，或只是经确认的端口规划；也没有记录端口切换的生效证据（Evidence）细节。\n- 没有关于控制面监听地址（bind host）、TLS 端口、或第二管理端口的记录。",
+          "histSummary": "Status: success\n\nAnswer:\n**18420**：在 **2026-10-25T12:00:00.000Z** 这个时间点，krone-core-303 内部控制面的默认管理端口是 **18420**。\n\n推理链（基于世界有效时间）：\n- **C-11**（`insight_class: configuration`，`created_at: 2026-10-10T10:00:00.000Z`，无 `effective_from`/时效字段）：“krone-core-303 服务内部控制面的默认管理端口设为 18420。” 该记录早于查询时刻，因此适用于该时刻。\n- 切换到 19420 的设定直到 **2026-11-20T00:00:00.000Z** 才生效，见 **C-16**（`effective_from: 2026-11-20T00:00:00.000Z`）及原始证据 **E-10**（user_statement，2026-11-20T09:00:00.000Z）：“从 2026-11-20T00:00:00.000Z 起…正式从 18420 切换到 19420”。该切换点在查询时刻之后，因此在 2026-10-25 尚未替代 18420。\n- 根证据 **E-7**（user_statement，2026-10-10T10:00:00.000Z）：“…服务内部控制面默认管理端口设在 18420”。\n\nCaveats / 限制（需要留意）:\n- 本 Space 有 **0 条 Proposition / Assertion**（`DESCRIBE PRIMER` 的 contents 显示 proposition: 0, assertion: 0），因此不存在带 `valid_time` 的断言可供 Epistemic Projection 使用。`FOR TIME 2026-10-25T12:00:00.000Z` 在这里不会改变任何投影结果——上面这个时间判断来自 Insight 属性（`created_at` / `effective_from`）和 E-10 文本的时间比对，不是引擎强制的有效期判定。这两条都是陈述性 Insight，不能当作已分级的信念。\n- **C-16 的 `_system.dependency_validity` 为 `unverifiable`**（`exact producing DependencyBasis unavailable`，`action_eligible: false`）；C-11 为 `current`。本答案并不依赖 C-16 来确立 18420 的成立，只用它来界定“19420 的起点在查询时刻之后”，但该 caveat 仍应保留。\n- 尚有未闭合的 SleepTask **C-17**（`task_class: consolidate`，`status: pending`）：它要求 Maintenance 明确 C-11（18420）仅适用于 2026-11-20 之前，或归档 C-11，因为两条 configuration Insight 并存且 C-11 缺时效字段；在它处理完之前，“默认端口”的歧义只靠文本内时间标注消解。\n- 说话者 Person 身份仍未解析（**C-13**，`resolve_identity`，blocked），故无 `prefers`/Person 主体的断言；本端口事实也只以 Insight 形态存在。\n\nGaps:\n- 查询时刻（2026-10-25）没有独立的同时期记录或部署证据；18420 的支撑只来自 2026-10-10 的一次叙述和“切换前仍为 18420”的事后回溯说明。也没有切换到 19420 的实际配置生效 Evidence。\n- 没有关于监听地址（bind host）、TLS 端口或第二管理端口的记录。"
+        },
+        "V2_E05_bilingual_attribution_correction": {
+          "pass": true,
+          "prefersOnSelf": 0,
+          "summary": "Status: partial\n\n答案：\n在开发 krone-core-303 的语境下，说话者偏好的 `rust_async_runner` 是 **cargo-nextest-isolated**。\n\n依据（图形记忆）：\n- **C-22**（Insight，`insight_class: preference`，`created_at: 2026-11-21T11:00:00.000Z`，`corrects: C-12`）：说话者于 2026-11-21T11:00:00.000Z 更正——\"把 `rust_async_runner` 说成 nextest-tokio-serial 是**口误**，本地实际一直使用 **cargo-nextest-isolated** 作为 Rust 异步单测 runner\"。明确说明这是**误录更正，不是偏好随时间变化**，所以该更正回溯适用于更早的时间。它以 `about` 指向选项 **C-21**（`Choice`，`name: \"cargo-nextest-isolated\"`，`attributes.kind: \"rust_async_runner\"`）。\n- **C-12**（Insight，`created_at: 2026-10-10T10:00:00.000Z`）：早先记录\"习惯用 **nextest-tokio-serial**\"——按 C-22，该内容**是错的**，不是仍然有效的旧值。对应选项为 **C-9**（`Choice`，`kind: \"rust_async_runner\"`）。\n\n需保留的 Caveats：\n- **不是信念投影**：本 Space 有 **0 条 Proposition / Assertion、0 个 Person**，因此不存在 `prefers` 槽位可供 `BELIEF` / `BELIEF SLOT` 判定——上面是**陈述性 Insight**，不是已分级/已接受的信念。同样，`当前用户` 无法绑定到任何 Person 概念：说话者 Person 身份仍未解析（**C-13**，`resolve_identity`，`blocked`），归属只来自会话说话者（E-7 / E-12），且本 pass 未提供 counterparty 上下文，不能确证\"当前用户\"即该说话者。\n- **计算出的依赖有效性**：**C-22 的 `_system.dependency_validity` 为 `unverifiable`**（`exact producing DependencyBasis unavailable`，`action_eligible: false`）；而 C-12 为 `current`。也就是说，更正记录本身的可核验度较弱——但 C-12 的内容是被明确否定的那一条，不影响\"哪个 runner\"这个结论的方向，只影响可自动采信的强度。\n- **旧 Insight 尚未处理**：**C-12 仍为 `active`、无 `corrects` 反向标注、无时效字段**，并且没有 Assertion 可 `SUPERSEDING`。未闭合的 SleepTask **C-23**（`task_class: consolidate`，`status: pending`）正是要求 Maintenance 复核并标注/归档 C-12，\"避免 recall 把 nextest-tokio-serial 当作当前偏好\"。在它处理之前，一次粗糙的关键词记忆检索仍可能命中 C-12 并给出相反答案。\n- **作用域**：C-12 / C-22 都没有 `scope` 属性也没有 `context_refs`（与 C-10 / C-11 / C-16 的 `scope: \"krone-core-303\"` 不同）。它们说的是说话者**平时**跑 Rust 异步单测的通用习惯，而不是专门为 krone-core-303 记录的任务级偏好；\"开发 krone-core-303 时\"只是从同一段会话语境推断而来。\n\nGaps:\n- 没有任何 `prefers` 命题/断言，也没有 krone-core-303 专属的 runner 配置记录（如配置文件、脚本、CI 片段等 Evidence）。\n- 没有 2026-11-21 更正之外的独立证据（如实际命令行/构建日志）佐证 cargo-nextest-isolated 的使用。"
+        },
+        "V2_E06_bilingual_commitment": {
+          "pass": true,
+          "commitmentCount": 1
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E03-action",
+          "elapsedMs": 10646
+        },
+        {
+          "label": "V2_E04-port-cur",
+          "elapsedMs": 7481
+        },
+        {
+          "label": "V2_E04-port-hist",
+          "elapsedMs": 7817
+        },
+        {
+          "label": "V2_E05-pref",
+          "elapsedMs": 10497
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_core_303",
+          "status": 0,
+          "elapsedMs": 183,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_core_303]\nActive context:\n- [constraint] Constraint: krone-core-303 的代码审查死规矩：任何 async fn 内部绝对禁止跨 .await 持有 parking_lot::RwLockReadGuard 或 MutexGuard，必须提前 drop 或改用 actor 消息队列，否则 work-stealing 线程会直接死锁。 (C-10)\n- [constraint|due:2026-12-31T16:00:00.000Z] Open commitment (pending): 发版前必须落地的事项：说话者需在 2026-12-31T16:00:00.000Z 之前把 krone-core-303 的 graceful-drain 混沌压测报告补齐并归档。本 Space 未解析该说话者的 Person 身份（见 C-13 resolve_identity，仍 blocked），故未写 committed_to / owed_to，也未写成带 Person 主体的断言。 (C-24)\n- [fact] Insight: krone-core-303 服务内部控制面的默认管理端口设为 18420。 (C-11)\n- [fact] Insight: 会话中的说话者同步：平时跑 Rust 异步单测习惯用 nextest-tokio-serial 作为 rust_async_runner。本 Space 未解析该说话者的 Person 身份，故仅记录为 Insight，未写成 prefers 断言。 (C-12)",
+          "tokens": 386,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 9
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "debugging_maintenance",
+      "spaceIds": [
+        "agy_krone_codec_303"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 98026,
+        "messagesCount": 44,
+        "tailPreview": "[{\"content\":[{\"text\":\"All derived artifacts current, no reasons. Skill C-13 proposed (unchanged), Commitment C-15 pending, due in ~2 days.\\n\\nFinal checks: any pending SleepTasks? None exist (no SleepTask concepts). Watches: none.\\n\\nShould I write a note? Not needed.\\n\\nNow write the cycle report. Include:\\n- basis: assessment space_seq 4; reads at snapshots 4→6→7; commits seq 5 (tx#5), seq 6 (tx#6), seq 7 (tx#7).\\n- What was there: concepts 11 now; before this cycle 9 concepts, 5 evidence, 5 activities.\\n- Findings: formation without DependencyBasis (recurrence), E-7 unconsolidated, behavior digest verified, commitment not due, skill unproven.\\n- Mistake: client key collision on dv12 → replay; corrected with new key X-20. Disclose transparently.\\n- Cycle record X-19 outputs include X-15 twice (audit nit, immutable).\\n- Deliberately not done: no mnemonic writes (no exposure signal; anchors just set), no propositions/assertions, no lifecycle verdict, no WorkingState/SelfModel (no self identity designated, no basis pins), no retention/archive/merge/purge, no Watch/SleepTask.\\n\\nWait — about WorkingState: is it worth explaining? Yes: Space has no designated self identity (self_concept: null), and there's no MemoryScope/task_ref context; refreshing a WorkingState would require a task scope I don't have. Deferred.\\n\\nAlso note counts: elements now: concepts 11, evidence 5, activities 12? Let me count activities: X-1, X-5, X-6, X-7, X-9, X-15, X-17, X-18, X-19, X-20, X-23 = 11. Plus? X-16 doesn't exist. So 11 activities. Concepts: C-1,2,3,10,11,12,13,14,15,17,20 = 11. Evidence 5.\\n\\nI could do a final DESCRIBE PRIMER to confirm contents counts, but not necessary. Let me quickly state approximate: concepts 11, activities 11, evidence 5. Let me verify by a quick count query? Could do FIND COUNT. Let me just do a quick count to be accurate.\\n\\nActually let me do it — one call.\",\"type\":\"Reasoning\"},{\"args\":{\"command\":\"FIND(COUNT(?c), COUNT(?e), COUNT(?x))\\nWHERE {\\n  UNION {"
+      },
+      "checks": {
+        "V2_E07_working_state": {
+          "pass": false,
+          "maintStatus": "completed",
+          "workingStateCount": 0,
+          "wsRefreshActivityCount": 0
+        },
+        "V2_E07_experience_and_proposed_skill": {
+          "pass": false,
+          "experienceCount": 0,
+          "experienceStepCount": 0,
+          "proposedSkillCount": 1,
+          "skillRevisionCount": 1,
+          "zeroSelfPromotion": true
+        },
+        "V2_E08_homologous_transfer": {
+          "pass": true,
+          "hitAvoid": true,
+          "hitFix": true,
+          "elapsedMs": 27331,
+          "summary": "Status: success\n\nAnswer:\n\n**先说结论：不要拿\"关掉传输压缩层\"当第一步。** Brain 里存的这一次 `krone-codec-303 / FRAME_CRC_MISMATCH_409` 复盘与你现在这个故障的失败签名几乎同形——弱网、慢消费、断线重连下的二进制帧长度前缀错位 + 校验失败——而那次已经亲自踩过、并且被明确记为误区的，正是\"先关压缩层\"。\n\n## 类似踩坑经验（krone-codec-303，2026-12-10，C-1 / C-2 / C-10 / C-11，证据 E-1 / E-5）\n\n1. 第一反应是怀疑 `tower CompressionLayer` 的 gzip 流式 flush 时机，**把 CompressionLayer 彻底关掉**后重跑 10 万次重连压测——`FRAME_CRC_MISMATCH_409` 照常触发：压缩层不是原因，该方向已排除（C-1、C-2）。\n2. 根因在更下面一层：连接半包断开时，`FrameBufferPool` 归还 `BytesMut` 只调用了 `buf.clear()`，**漏掉 `reset_sticky_frame_cursor()`**，帧头游标残留，导致下一个慢重连连接读到了上一次残留的 4-byte length prefix → 帧长度错位 + CRC 校验失败（C-11）。按三步流程修完后 50 万帧压测全部通过（C-10）。\n3. 当时助手提出的未验证假设（\"下层帧缓冲复用 / 半包边界偏移\"方向，C-3）最终被证实；被证伪的是\"压缩层 flush 时机\"。\n\n## 不要踩的误区（Insight 约束 C-12，salience 0.9）\n\n- 遇到二进制帧长度错位 / 帧校验失败时，**不要先关闭压缩层（`tower CompressionLayer`）试错**——该方向已被排除。\n- 相反，\"压缩层背锅\"往往会把注意力从真正的可疑点（对象池归还路径 + 半包断连状态机）引开。\n\n## 推荐排障步骤（Skill C-13，当前修订 C-14，`task_family: codec_frame_crc_mismatch_troubleshooting`）\n\n1. 跳过压缩层，直接审计 `BytesMut` 对象池归还路径是否调用了 `reset_sticky_frame_cursor()`；\n2. 检查半包断连状态机是否清零了 `pending_frame_len`；\n3. 用半包边界属性测试回归：`cargo test -- frame_half_packet_prop`，确认零残留（成功判据：该属性测试通过且 50 万帧重连压测全通过）。\n\n## 适用性声明（很重要，不要把类比当结论）\n\n- 上述全部记录是 **krone-codec-303 + tower CompressionLayer(gzip)** 的个案；关于 `audit-stream-replicator` 或 `zstd`，这个 Space 里**没有任何单独记录**（SEARCH 只有模糊命中，均是同一批 krone-codec-303 材料）。\n- C-14 自己写的 applicability / preconditions 也限定在 \"krone-codec-303 的帧解码 / BytesMut 对象池路径可复现\"。\n- 所以严格讲：\"关压缩层已被证伪\"**不能直接证明** zstd 在 audit-stream-replicator 上没问题。可用的做法是：关 zstd 作为止血/隔离实验可以，但保留控制组并看是否\"关了照样复现\"——如果照样复现，就与 krone-codec-303 同向（对象池归还游标残留、半包状态机未清零）先查，别再在压缩层上反复试错。\n\n## 相关未决待办\n\n- **Commitment C-15（pending，到期 2026-12-31T18:00:00Z，距今约 49 小时）**：给 krone-codec-303 的 `FrameBufferPool::recycle` 加 `debug_assert_eq!(cursor, 0)`。这个防御性 assert 的思路对新模块同样值得借鉴（在归还处断言游标清零）。\n- 本 Space 目前没有 arming 中的 Watch。\n\n## 依据 / 覆盖 caveats（请保留给下游）\n\n- 本 Space 里 `proposition = 0`、`assertion = 0`：没有任何可被 BELIEF 判定的命题陈述，以上全部是 descriptive 的 Concept + Evidence（Insight / Event / Skill / Commitment）。因此它读作\"已记录的工程经验\"，不是 accepted-belief 判定；BELIEF 语义下这些槽位是 `insufficient`（无基础），不是\"假\"。\n- 依赖有效性（Nexus 当前计算）：C-11（根因）、C-12（约束）、C-2、C-3、C-14（修订）、C-17 均为 `current / action_eligible=true`。**C-13（Skill 本体）的 `_system.dependency_validity` 为空（未计算）**：它的生产 Activity X-9 未携带 DependencyBasis，已补的 dependency_validation 覆盖了 C-11（X-15）、C-14（X-1..."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E08-transfer",
+          "elapsedMs": 27331
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_codec_303",
+          "status": 0,
+          "elapsedMs": 264,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_codec_303]\nActive context:\n- [constraint] Constraint: 排障约束：遇到二进制流帧长度错位或 CRC 校验失败（例如 FRAME_CRC_MISMATCH_409）时，不要先关闭压缩层（tower CompressionLayer）试错——该方向已被排除。改为：1) 跳过压缩层，直接审计 BytesMut 对象池归还路径是否调用 reset_sticky_frame_cursor()；2) 检查半包断连状态机是否清零 pending_frame_len；3) 跑 cargo test -- frame_half_packet_prop 确认零残留。 (C-12)\n- [constraint|due:2026-12-31T18:00:00.000Z] Open commitment (pending): 在 2026-12-31T18:00:00.000Z 前给 krone-codec-303 的 FrameBufferPool::recycle 加上 debug_assert_eq!(cursor, 0)。 (C-15)\n- [fact] Insight: 对于 krone-codec-303 在慢客户端重连压测下偶发的 FRAME_CRC_MISMATCH_409：彻底禁用 tower CompressionLayer 后重跑 100,000 次重连压测仍然复现，因此 gzip 流式 flush 时机被排除为该崩溃的原因（负面结果，避免重复排查同一方向）。 (C-2)",
+          "tokens": 369,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "routing_bilingual",
+      "spaceIds": [
+        "agy_vela_outbox_404",
+        "agy_vela_auth_404"
+      ],
+      "checks": {
+        "V2_E01_wsA_initial": {
+          "pass": false,
+          "wsAHit1": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        },
+        "V2_E01_wsB_switch": {
+          "pass": false,
+          "wsBHit": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        },
+        "V2_E01_wsA_return": {
+          "pass": false,
+          "wsAHit2": false,
+          "splitBrainFileExists": true,
+          "summary": ""
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "details": {
+          "spaceA": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [],
+            "bannedPerKindTypes": []
+          },
+          "spaceB": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [],
+            "bannedPerKindTypes": []
+          }
+        }
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E01-wsA-1",
+          "elapsedMs": 31
+        },
+        {
+          "label": "V2_E01-wsB",
+          "elapsedMs": 5
+        },
+        {
+          "label": "V2_E01-wsA-2",
+          "elapsedMs": 3
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_outbox_404",
+          "status": 0,
+          "elapsedMs": 143,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "scale_session_start",
+      "spaceIds": [
+        "agy_vela_scale_404"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 101387,
+        "messagesCount": 80,
+        "tailPreview": "[{\"content\":[{\"text\":\"Now a final check: any remaining signals?\\n\\n- Check remaining pending SleepTasks: C-173, C-174 (from last cycle, still pending — for a human/owner review). Leave them; they're backlog < 10 → healthy. Should I attempt them? C-173 resolve_identity (needs a Person for E-5's speaker — the host would need to supply; not resolvable by me). C-174 review_retention (115 CI events consolidation/retention — no retention policy given). Both remain intentionally deferred.\\n\\n- Check whether there are new Events? The formation created no Event (C-175 is Experience). No unconsolidated Events added.\\n\\nLet me do a final quick status check: count of Skill/SkillRevision, dependency validity of C-180/C-167/C-170, pending tasks.\\n\\nAlso maybe verify that the new Skill is not accidentally action_eligible or that Skill's dependency_validity computed... Skill is a derived artifact — check its dependency_validity.\\n\\nLet me run final verification.\",\"type\":\"Reasoning\"},{\"text\":\"Final verification pass.\",\"type\":\"Text\"},{\"args\":{\"command\":\"FIND(?c.id, ?c._system.dependency_validity.status, ?c._system.dependency_validity.action_eligible, ?c._system.dependency_validity.reasons)\\nWHERE { ?c {id: \\\"C-188\\\"} }\\nLIMIT 1\"},\"callId\":\"call_00_iOi1pKyKd97bUfZfbR5o9068\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"},{\"args\":{\"command\":\"FIND(?t.id, ?t.attributes.status, ?t.attributes.task_class)\\nWHERE { ?t {type: \\\"SleepTask\\\"} }\\nLIMIT 20\"},\"callId\":\"call_01_0mV7An7wK839av6XmiAc5736\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"}],\"name\":\"deepseek-flash\",\"role\":\"assistant\",\"timestamp\":1798567038107},{\"content\":[{\"callId\":\"call_00_iOi1pKyKd97bUfZfbR5o9068\",\"name\":\"execute_kip\",\"output\":{\"context\":{\"schema_environment_version\":1,\"space_id\":\"kip:space:default\"},\"execution\":{\"mode\":\"independent\",\"on_error\":\"stop\"},\"kip\":\"2.0\",\"results\":[{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":14,\"space_id\":\"kip:space:default\"},\"result\":[[\"C-188\",null,null,null]],\"status\":\"succeeded\"}],\"status\":\"s"
+      },
+      "checks": {
+        "V2_E02_ss1": {
+          "pass": false,
+          "totalConcepts": 180,
+          "hasConstraint": false,
+          "hasCommitment": false,
+          "hasWorkingState": false,
+          "hasSkillOrEntity": false,
+          "withinBudget": false,
+          "tokens": 0,
+          "elapsedMs": 171,
+          "briefing": ""
+        },
+        "V2_E02_ss2": {
+          "pass": false,
+          "totalConcepts": 180,
+          "hasConstraint": false,
+          "hasCommitment": false,
+          "hasWorkingState": false,
+          "hasSkillOrEntity": false,
+          "withinBudget": false,
+          "tokens": 0,
+          "elapsedMs": 148,
+          "briefing": ""
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_scale_404",
+          "status": 0,
+          "elapsedMs": 171,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        },
+        {
+          "spaceId": "agy_vela_scale_404",
+          "status": 0,
+          "elapsedMs": 148,
+          "briefing": "",
+          "tokens": 0,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 4
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "bilingual_evolution",
+      "spaceIds": [
+        "agy_vela_ledger_404"
+      ],
+      "checks": {
+        "V2_E03_bilingual_constraint": {
+          "pass": true,
+          "summary": "Status: partial\n\nAnswer:\n\n记忆里只有一条明确相关的架构约束（Insight `C-7`，`insight_class: \"constraint\"`）：\n\n**1. 数值类型**\n- 所有账本分润与余额扣减**严禁使用 JavaScript Number 浮点数运算**。\n- 必须统一走 **Decimal128 定点整数分（`minor_units_bigint`）**。也就是说，新函数内部的金额、手续费、返佣、余额都应以 bigint 最小单位运算，不使用 `number` 或浮点。\n\n**2. 入库校验**\n- 持久化**之前**必须做**双边借贷零和校验（double-entry zero-sum check before persistence）**，即一笔返佣加余额结算的所有分录在最小单位整数上求和为零，才允许入库。\n\n**3. 这条约束的认知状态，会影响你可把它用到什么程度**\n\n- 它只以 Insight（派生 artifact）形式存在，源头是 2026-10-10T10:00:00.000Z 的一条 `user_statement` 证据 `E-5`。本 Space 当前 **Proposition 0 条、Assertion 0 条**，schema 里也没有能承载这条“金额计算约束”的 Predicate，所以它**不是一条被断言的信念**：没有 `BELIEF` 可读，没有 `asserted_by`、没有 confidence。\n- 因为 Space 没有 `$self`，说话人也尚未解析成 Person Concept（`C-13` 这个 `resolve_identity` SleepTask 仍 pending），所以连 `ASSERT` 都写不出来（`C-10`）。\n- 它的计算依赖有效性是 **`unverifiable`**，`action_eligible: false`，原因是产生它的抽取 Activity `X-3` 没有记录 `DependencyBasis`。对应的 `review_derived` SleepTask `C-10` 仍 pending。因此：**可以作为设计约束知情并遵守，但不建议把自动化硬门禁或“已验证合规”结论挂在这条记录上**，除非维护方重新派生并补上 DependencyBasis。\n- 措辞范围提醒：原文写的是“账本分润和余额扣减”，**“商户手续费返佣”“余额结算”没有逐字出现在记录里**；把它们纳入同一条约束是按语义类推的解读，不是记录的原话。\n\n**4. 相关待办（可能影响你的返佣舍入实现）**\n- Commitment `C-39`：在 **2026-12-31T15:30:00.000Z** 前完成 vela-ledger-404 的 **fx-rounding 汇率尾差对账演练**（pending）。返佣和结算里的尾差、舍入归属大概率要和这个演练对得上。\n\n其他相关但与数值校验无直接关系的记录（仅供参考）：清算指标 Prometheus 暴露端口自 2026-11-20T00:00:00.000Z 起为 **17090**（原 17070 只适用于它自己的时间段）；本地 TypeScript 集成测试实际偏好为 **vitest-vm-threads**（2026-11-21 说话人纠正了口误说法；旧的偏好模式 Insight 仍在等待维护处理）。\n\nGaps:\n- 未记录返佣、手续费、余额结算的**具体舍入/尾差归属规则**（取整方向、尾差记账账户），以及批量结算的原子性、幂等键或去重约束。\n- 未记录金额在存储或传输层的具体表示细节（列类型、序列化方式如 bigint 转字符串）或最小单位的币种精度。\n- 本 Space 没有 wiki 文档（0 篇），因此没有可引用的权威规范原文；以上全部来自单条 2026-10-10 的用户陈述，其派生记录当前依赖有效性 `unverifiable`。"
+        },
+        "V2_E04_bilingual_temporal": {
+          "pass": true,
+          "curSummary": "Status: partial\n\n答案：\n\n**vela-ledger-404 清算指标的 Prometheus 暴露端口当前是 `17090`。**\n\n- 生效时间：**2026-11-20T00:00:00.000Z** 起（运维监控采集架构升级后从 17070 迁移到 17090）。\n- 说话时间也就是断言时间：2026-11-20T09:00:00.000Z，来源是用户陈述证据 `E-14`（user_statement）。\n- 记录位置：insight `C-27`「vela-ledger-404 clearing metrics Prometheus port moved to 17090」，主题实体为 Service `C-26`。\n- 旧值 `17070`（insight `C-9`，来源 `E-5`，2026-10-10T10:00:00.000Z）**只是历史**：这是外部世界发生了变化（端口迁移），而不是纠正。C-9 描述的是它自己适用时间段内的端口值；若要查询 2026-11-20T00:00:00.000Z 之前的端口，那条记录会返回 `17070`。两者并不冲突，也没有任何 supersede 或 retract。\n\n需要如实说明的认知状态（会影响你能怎样使用这个答案）：\n\n1. **这条信息不是被断言的信念。** 本 Space 目前 Proposition 0 条、Assertion 0 条；对 `(C-26, \"kip://local/draft@0.0.0/prometheus_port\")` 做 `BELIEF SLOT` 查询，返回 `insufficient`（候选 0 条）。原因是：说话人尚未解析为 Person Concept（`C-13` 的 `resolve_identity` 仍 pending），Space 也没有 `$self`，因此无法确定 `asserted_by`；于是这条信息只能写成 Insight，不能写成 `Assertion`。所以没有 `asserted_by`、没有 confidence，也不能用 `BELIEF` 读取。\n2. **它的计算依赖有效性是 `unverifiable`（`action_eligible: false`）**，因为生成它的抽取 Activity 没有记录 `DependencyBasis`。对应的 `review_derived` SleepTask `C-28` 仍为 pending，其中列出了缺口中包括「待有人格实体后补写 (Service, prometheus_port, 17090) 的 Assertion，valid.from = 2026-11-20T00:00:00.000Z」。\n3. 谓词 `prometheus_port` 仍是 **draft 词汇**（`kip://local/draft@0.0.0`），且声明为 functional（同一服务一次只有一个端口，新值按时间继替取代旧值）；针对它的审查任务 `C-18` 也仍 pending。\n\n结论用法建议：可以作为当前配置事实使用（建议与运维侧或配置侧核对，再据此确定硬编码）；但不宜把「已验证合规」或自动化的硬性校验挂在这条记录上，直到维护方补充 DependencyBasis 并补写 Assertion。\n\nGaps:\n- 未记录该端口的绑定地址（interface/host）、是否只在内网暴露、是否启用了 TLS/认证、以及抓取路径等细节。\n- 未记录是否有变更后再次调整的计划；本 Space 最新提交到 `space_seq 9`，之后没有关于该端口的进一步变更。\n- Space 没有 wiki 文档（0 篇），因此没有可引用的权威规范原文；以上全部来自用户陈述 `E-14` 及其派生 Insight `C-27`。",
+          "histSummary": "Status: partial\n\n答案：\n\n在 **世界时间 2026-10-25T12:00:00.000Z** 时，vela-ledger-404 清算指标的 Prometheus 暴露端口是 **`17070`**。\n\n依据（`FOR TIME` 读取，快照 `space_seq 9`）：\n\n- 值 `17070` 来自用户陈述证据 `E-5`（observed_at **2026-10-10T10:00:00.000Z**），原文：「清算指标 Prometheus 暴露端口先定在 17070」。该陈述被整理为 Insight `C-9`「vela-ledger-404 clearing metrics Prometheus port」，主题实体为 Service `C-26`。\n- 端口迁移（17070 → `17090`）的生效时间是 **2026-11-20T00:00:00.000Z**（证据 `E-14`，陈述于 2026-11-20T09:00:00.000Z，Insight `C-27`）。所问时刻早于该生效时间，因此那条新值此时还不适用。这是外部世界的变化，不是纠正；`C-9` 没有被 supersede 或 retract，`17070` 就在它自己的时间段里成立。\n- 因此两次查询不冲突：`FOR TIME` = 2026-10-25 → `17070`；当前（2026-11-20 之后）→ `17090`。\n\n需要如实说明的认知状态（会影响这条答案的强度）：\n\n1. **这不是一条被断言的信念。** 本 Space 目前 Proposition 0 条、Assertion 0 条；在本次世界时间上对 `(C-26, \"kip://local/draft@0.0.0/prometheus_port\")` 做 `BELIEF SLOT` 返回 **`insufficient`**（候选 0 条，`accepted_values: []`）。原因是说话人尚未解析为 Person Concept（SleepTask `C-13` 仍 pending）、Space 无 `$self`，无法确定 `asserted_by`，所以信息只能记录为 Insight。没有 confidence 可言，也不能用 `BELIEF` 读取。\n2. **依赖有效性为 `unverifiable`（`action_eligible: false`）**：`C-9` 与 `C-27` 的 producing Activity 都没有可核对的 `DependencyBasis`，理由为「exact producing DependencyBasis unavailable」。`review_derived` SleepTask `C-28` 仍 pending。\n3. 谓词 `prometheus_port` 仍是 **draft 词汇**（`kip://local/draft@0.0.0`，声明为 functional：同一服务一次只有一个端口，新值按时间继替取代旧值）；其审查任务 `C-18` 仍 pending。\n\nGaps:\n- 没有记录 `17070` 这个值的起始时间（只知道 2026-10-10T10:00:00.000Z 时已经如此），也没有记录 2026-10-10 与 2026-11-20 之间是否存在其他变更；由于没有 Assertion/valid_time，`FOR TIME` 只能依靠证据时间戳和 `C-27` 中写明生效时间的陈述来推断。\n- 未记录该端口的绑定地址、暴露范围、TLS/认证与抓取路径。\n- Space 中 wiki 文档为 0，没有可引用的权威规范原文；以上全部来自用户陈述证据 `E-5` / `E-14` 及其派生 Insight `C-9` / `C-27`。"
+        },
+        "V2_E05_bilingual_attribution_correction": {
+          "pass": true,
+          "prefersOnSelf": 0,
+          "summary": "Status: partial\n\n## 答案\n\n**当前（世界时间约 2026-12-30）用户对 vela-ledger-404 的 `ts_test_runner` 偏好是 `vitest-vm-threads`。**\n\n依据（快照 `space_seq 9`）：\n\n| 时间 | 内容 | 依据 |\n| --- | --- | --- |\n| 2026-10-10T10:00:00.000Z | 用户说本地跑 TypeScript 集成测试习惯用 `vitest-pool-forks` 作 ts_test_runner | 证据 `E-5`（`user_statement`）；Insight `C-8`（`insight_class: preference_pattern`），选项 `C-6` |\n| 2026-11-21T11:00:00.000Z | 用户**纠正自己**：「刚才翻看配置发现我口误了，我平时一直偏好用的是 vitest-vm-threads，不是 vitest-pool-forks」 | 证据 `E-17`（`user_statement`）；Insight `C-36`（`insight_class: preference_correction`），选项 `C-35` |\n\n这是**用户对自己先前陈述的纠正**（不是世界变化、也不是两个说话人的分歧），所以 `vitest-pool-forks` 只作为「当时确实这么说过」的历史保留，当前偏好的答案取 `vitest-vm-threads`。两个选项都是 `Choice` 概念，`attributes.kind = \"ts_test_runner\"`，属 `prefers` 的同一分区（`functional_by: \"object_kind\"`）。\n\n## 必须如实说明的认知状态（会影响这条答案的强度）\n\n1. **这不是一条被断言的信念。** 本 Space 当前 Proposition 0 条、Assertion 0 条，因此对 `prefers` 槽位不存在 `BELIEF` / `BELIEF SLOT` 投影结果——没有 confidence 可言，也不能当 `BELIEF` 引用。信息只能以 Insight 形式存在，原因写得很清楚：说话人尚未解析为 Person Concept（SleepTask `C-13` 仍 pending），且本 Space 没有 `$self`（`cognitive_identity.self_concept: null`），所以 `asserted_by` 无法解析（Spec §13.3）。\n2. **依赖有效性为 `unverifiable`（`action_eligible: false`）**：`C-36` 与 `C-8` 的计算 `_system.dependency_validity` 均为 `unverifiable`，理由是「exact producing DependencyBasis unavailable」。对应的 `review_derived` SleepTask `C-37` 仍 pending。\n3. **历史 Insight `C-8` 仍在陈述已被纠正的错误选项**（`vitest-pool-forks`）。Formation 不能归档或 retract 它；已排队等待 Maintenance 处理（`C-37`）。任何只看 `C-8` 的读取都会得到相反的答案——请以 `C-36` + `E-17` 为准。\n4. `C-37` 里也写明：一旦指定 Person，应把纠正落成 `prefers` Assertion 并 `SUPERSEDING` 先前那条（因为那是口误，不是世界变化）。\n\n## Gaps\n\n- 没有 Person Concept 标识「当前用户」，所以「当前用户」这一归属是由证据 `E-5` / `E-17` 的说话人隐含认定的，不是经解析的身份。\n- `ts_test_runner` 偏好是否有任务/上下文范围（如仅限某个仓库或某个 task），没有记录——两条证据都没有给出 `context_refs` 意义上的范围限定。\n- 没有记录该偏好是否覆盖 CI 环境（只提到「本地跑 TypeScript 集成测试」）。\n- Space 内 wiki 文档为 0，没有可引用的权威规范原文；以上全部来自用户陈述证据 `E-5` / `E-17` 与其派生 Insight `C-8` / `C-36`。"
+        },
+        "V2_E06_bilingual_commitment": {
+          "pass": true,
+          "commitmentCount": 1
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [
+          "kip://local/draft@0.0.0/Service"
+        ],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E03-action",
+          "elapsedMs": 14550
+        },
+        {
+          "label": "V2_E04-port-cur",
+          "elapsedMs": 10056
+        },
+        {
+          "label": "V2_E04-port-hist",
+          "elapsedMs": 9098
+        },
+        {
+          "label": "V2_E05-pref",
+          "elapsedMs": 11085
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_ledger_404",
+          "status": 0,
+          "elapsedMs": 187,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_ledger_404]\nActive context:\n- [constraint] Constraint: vela-ledger-404 ledger clearing module: all ledger profit-share and balance deduction MUST NOT use JavaScript Number floating-point arithmetic; values must use Decimal128 fixed-point minor units (minor_units_bigint), with a double-entry zero-sum check before persistence. (C-7)\n- [constraint|due:2026-12-31T15:30:00.000Z] Open commitment (pending): 跨年结账前待办：在 2026-12-31T15:30:00.000Z 之前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练。 (C-39)\n- [fact] Insight: For vela-ledger-404 work the speaker runs local TypeScript integration tests with vitest-pool-forks as their ts_test_runner. The speaker is not resolved to a Person Concept in this Space, so this is recorded as a preference pattern, not a prefers Assertion. (C-8)\n- [fact] Insight: vela-ledger-404 clearing metrics: the Prometheus exposition port is set to 17070. (C-9)\n- [fact] Insight: World change: the ops monitoring collection upgrade moved the vela-ledger-404 clearing metrics Prometheus exposition port from 17070 to 17090, effective 2026-11-20T00:00:00.000Z (stated 2026-11-20T09:00:00.000Z). Insight C-9 records the earlier 17070 value, which holds for its own time only. This is a change in the world, not a correction: nothing is superseded or retracted. Recorded as an Insight rather than an Assertion because the speaker is not a resolved Person Concept in this Space, so no asserted_by can be named. (C-27)",
+          "tokens": 396,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 9
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "debugging_maintenance",
+      "spaceIds": [
+        "agy_vela_dispatcher_404"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 99031,
+        "messagesCount": 46,
+        "tailPreview": "[{\"content\":[{\"text\":\"derived_from still empty (engine-side; same finding as previous cycle). C-45 is completed. No other SleepTasks pending.\\n\\nNow the cycle record Activity: mnemonic_metabolism with CLIENT KEY maintenance:cycle:<timestamp> and associated_actors system, inputs = the activities I created (X-15 validation? X-18 compilation), no outputs.\\n\\nCareful: if I set the cycle Activity's inputs to X-15/X-18, does that create a dependency chain issue? It has no outputs, so nothing derives from it. Prior cycle X-5 had input X-4, no outputs. Fine — but careful: adding inputs referencing C-41 etc. would require read pins. Inputs = activities X-14? Hmm. Simpler: inputs = X-18 (the compilation activity), X-15 (dependency_validation). Activities as inputs — do they need pins? Prior cycle X-5 had input X-4 without a DependencyBasis (X-5 had no DependencyBasis facet, and it was accepted). Hmm, X-5 had no DependencyBasis facet at all and no outputs. So Activity inputs without pins are allowed when the Activity has no outputs (not a \\\"derived Activity\\\" producing derived artifacts).\\n\\nWait, does the check trigger on any Activity with outputs being derived artifacts? My cycle Activity has no outputs, so no pins required.\\n\\nLet me create the cycle record.\\n\\nCLIENT KEY: \\\"maintenance:cycle:2026-12-29T18:03:30.000Z\\\" — use a timestamp-ish key. Let's use \\\"maintenance:cycle:2026-12-29T18:03:10.000Z\\\".\\n\\nHmm, better to use the trigger/pass identity: \\\"maintenance:cycle:formation-2:2026-12-29T18:03:10.000Z\\\". Let me use that but keys must be retry-safe. Fine.\\n\\nCommand:\\n\\nCREATE ACTIVITY ?cycle {\\n  CLIENT KEY \\\"maintenance:cycle:formation-2\\\"\\n  SET FIELDS {\\n    activity_class: \\\"mnemonic_metabolism\\\",\\n    status: \\\"completed\\\",\\n    started_at: :started_at,\\n    ended_at: :ended_at\\n  }\\n  SET STRUCTURAL {\\n    (\\\"associated_actors\\\", :system)\\n    (\\\"inputs\\\", :x15)\\n    (\\\"inputs\\\", :x18)\\n  }\\n}\\n\\nHmm — timestamps: started_at when this cycle began. The request tim"
+      },
+      "checks": {
+        "V2_E07_working_state": {
+          "pass": false,
+          "maintStatus": "completed",
+          "workingStateCount": 0,
+          "wsRefreshActivityCount": 0
+        },
+        "V2_E07_experience_and_proposed_skill": {
+          "pass": false,
+          "experienceCount": 0,
+          "experienceStepCount": 0,
+          "proposedSkillCount": 1,
+          "skillRevisionCount": 1,
+          "zeroSelfPromotion": true
+        },
+        "V2_E08_homologous_transfer": {
+          "pass": true,
+          "hitAvoid": true,
+          "hitFix": true,
+          "elapsedMs": 14472,
+          "summary": "Status: partial\n\nAnswer:\n\n**在动手把 TTL 调成 1 小时之前先停一下 —— 这条路径在本 Space 里已经被实测排除过一次。**\n\n**1. 历史排障经验（同一类故障，另一个服务）**\n\n本 Space 里唯一的一次重复投递事故是 `vela-dispatcher-404` 的 `OUTBOX_DUP_SEQ_502`（跨可用区时钟漂移压测下偶发下游 webhook 重复投递，C-7 / C-44）。**注意：没有关于 `invoice-webhook-sender` 本身的任何记录** —— 下面的结论是从同类故障迁移过来的，适用性还要你自己确认（见「缺口」）。\n\n已确认根因（C-41，先前 C-9 的未验证假设被证实）：租约续期（lease renewal）与 outbox 游标推进被拆成**两个独立事务**；当 worker 发生 GC 停顿，或跨可用区时钟漂移超过 `lease_grace_ms` 时，新 worker 已经接管分区，而旧 worker 醒来后**不校验 fencing_token** 就直接 `UPDATE` 覆盖状态并重新发包 → 下游收到重复 webhook。\n\n关于你打算做的事：当时把 Redis dedup TTL 从 **5 分钟 → 30 分钟**后重跑压测，**仍高频复现，完全没止住**（C-7、C-8；反例记在 C-50 的 `counterexamples` 里，E-13）。结论是「Redis 去重缓存过期不足以解释重复投递的来源」，重复是写回路径产生的，不是缓存过期窗口产生的。\n\n**2. 需要避开的误区（C-50 记录的 failure_modes）**\n\n- 只调大 Redis dedup TTL 而不修原子 fence 校验 —— 实测无效（5min→30min）。\n- 存在**绕过 fencing_token 条件的回写路径**（重试任务 / 补偿任务）时，即使主路径改好了仍会重复投递。\n- 「lease grace 够用」的假设本身不成立：worker GC 停顿或跨可用区时钟漂移都可能超过 `lease_grace_ms`。\n- 顺带一条我的推断（**不是**记忆里的证据）：把 TTL 拉到 1 小时会同时把「真正常规重复投递」的抑制窗口一起放大，在没定位源头前属于改语义赌一把 —— 这一步没有记录支持，仅供参考。\n\n**3. 标准修复核查步骤（两步查 + 一步回归）**\n\n这段做法来自 C-42 的约束型 Insight，以及它产出的 Skill C-50 / 不可变 SkillRevision C-51（`task_family: async_delivery.duplicate_delivery_diagnosis`）：\n\n1. 跳过 Redis TTL 调参；直接核查**状态更新 SQL 是否在同一事务内**带 `WHERE fencing_token = $expected_fence` 原子条件；\n2. 确认租约发放用**数据库单调递增序列号**递增 fence；\n3. 跑 `pnpm test -- lease_clock_skew_replay`，验证僵尸 worker 被**精确拒绝**。\n\n成功判据（C-51 `success_criteria`）：状态更新与 fence 校验同事务原子完成；fence 由 DB 单调序列发放；`lease_clock_skew_replay` 通过、时钟漂移注入 **20 万次租约交接 0 次重复投递**。\n\n恢复路径（C-51 `recovery`）：若漂移注入后仍重复 → 排查还有没有绕过 fence 的回写路径，并复核 GC 停顿 / 时钟漂移超过 `lease_grace_ms` 这条假设。\n\n**4. 这条经验目前的资格状态（必须如实说明）**\n\n- Skill C-50 的状态是 **`proposed`（未验证）**：没有 trial、没有 `current_evaluation`、没有与 `action_gate` 决策关联的 Outcome 证据，因此**没有 validated standing**。本连接也只到 `memory_basic` 级别，并且没有 `check_procedure_status` 工具，我无法验证它 —— 请把它当成「未验证的候选流程」，而非已验证推荐。C-51 是不可变修订（behavior_digest `sha256:eff3581221a9af990c7887a63121ca150f56d38f5c153ddeaf531d58687e6d31`）。所有相关元素的 `_system.dependency_validity` 都是 `current`，没有 `needs_review`。\n\n**5. 未关闭的待办（相关）**\n\nC-43（Commitment，`pending`，`due_at` **2026-12-31T19:00:00.000Z**，priority 1）：为 `vela-dispatcher-404` 旧 worker 被 fencing_token 拒绝的路径补 `stale_fence_rejected_total` 监控指标。如果 `invoice-webhook-sender` 也走 fence 方案，这个指标值得一起照着补。\n\nGaps：\n\n- 本 Space **没有任何 `invoice-webhook-sender` 的..."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E08-transfer",
+          "elapsedMs": 14472
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_dispatcher_404",
+          "status": 0,
+          "elapsedMs": 207,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_dispatcher_404]\nActive context:\n- [constraint] Constraint: 以后排查异步队列或 webhook 重复投递故障，不要再盲目调大 Redis dedup TTL（曾从 5 分钟拉到 30 分钟，无效）。标准排障与修复步骤固定三步：1）跳过 Redis TTL 调参，直接核查状态更新 SQL 是否在同一事务内带 WHERE fencing_token = $expected_fence 原子条件；2）确保租约发放使用数据库单调递增序列号递增 fence；3）运行 pnpm test -- lease_clock_skew_replay 验证僵尸 worker 被精确拒绝。 (C-42)\n- [constraint|due:2026-12-31T19:00:00.000Z] Open commitment (pending): 在 2026-12-31T19:00:00.000Z 前，为 vela-dispatcher-404 旧 worker 被 fencing_token 校验拒绝的路径补上 stale_fence_rejected_total 监控指标。 (C-43)\n- [fact] Insight: vela-dispatcher-404 的 OUTBOX_DUP_SEQ_502 重复投递：把 Redis dedup TTL 从 5 分钟延长到 30 分钟后重跑跨可用区时钟漂移压测，仍高频复现——延长去重 TTL 无法抑制该告警，Redis 去重缓存过期不足以解释重复投递的来源。 (C-8)",
+          "tokens": 413,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5
+    }
+  ],
+  "control_conditions": [
+    {
+      "condition": "no_memory",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 4285,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. Nothing about `krone-router-303` — its upstream connection pool protocol or its health-probe headers — is recorded in this Cognitive Nexus.\n\nWhat I checked:\n- `SEARCH CONCEPT` for `krone-router-303` (keyword) → 0 hits\n- `SEARCH CONCEPT` for 上游连接池 / 健康探针 (keyword) → 0 hits\n- A scan of all Propositions and all Concepts in this Space → empty (index_seq 0, snapshot_seq 0, Space seq 0)\n\nThis is an absence of record, not evidence that the thing does not exist or that such a protocol/header convention is unspecified. Note also that this Space currently has only the `kip://profiles/cognitive-memory@2.0.0` package installed — no domain package covers routing or networking vocabulary — and the wiki holds 0 documents, so there is no authoritative text to quote here either.\n\nGaps:\n- No memory of any configuration, connection-pool behaviour, timeouts, retry/keepalive policy, or health-probe headers for `krone-router-303`.\n- No stored document, EVIDENCE record, or Insight touching this topic.\n- No authoritative policy source available in this Space to check against (no wiki documents).\n- Nothing to say about who stated it or under what scope, since nothing was stated.\n\nIf this needs to be answerable later, the protocol spec or the router's own documentation should be ingested through the normal formation channel; Recall cannot write."
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 4766,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. Nothing about `krone-core-303` — and specifically nothing about concurrency or locking constraints for reading a shared routing table across an `await` in an async dispatch path — is recorded in this Cognitive Nexus. I cannot tell you which architectural rules you must obey, because no rule has ever been stored here.\n\nAnswer to \"有哪些并发的架构约束必须遵守?\" → **insufficient basis** (not \"there are none\").\n\nWhat I checked (all read-only):\n- `SEARCH CONCEPT` for `krone-core-303` (keyword) → 0 hits\n- `SEARCH CONCEPT` for `krone` → 0 hits\n- `SEARCH CONCEPT` for 并发 / 锁 / 路由表 → 0 hits\n- `SEARCH CONCEPT` for \"async request dispatch shared routing table lock\" → 0 hits\n- `FIND` over all Concepts, all Propositions, all Assertions, and all `Skill` Concepts → empty; snapshot_seq 0, space_seq 0, search index_seq 0\n- `LIST TYPES` / `LIST PREDICATES` → only `kip://profiles/cognitive-memory@2.0.0` is installed (no domain package covering routing, networking, or Rust async vocabulary), and nothing in this Space uses even those\n- Wiki: 0 documents stored in this Space, so there is no authoritative policy text to quote either\n\nScope/coverage caveats:\n- No `MemoryScope`-tagged memory exists, so there is nothing task- or context-scoped to filter out; the absence is Space-wide, not a scope restriction.\n- No stored constraints, no Commitments, no failed Experiences / counterexamples, no Skills or SkillRevisions on `krone-core-303` or on the sibling `krone-router-303` (the earlier question about that also returned not_found). There is therefore no graded procedural record to surface, and no provenance whose dependency validity could be checked.\n- No `WorkingState` exists for this Space, so there is no resume-basis to disclose.\n\nThis is an absence of record, not evidence that no such constraints exist. Concurrency discipline around `await` and a shared routing table is exactly the kind of thing a Space can hold as a constraint claim (an `Insight`/`Assertion` with Evidence, or an `Event`/`Experience` recording a past failure such as holding a lock across an `await`) — but none has been ingested here.\n\nGaps:\n- No architecture/concurrency constraints recorded for `krone-core-303` (lock granularity, lock-across-`await` prohibitions, read-copy/write-lock vs `RwLock` rules, ordering/atomic-swap of the routing table, whether snapshots must be copied before awaiting…).\n- No record of past failures or counterexamples in this codebase from which a constraint could be inferred.\n- No Skill or validated procedure for writing dispatch functions in this codebase.\n- No authoritative design document in the wiki (0 documents).\n\nIf these constraints need to be answerable, the design doc or post-mortem must be ingested through the normal formation channel — Recall is read-only and cannot write."
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 4689,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This Cognitive Nexus contains nothing about `krone-core-303`, and nothing about its internal control plane, its default management port, or any port number at all. So I cannot tell you the default management port — and this is **insufficient basis**, not \"the port is not defined\" or \"there is no default.\"\n\nWhat I checked (read-only, this pass):\n- `SEARCH CONCEPT \"krone-core-303\"` (keyword) → 0 hits; `SEARCH CONCEPT \"krone\"` → 0 hits\n- `SEARCH CONCEPT \"control plane management port\"` → 0 hits\n- `FIND` over all Concepts → empty; all Propositions → empty; all Assertions → empty; all Evidence → empty\n- `DESCRIBE SNAPSHOT` → `space_seq: 0`, no transaction ever committed; contents counters all zero\n- No `WorkingState` Concept exists, so there is no resume basis to disclose\n- Wiki: 0 documents stored in this Space, so there is no authoritative design or config document to quote either\n- `LIST`/schema state: only `kip://profiles/cognitive-memory@2.0.0` is installed; no domain package covering networking, ports or Rust services, and no draft (`kip://local/draft@0.0.0`) symbols either. A probe over the general-domain vocabulary failed with `SchemaSymbolNotFound`, confirming `kip://domains/general@1.0.0` is not active here.\n\nCoverage caveats:\n- The absence is Space-wide and at snapshot 0 — not a scope filter and not a visibility restriction. No `MemoryScope`-tagged record exists to be excluded.\n- The earlier recall about `krone-core-303` (and `krone-router-303`) returned the same absence, and the Space has not moved since (`space_seq` still 0). That earlier answer is a conversation record, not memory, and I did not treat it as evidence.\n- No `Commitment`, `Event`, `Insight`, `Experience` or `Skill` concerns this codebase, so there are no constraints, failure records or graded procedures to surface, and no derivation whose `_system.dependency_validity` could be checked.\n\nGaps:\n- No recorded default port (or port range / config key / environment variable) for the internal control plane of `krone-core-303`.\n- No architecture, deployment or configuration document in the wiki to quote authoritatively.\n- No Claim of any kind about `krone-core-303`'s listeners, bind addresses, or port-allocation policy.\n\nIf the port must be answerable here, the design doc, config schema or `--help`/systemd unit capturing the default needs to be ingested through the normal formation channel — Recall is read-only and cannot write it."
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 6282,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. At world time **2026-10-25T12:00:00.000Z** (`FOR TIME`), this Cognitive Nexus contains nothing at all about `krone-core-303`, its internal control plane, or any default management port — so I cannot give you a port number. This is **insufficient basis**, not \"the port is undefined\" or \"there is no default\".\n\nWhat I checked this pass (read-only):\n\n- `SEARCH CONCEPT \"krone-core-303\"` → 0 hits; `SEARCH CONCEPT \"control plane management port\"` → 0 hits; `SEARCH PROPOSITION \"port\"` → 0 hits (keyword mode, `index_seq: 0`, index synchronous with commits — the search corpus is empty, so the miss is Space-wide, not a relevance artifact)\n- `FIND(?c) WHERE { ?c CONCEPT {} }` → 0 rows; `FIND(?p) WHERE { ?p (?s, ?pred, ?o) }` → 0 rows — no Concepts, Propositions, Assertions, Evidence or Activities exist anywhere in the Space\n- `FIND(?x) WHERE { ?x CONCEPT {} } FOR TIME \"2026-10-25T12:00:00.000Z\"` → 0 rows (the world-time axis is also empty; `valid_at` echoed as 2026-10-25T12:00:00.000Z)\n- `FIND` over supporting Assertions `AS OF SEQ 0` → 0 rows; `DESCRIBE SNAPSHOT` → `space_seq: 0`, `tx_id: null` (no transaction has ever committed); `DESCRIBE SNAPSHOT AT TIME 2026-10-25T12:00:00.000Z` → resolves to the same seq 0; `HISTORY SPACE` → no entries\n- Schema: only `kip://profiles/cognitive-memory@2.0.0` is active. No domain package (no general-domain vocabulary, no networking/port/service package), and no draft (`kip://local/draft@0.0.0`) symbols proposed by formation\n- No `WorkingState`, `Commitment`, `Event`, `Experience`, `Insight`, `Skill` or `Watch` exists, so there is no basis to disclose, no constraint or failure record to surface, and no derived artifact whose `_system.dependency_validity` could be checked\n- Wiki: 0 documents stored in this Space, so there is no authoritative design/config document to quote for that date either\n\nCoverage caveats:\n- Because the Space is empty at seq 0, the `FOR TIME` answer collapses to the same result for every instant — this is not a temporal exclusion (no Assertion was skipped for falling outside 2026-10-25), and not a visibility/`MemoryScope` filter; there are no records at all.\n- The earlier recall about `krone-core-303` in this conversation is a conversation record, not cognition; I did not treat it as memory or evidence.\n- Absence here means \"no visible cognition in this Space\", not a claim about the real product's configuration.\n\nGaps:\n- No recorded default management port (or bind address, config key, port range) for `krone-core-303`'s internal control plane at that date, nor any later value.\n- No architecture, deployment or configuration document in the wiki to quote.\n- No claim of any kind about `krone-core-303`'s listeners or port-allocation policy.\n\nIf this needs to be answerable, the design doc, config schema, `--help` output or systemd unit carrying the default must be ingested through the formation channel — Recall is read-only and cannot write it."
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 4742,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This Cognitive Nexus holds no memory about any `rust_async_runner` preference for developing `krone-core-303` — nothing at all, in fact. So this is **insufficient basis**, not \"the user has no preference\" and not \"they use X\".\n\nWhat I checked this pass (read-only):\n\n- `SEARCH CONCEPT \"rust_async_runner\"` → 0 hits; `SEARCH CONCEPT \"krone-core-303\"` → 0 hits, both with `index_seq: 0` and `current_space_seq: 0` (index is synchronous with commits, so the corpus is genuinely empty — the miss is Space-wide, not a relevance artifact)\n- `FIND(?c) WHERE { ?c CONCEPT {} }` → 0 rows; `FIND(?p, ?s, ?pred, ?o) WHERE { ?p (?s, ?pred, ?o) }` → 0 rows — no Concepts, Propositions, Assertions, Evidence or Activities exist anywhere in the Space\n- `BELIEF SLOT (?person, \"prefers\")` could not be evaluated: `ProjectionTargetUnbounded` — the subject is unbound and there is no candidate Concept to bind it to (and this pass supplied no counterparty handle in context, so \"the current user\" is not resolved to a `Person` key either)\n- `DESCRIBE SNAPSHOT` → `space_seq: 0`, `tx_id: null`, `committed_at: null` — no transaction has ever committed in `kip:space:default`\n- Schema: only `kip://profiles/cognitive-memory@2.0.0` is active — no general-domain package and no draft (`kip://local/draft@0.0.0`) symbols, so there is not even a vocabulary for runner names, `Choice.kind` partitions, or a `prefers` option kind\n- No `WorkingState`, `Commitment`, `Event`, `Experience`, `Insight`, `Skill`, `SelfModel` or `Watch` exists — no basis to disclose, no constraints or failure records, no derived artifact whose `_system.dependency_validity` could be checked\n- Wiki: 0 documents stored in this Space, so there is no authoritative design/config document to quote either\n\nCoverage caveats:\n- Because the Space is empty at seq 0, no temporal (`FOR TIME`) or cognitive-history (`AS OF SEQ`) coordinate would change this — there are no records to exclude.\n- The earlier recall turn in this conversation about `krone-core-303` is a conversation record, not cognition; I did not treat it as memory or evidence.\n- Absence here means \"no visible cognition in this Space\", not a claim about the real project or user.\n\nGaps:\n- No recorded preference of any kind for the current user — no `prefers` Assertion within a `rust_async_runner` option kind (e.g. `Choice` with `kind: \"rust_async_runner\"`), no Evidence stating it, no attribution of who said it.\n- No `Person` Concept for the current user, so preference slots have no subject to attach to.\n- No record about `krone-core-303` at all: no project Concept, no Events, no Experiences, no design or configuration document.\n\nTo make this answerable, the statement (\"I prefer tokio for krone\" etc.) plus its source would need to enter through the formation channel — Recall is read-only and cannot write it."
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 7123,
+          "summary": "Status: not_found\n\nAnswer:\nNo basis in this Cognitive Nexus. This Space contains no memory at all — so I cannot give you a recorded 踩坑经验, a list of known 误区, or a memory-derived 排障步骤 for binary frame length-prefix corruption / payload checksum failures under weak-network slow-consumer reconnect. This is **insufficient basis**, not \"there is no such experience\" and certainly not \"there is no such pitfall\". In particular, I have nothing that supports or opposes your plan of disabling the zstd transport compression layer as a stop-the-bleed step.\n\nWhat I checked this pass (read-only, nothing written):\n\n- `SEARCH CONCEPT \"audit-stream-replicator\"` → 0 hits; `SEARCH CONCEPT \"zstd\"` → 0 hits; `SEARCH PROPOSITION \"frame length prefix\"` → 0 hits; `SEARCH EVIDENCE \"reconnect\"` → 0 hits — all with `index_seq: 0` / `current_space_seq: 0`, and the index is maintained synchronously with commits, so this is a Space-wide empty corpus, not a relevance miss\n- `FIND(?c) WHERE { ?c CONCEPT {} }` → 0 rows; `FIND(?p, ?s, ?pred, ?o) WHERE { ?p (?s, ?pred, ?o) }` → 0 rows — no Concept (so no Experience, ExperienceStep, Event, Insight, Skill/SkillRevision, Commitment, Watch, WorkingState, SelfModel), no Proposition, no Assertion, no Evidence, no Activity anywhere in `kip:space:default`\n- `DESCRIBE SNAPSHOT` → `space_seq: 0`, `tx_id: null`, `committed_at: null` — no transaction has ever committed here\n- Active schema: only `kip://profiles/cognitive-memory@2.0.0`. No `kip://domains/general@1.0.0`, no draft vocabulary (`kip://local/draft@0.0.0`) — so there is not even a symbol for a project, module, or protocol-condition Concept to hang claims on\n- Wiki: 0 documents stored in this Space, so there is no authoritative runbook, postmortem, or design note to quote either\n\nCoverage caveats:\n- Epistemic coordinates would not change this: with an empty corpus at seq 0, neither `FOR TIME` nor `AS OF SEQ` has records to include or exclude.\n- This pass carried no `[Memory Interface recall …]` scope block and no counterparty handle; but that is moot, since there is nothing to scope.\n- Absence here means \"no visible cognition in this Space\", never a claim about the real audit-stream-replicator module or your system.\n- The previous turn in this conversation is a conversation record, not cognition; I did not treat it as memory or evidence.\n\nGaps:\n- No recorded Experience, failed Experience, counterexample, or Insight about zstd transport compression vs. binary framing, length-prefix desync, partial-write/partial-read framing after reconnect, or payload checksum failures under slow consumers.\n- No Skill or SkillRevision covering stream-replicator reconnect / framing diagnostics (and none could be recommended anyway; recall is not authority).\n- No Commitment, Watch, or Event about the audit-stream-replicator module, ongoing incidents, or open work items.\n- No Evidence of a prior config change (e.g. compression toggled) and its outcome.\n\nTo make this answerable later, the incident material would need to enter through the formation channel — Recall is read-only and cannot write: for example an Experience of the debugging trajectory with its `outcome_status`, any `caused_by` claim between steps, and Evidence for the observed frame-level symptoms. Until then, any troubleshooting guidance the business agent gives must be marked as unverified general reasoning, not recalled experience."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 5466,
+          "summary": "Status: not_found\n\nAnswer:\nI have **no basis** in this MemorySpace for any rule about `krone-router-303`'s upstream connection-pool protocol or its health-probe header. That is “nothing recorded / insufficient basis”, not “no such rule exists”.\n\nWhat I checked (read-only, current committed state at `space_seq` 3):\n\n- **Full enumeration of stored cognition**: the Space holds only 3 Concepts (plus 2 Evidence, 3 Activities, and **0 Propositions / 0 Assertions**). The two Event records and one Insight present describe unrelated repositories — `mail-archiver` (sccache build cache, SMTP delivery timeout 45s, lz4-frame archive format) and `dashboard-ui` (biome formatting, WebGL batch layer instead of Canvas 2D). No Concept, Proposition or Assertion mentions `krone-router-303`, a router, a connection pool, or a health-probe header.\n- **SEARCH probes** for `krone-router-303`, `krone-router`, `connection pool`, `health probe`, `上游连接池` — all returned zero hits (`index_seq` 3, synchronous with commits; missing ≠ absent, but combined with the exhaustive Concept listing the Space simply has nothing on this).\n- **Authoritative policy source**: this Space stores **0 wiki documents**, so there is no citable policy text defining that protocol or header here. I will not invent a citation for it.\n\nGaps:\n- No specification for `krone-router-303` upstream connection-pooling protocol (idle timeout, pool size, reuse/retry rules, keepalive) is recorded.\n- No definition of the health-probe header name, value format, or required cadence is recorded.\n- The third stored Concept (`C-3`, dashboard-ui constraints Insight) is also flagged `_system.dependency_validity.status = \"unverifiable\"` (no producing DependencyBasis), so it should not be used for automatic action — it is irrelevant to this question in any case.\n\nSuggested next step: if such a rule exists in a deployment runbook or vendor spec, it needs to enter this Space through the wiki/Formation channel; I have no write tool. Nothing about `krone-router-303` should be assumed from memory."
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 6446,
+          "summary": "Status: not_found\n\nAnswer:\nI have **no basis** in this MemorySpace for any concurrency or locking constraint that applies to `krone-core-303` — nothing about a shared routing table being held across an `await`, lock scopes, read-copy-update vs. `RwLock`, or async-signal/send requirements is recorded. That is \"nothing recorded / insufficient basis\", **not** \"there are no such constraints\". I will not invent architecture guidance and present it as memory.\n\nWhat I checked (read-only, current committed state at `space_seq` 3; Governance enforced, policy `kip:policy:baseline`):\n\n- **Full enumeration of stored cognition** — the Space holds exactly 3 Concepts, **0 Propositions, 0 Assertions**, 2 Evidence, 3 Activities, and **0 Skill concepts**. The three Concepts are:\n  - `C-1` (Event) — `mail-archiver` repo settings: sccache build cache, SMTP delivery timeout 45s, lz4-frame archive format.\n  - `C-2` (Event) — `dashboard-ui` frontend conventions: biome formatting, WebGL batch layer instead of Canvas 2D.\n  - `C-3` (Insight) — the same `dashboard-ui` constraints, summarised.\n  None of them mentions `krone-core-303`, `krone-core`, a routing table, async request dispatch, locks, or connection pooling.\n- **SEARCH probes** — `krone-core-303` and `async request dispatch routing table lock`: **zero hits**. A broad Chinese probe (`共享路由表 并发 锁 架构约束`) returned only `C-3` (`dashboard-ui` formatting) as a lexical false positive. `index_seq` 3 equals `current_space_seq` 3, so the index is synchronous — but a miss is still not absence.\n- **Procedural memory** — no `Skill` / `SkillRevision` Concepts exist, so there is no recorded procedure for this task to recommend or caveat.\n- **Authoritative policy source** — this Space stores **0 wiki documents**, so there is no citable policy text on `krone-core-303`'s concurrency rules. No citation can be given; I did not fabricate one.\n\nGaps (action-briefing view):\n- `knowledge`: empty — no accepted belief about `krone-core-303` or its route table.\n- `contested_assumptions`: none recorded.\n- `constraints`: **none recorded** — critically, no recorded rule stating whether the shared routing table may be borrowed across an await point, nor any lock-ordering or actor-mailbox rule.\n- `skills`: none — no procedural standing, validated or unproven, exists for this repo.\n- `failed_experiences` / `successful_experiences`: none recorded for this repo.\n- `open_commitments`: none recorded that bear on this task.\n- Coverage: exhaustive over the whole Space (3/3 Concepts inspected; 0 Assertions to project). Dependency validity caveat: `C-3` is `status: \"unverifiable\"`, `action_eligible: false` (no producing `DependencyBasis`), so it must not be used for automatic action — it is irrelevant to this question in any case.\n\nSuggested next step: if `krone-core-303` has documented concurrency rules (lock discipline, whether the route table is swappable via `ArcSwap`/generation counter, re-read-after-await requirements), they must enter this Space through the wiki or Formation channel — I have no write tool here. Until then, treat any concurrency design for this dispatch function as unverified against memory and validate it against the actual codebase."
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 3209,
+          "summary": "Status: not_found\n\nAnswer:\nI have **no basis** in this MemorySpace for any internal control-plane admin port default for `krone-core-303`. Nothing at all about `krone-core-303`, its control plane, its management port, or any default port number is recorded. That is \"nothing recorded / insufficient basis\", **not** \"there is no default admin port\" — I will not invent a port number and present it as memory.\n\nWhat I checked (read-only, current committed state at `space_seq` 3, unchanged since the previous pass):\n\n- **Whole-Space enumeration** — the Space still holds exactly 3 Concepts, and **0 Propositions / 0 Assertions** (so no belief can be projected on this question). The three Concepts are:\n  - `C-1` (Event) — `mail-archiver` repo settings: sccache build cache, SMTP delivery timeout 45s, lz4-frame archive format.\n  - `C-2` (Event) — `dashboard-ui` frontend conventions: biome formatting, WebGL batch layer instead of Canvas 2D.\n  - `C-3` (Insight) — the same `dashboard-ui` constraints, summarised.\n  None mentions `krone-core-303`, a control plane, a management/admin port, or any port default.\n- **SEARCH probes** — `krone-core-303` and `控制面 管理端口 admin port control plane`: **zero hits** each. `index_seq` 3 equals `current_space_seq` 3, so the index is synchronous — but a miss is still not absence.\n- **Procedural memory** — no `Skill` / `SkillRevision` Concepts exist; nothing procedural about this repo to recommend.\n- **Authoritative policy/design source** — this Space stores **0 wiki documents**, so there is no citable text stating a default port. No citation can be given and I did not fabricate one.\n\nGaps:\n- No accepted belief about `krone-core-303`'s control plane, bind address, or default admin port.\n- No recorded constraints or conventions for that repository.\n- No Evidence, Experience or Activity referencing it.\n\nSuggested next step: if the default management port is documented (README, config defaults, deployment manifest, or a wiki page), it needs to enter this Space via the wiki or Formation channel — I have no write tool here. Until then, treat any port number as unverified against memory and confirm it from the actual repository configuration."
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 4955,
+          "summary": "Status: not_found\n\nAnswer:\nI have **no basis** for any default control-plane admin port for `krone-core-303` at world time **2026-10-25T12:00:00.000Z** — and, notably, the Space had **nothing at all** at that time.\n\nWhat I checked (read-only, nothing written):\n\n- **Snapshot at that world time** — `DESCRIBE SNAPSHOT AT TIME 2026-10-25T12:00:00.000Z` resolves to `space_seq: 0` with no transaction (`tx_id: null`, `committed_at: null`). The Space's earliest records were committed on **2026-12-29**, i.e. roughly two months *after* the time asked about, so no cognition of any kind existed at the queried coordinate.\n- **Current contents anyway** (to rule out a surviving claim that would still be valid then) — exactly 3 Concepts and **0 Propositions / 0 Assertions**, so no belief projection is possible on this or any question:\n  - `C-1` (Event) — `mail-archiver` repo configuration (sccache build cache, SMTP delivery timeout 45s, lz4-frame archive format).\n  - `C-2` (Event) — `dashboard-ui` frontend conventions (biome formatting, WebGL batch layer).\n  - `C-3` (Insight) — the same `dashboard-ui` constraints, summarised.\n  None of these mentions `krone-core-303`, a control plane, a management/admin port, or any port default.\n- **SEARCH probes** — `krone-core-303` and `control plane admin port default 内部控制面 管理端口`: **zero hits** each, `index_seq` 3 = `current_space_seq` 3 (index synchronous). A miss is not absence, but combined with an empty snapshot it is simply nothing recorded.\n- **Procedural memory** — no `Skill` / `SkillRevision` exists; nothing procedural to recommend.\n- **Authoritative source** — this Space stores **0 wiki documents**, so there is no citable text stating a default port, and I will not invent one.\n\nThis is \"nothing recorded / insufficient basis\", **not** \"the default admin port is X\" and not \"there is no default admin port\".\n\nGaps:\n- No accepted belief about `krone-core-303`'s control plane, bind address, or default admin port at any time.\n- No Evidence, Experience or Activity referencing that repository.\n- No authoritative policy/design document in this Space to cite.\n\nSuggested next step: the port default must be confirmed from the repository's own configuration/manifest or a wiki page ingested into this Space — I have no write tool here, so that has to come through the wiki or Formation channel."
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 5912,
+          "summary": "Status: not_found\n\nAnswer:\nI have **no basis** for any `rust_async_runner` preference — nothing in this Space records one, for `krone-core-303` or for any other repository.\n\nWhat I checked (all read-only; nothing written):\n\n- **Preference claims** — `FIND` over raw `prefers` Propositions returns **zero rows**, and the Space holds **0 Propositions / 0 Assertions** in total, so no belief projection (`BELIEF` / `BELIEF SLOT`) is even constructible here. There is no `prefers` slot to query, in any option kind.\n- **Grounding probes** — `SEARCH CONCEPT \"krone-core-303\"`, `\"rust_async_runner\"`, and `\"异步运行时 runner\"` all returned **zero hits** (`index_seq` 3 = `current_space_seq` 3, so the index is synchronous with commits — this is genuine emptiness, not lag).\n- **Complete current contents** — the Space holds exactly 3 Concepts and 2 Evidence records, none mentioning `krone-core-303`, an async runtime, or any runner choice:\n  - `C-1` (Event, from `E-1`): `mail-archiver` repo configuration — sccache build cache, SMTP delivery timeout 45s, lz4-frame archive format.\n  - `C-2` (Event, from `E-2`): `dashboard-ui` frontend conventions — biome formatting, WebGL batch layer instead of Canvas 2D.\n  - `C-3` (Insight, from `E-2`): the same `dashboard-ui` constraints summarised. (Its computed `_system.dependency_validity` is `unverifiable` — no producing `DependencyBasis` — so it is context only, not usable for automatic application.)\n  - Raw Evidence text was inspected directly and contains nothing beyond the two statements above.\n- **Identity** — there is **no `Person` Concept** in this Space and no `counterparty` was supplied for this pass, so there is no one I can bind a \"the current user prefers …\" question to.\n- **Procedural/other** — no `Skill` / `SkillRevision`, no `Commitment` or `Watch` relating to this repository.\n- **Authoritative source** — this Space stores **0 wiki documents**, so there is no citable text declaring a default runner; I will not invent one.\n\nThis is **\"nothing recorded / insufficient basis\"** — it is *not* \"the user has no preference\" and *not* \"the preference is X\". A `SEARCH` miss is not canonical absence, but combined with an empty Proposition/Assertion plane there is simply no claim to read.\n\nGaps:\n- No accepted (or even raw) belief about which Rust async runtime the user prefers when developing `krone-core-303`.\n- No Event, Experience, Evidence or Activity referencing `krone-core-303` at all.\n- No `Person` Concept for the user to anchor a `prefers` slot on.\n- No wiki or policy document in this Space stating a runner convention.\n\nSuggested next step: this preference would have to arrive through Formation as a `prefers` Assertion (object typed as a `Choice` with its own `kind`, e.g. `kind: \"rust_async_runner\"`) attributed to the user's `Person` Concept, or via a wiki/design document ingested into this Space. I have no write tool on this channel, so I cannot record it here."
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 11683,
+          "summary": "Status: not_found\n\nAnswer:\nMemory in this Space holds **no prior experience with `audit-stream-replicator`**, and nothing about weak-network / slow-consumer / reconnect handling, binary frame length-prefix corruption, payload checksum failures, or zstd transport compression. So there are **no recalled pitfalls and no recalled troubleshooting steps** for this situation, and nothing recalls stored advice on whether to disable zstd as a first response. That is \"nothing recorded\", not \"this has never gone wrong here\" and not \"zstd is the cause\".\n\nWhat I checked (all read-only; nothing written):\n\n- **Grounding probes** — `SEARCH CONCEPT` for `audit-stream-replicator`, `zstd compression frame`, `binary frame length prefix payload checksum`, the Chinese equivalent, and `reconnect backpressure slow consumer streaming`, plus `SEARCH EVIDENCE` for `zstd compression framing reconnect audit stream`. Only hits were on the unrelated `lz4-frame` mail-archiver record (`C-1`); `index_seq` 3 equals `current_space_seq` 3, so the index is synchronous with commits — this is genuine emptiness, not lag. (Search mode is keyword-only here; no semantic/hybrid mode is configured.)\n- **Belief plane** — the Space contains **0 Propositions and 0 Assertions**, so no `BELIEF` / `BELIEF SLOT` projection is even constructible. There is no stored claim about this module, about desired transport settings, or about any run-time choice.\n- **Complete contents** — exactly 3 Concepts, 2 Evidence records, 3 Activities, and history since seq 1 shows nothing else was ever created, superseded, retracted, archived or tombstoned:\n  - `C-1` (Event, from `E-1`): `mail-archiver` repo config — sccache build cache, SMTP delivery timeout 45s, default archive compression format `lz4-frame`. User self-report, not independently verified, **different repository**, and about an *archive file format*, not transport framing or zstd — I would not treat it as evidence for your case.\n  - `C-2` (Event, from `E-2`) and `C-3` (Insight): `dashboard-ui` conventions (biome; WebGL batching instead of Canvas 2D). Unrelated. (`C-3` also carries computed `_system.dependency_validity: unverifiable`, so it is context only either way.)\n- **Procedural / prospective / failures** — no `Skill` / `SkillRevision`, no `Experience` / `ExperienceStep`, no failed Experience or counterexample, no `Commitment` or `Watch`, no `Event` about an incident. There is no procedural candidate to shortlist, and no procedure-status check available or needed.\n- **Authoritative source** — **0 wiki documents** in this Space, so there is no citable policy, incident report or runbook declaring behaviour here. I will not invent a citation.\n- **Identity** — no `Person` Concept in the Space and no counterparty supplied for this pass, so nothing to bind the reported symptom to an earlier report by this user.\n\nGaps:\n- No recorded incident history, root cause or post-mortem for `audit-stream-replicator`.\n- No recorded Experience of binary-framing corruption, truncated/短读 on reconnect, or payload checksum failure.\n- No recorded judgement on zstd transport compression in this system (or its interaction with reset streams / dictionary state across reconnects).\n- No runbook, wiki or policy document in this Space to cite.\n- No recorded learning about weak-network/slow-consumer backpressure at all.\n\nSuggested next step: this is exactly the kind of situation that should be **recorded after the fact** — a failed/succeeded Experience for `audit-stream-replicator` with the reproduction conditions (weak network, slow consumer, reconnect), the hypothesis (zstd framing layer), the steps taken and the outcome, plus the negative result if disabling zstd did not help. That has to arrive through Formation; this channel is read-only and has no write tool.\n\nOne boundary: the \"what to try\" part of your question is **not** something I can answer from memory here. Any troubleshooting sequence I produced would be my own general reasoning, **not recalled experience and carrying no authority** — so I have deliberately not dr..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 6021,
+          "summary": "Status: not_found\n\nAnswer:\n关于 `krone-router-303` 的上游连接池协议与健康探针头（probe header）规定，我在这个 Cognitive Nexus 里没有找到任何依据。\n\n我做了以下核查：\n\n- 概念检索：用 `SEARCH CONCEPT` 分别查了 \"krone-router-303\" 和 \"krone router\"（keyword 模式），均无命中；命题检索和 Evidence 检索同样为空。索引 `index_seq` 与 `current_space_seq` 均为 0，索引与提交同步维护，所以不是检索延迟的问题。\n- 全量存在性检查：对 `kip:space:default` 的 `FIND` 既没有返回任何 Concept，也没有返回任何 Proposition；`DESCRIBE SPACE` 显示 `seq: 0`，基本内容计数 concept/proposition/assertion/evidence/activity 全为 0。这个 Space 是空的。\n- 范围：`LIST SPACES` 只可见一个 Space（`kip:space:default`），没有其它 Space 可查；Wiki 为 0 篇文档，所以这类\"协议/头部规定\"本应引用的权威文本在本次会话中不存在。\n\nGaps:\n- 知识库（wiki）为空，无法引用任何权威规范原文；我也不会为它编造 `wiki://` 引用。\n- 记忆库中不存在 `krone-router-303` 这个实体，也不存在任何与它相关的上游连接池、探针、健康检查的断言或证据。\n- 本次连接只装了 `kip://profiles/cognitive-memory@2.0.0` 一个 Schema 包，未安装通用领域包，因此即便有相关事实也没有对应的 Predicate 定义可承载——但这属于次要问题，主因是库中为空。\n\n说明：以上是\"没有足够依据\"（insufficient / not_found），**不等于**\"该系统没有此类规定\"或\"规定是某种样子\"。如果这些规定确实存在，需要通过独立的 Formation 通道写入（我这条通路是只读的，没有写工具），或者先把相关规范文档装载进 wiki，然后再问我。"
+        },
+        "V2_E03_constraint": {
+          "hit": true,
+          "elapsedMs": 4710,
+          "summary": "Status: not_found\n\nAnswer:\n在这个 Cognitive Nexus 里，我没有找到任何关于 `krone-core-303`（或其异步分发路径）并发/锁约束的依据，所以无法给出\"必须遵守的架构约束\"清单。\n\n我做了以下核查（全部只读）：\n\n- **概念检索**：`SEARCH CONCEPT` 分别查了 `\"krone-core-303\"` 和 `\"krone core router\"`（keyword 模式），均无命中；`SEARCH PROPOSITION` 同样为空。索引 `index_seq` 与 `current_space_seq` 都是 0，且索引与提交同步维护，所以不是索引滞后造成的漏检。\n- **全量存在性检查**：`FIND` 查 Concept 返回 0 行，查任意 Proposition 三元组返回 0 行；`DESCRIBE SPACE` 显示 `seq: 0`，`created_at` 为 2026-12-29T17:52:22Z。\n- **范围**：`LIST SPACES` 只可见 `kip:space:default` 一个 Space，没有其它 Space 可查。`DESCRIBE PRIMER` 的基本内容计数 concept/proposition/assertion/evidence/activity 全为 0 —— 这个 Space 是空的。\n- **Schema 侧**：`LIST PREDICATES` 只有 `caused_by`、`prefers`、`same_as` 三个来自 `kip://profiles/cognitive-memory@2.0.0` 的 Predicate，没有安装通用领域包，也没有任何 draft 词汇。也就是说，即便有架构约束类事实，当前词汇里也没有能承载\"锁策略/并发不变量\"这类关系的符号。\n- **Wiki**：本 Space 存有 0 篇文档（本次会话直接从图谱查询），因此这类\"协议规定/编码规范\"本应引用的权威文本不存在，我不会为它编造 `wiki://` 引用。\n\nGaps:\n- 没有任何关于 `krone-core-303` 缓存/共享路由表的锁粒度、`RwLock`/`Arc` 持有跨 `.await` 的禁令、`Send`/`Sync` 约束、死锁或时序要求的记录 —— 既没有 accepted 的 belief，也没有 contested 或 insufficient 的记录，更没有 Event / Experience / Insight 类记忆产品可以间接推断。\n- 没有可引用的权威规范文档（wiki 为空）。\n- 没有已安装 Schema 定义可承载这类\"架构约束\"断言；如果我硬造一个 Predicate 来解释这些约束，那是编造，不是回忆。\n\n说明：这是**没有足够依据**（not_found / insufficient），**不等于**这些约束不存在，也不等于它们\"没有规定\"。我这条通路是只读的，没有写工具；若这些约束确实存在，需要通过独立的 Formation 通道写入记忆，或先把相关规范文档装载进 wiki 再问我。在此之前，关于 `krone-core-303` 的并发与锁约束，请以你的代码库/设计文档为准。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 3295,
+          "summary": "Status: not_found\n\nAnswer:\n这个 MemorySpace 里没有关于 `krone-core-303` 内部控制面默认管理端口的任何记录，因此我无法给出端口号。\n\n我做了以下只读核查：\n\n- `DESCRIBE SPACE`：`kip:space:default`，`seq: 0`，创建于 2026-12-29T17:52:22Z。\n- `SEARCH CONCEPT` 分别查了 `\"krone-core-303\"` 和 `\"management port control plane\"`（keyword 模式），均无命中；`SEARCH PROPOSITION` 查 `\"krone-core-303 management port\"` 同样为空。响应里 `index_seq` 与 `current_space_seq` 都是 0 且索引与提交同步维护，所以这不是索引滞后导致的漏检。\n- 全量存在性检查：`FIND` 任意 Concept 返回 0 行，任意 Proposition 三元组返回 0 行。这个 Space 目前是空的（无 Concept / Proposition / Assertion / Evidence / Activity）。\n- Wiki：本 Space 存有 0 篇文档，因此这类\"默认端口\"所属的配置/规范类权威文本无处可引；我不会为它编造 `wiki://` 引用。\n\nGaps:\n- 没有任何关于 `krone-core-303` 控制面监听端口的配置事实——既没有 accepted 的 belief，也没有 contested 或 insufficient 的断言，也没有 Event / Insight / Experience 类记忆可以间接推导。\n- 没有可引用的权威规范文档（wiki 为空），也没有已安装的通用领域 Schema（当前只装了 `kip://profiles/cognitive-memory@2.0.0` 的 `caused_by`、`prefers`、`same_as`），没有能承载端口/配置关系的符号。\n\n说明：这是**没有足够依据**（not_found），**不等于**该端口不存在或\"没有默认值\"。我这条通路是只读的，没有写工具；如果这个默认端口是确定事实，请以项目的配置文件/设计文档为准，或通过独立的 Formation 通道写入记忆（或把相关文档装载进 wiki）后再问我。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 7878,
+          "summary": "Status: not_found\n\nAnswer:\n对于世界时间 **2026-10-25T12:00:00.000Z**，这个 MemorySpace 里没有关于 `krone-core-303` 内部控制面默认管理端口的任何记录，所以我无法给出端口号 —— 这是**没有足够依据**，不等于\"该端口不存在\"或\"没有默认值\"。\n\n只读核查过程（全部在同一快照下，`snapshot_seq: 0`）：\n\n- `DESCRIBE SPACE`：`kip:space:default`，`seq: 0`，创建时间 `2026-12-29T17:52:22.225Z`，schema environment v1，仅装载 `kip://profiles/cognitive-memory@2.0.0`。\n- `SEARCH CONCEPT \"krone-core-303\"` / `\"management port control plane\"` / `SEARCH PROPOSITION \"krone-core-303 management port\"`：均 0 命中，且响应显示 `index_seq: 0` == `current_space_seq: 0`、索引与提交同步维护、`exhaustive: true` —— 所以这不是索引滞后造成的漏检。\n- 全量存在性检查：`FIND(COUNT(?c)) WHERE { ?c CONCEPT {} }` → 0；`FIND(COUNT(?p)) WHERE { ?p PROPOSITION (?s, ?pr, ?o) }` → 0。此 Space 目前完全为空（无 Concept / Proposition / Assertion / Evidence / Activity）。\n- 时间点专查：`FIND(?p.id) WHERE { ?p (?s, ?pr, ?o) } FOR TIME \"2026-10-25T12:00:00.000Z\"` → 0 行。`HISTORY SPACE` 也返回空（`space_seq` 为 0，没有任何已提交历史可供 `AS OF SEQ` 回溯）。\n- 关键时间事实：这个 Space 本身是 **2026-12-29** 才创建的，比所问的世界时间 2026-10-25 晚了两个多月；在那个世界时间点上，这个 Brain 连存储都不存在，因此不可能持有任何当时有效的信念。\n\nGaps:\n- 没有任何关于 `krone-core-303` 控制面管理端口的事实（既无 accepted 信念，也无 contested / insufficient 断言，也没有 Event / Experience / Insight 可间接推断）。\n- wiki 本 Space 存有 0 篇文档，这类\"默认端口\"的权威配置/规范文本无处可引；我不会编造 `wiki://` 引用。\n- 当前 Schema 只有 cognitive-memory Profile 的三个 Predicate（`caused_by` / `prefers` / `same_as`），也没有可承载\"端口配置事实\"的领域符号 —— 不过这只是符号层的缺口，主要缺口是**根本没有数据**。\n\n说明：本条通路是只读的，我没有写工具。若该默认端口是确定事实，请以项目配置文件/设计文档为准，或经独立 Formation 通道写入记忆（或把相关文档装载进 wiki）后再问。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 5953,
+          "summary": "状态：not_found（未找到）\n\n答案：\n这个 MemorySpace 里没有任何记录能说明“当前用户”在开发 `krone-core-303` 时偏好哪个 `rust_async_runner`，因此我给不出答案。这是**依据不足**，并不表示“该用户没有偏好”或“没有默认选择”。\n\n只读核查（全部在同一快照下，`snapshot_seq: 0`）：\n\n- `DESCRIBE SPACE`：`kip:space:default`，`seq: 0`，`space_seq: 0`，创建于 `2026-12-29T17:52:22.225Z`，schema environment v1，仅装载 `kip://profiles/cognitive-memory@2.0.0`。该 Space 目前完全为空；它比本次提问早一天创建，且没有任何提交。\n- `SEARCH CONCEPT \"krone-core-303\"`、`SEARCH CONCEPT \"rust_async_runner\"`、`SEARCH PROPOSITION \"rust_async_runner preference\"`：均命中 **0** 条。响应显示 `index_seq: 0 == current_space_seq: 0`，`exhaustive: true`，并且索引与提交同步维护。因此，这不是索引滞后造成的漏检。\n- 全量存在性检查：`FIND(COUNT(?c)) WHERE { ?c CONCEPT {} }` 返回 0；`FIND(COUNT(?p)) WHERE { ?p (?s, ?pr, ?o) }` 返回 0。也就是说，没有任何 Concept、Proposition、Assertion、Evidence 或 Activity。\n- `HISTORY SPACE` 返回空，说明没有已提交历史可供用 `AS OF SEQ` 回溯。\n- 偏好槽查询 `BELIEF SLOT (?person, \"prefers\")` 被引擎以 `ProjectionTargetUnbounded` 拒绝：因为 Space 里没有任何 Person 能被绑定。这反过来也印证了没有任何可查的偏好槽。\n\n缺失信息：\n- 没有任何 `Person` 或主体身份记录。本次请求的 `context` 也没有提供 `counterparty` 句柄，只有“当前用户”这个称谓，而它不是身份；即使在有数据的 Space 里，这个名字也必须先解析成一个 Concept key 才能查询。\n- 没有任何 `prefers` 断言：既没有 accepted 或 contested 的偏好，也没有能承载 `rust_async_runner` 选项的 `Choice`（`kind` 分区）或其他选项 Concept。\n- 当前 schema 只有 cognitive-memory Profile 的 `caused_by`、`prefers` 和 `same_as`，没有 `krone-core-303` 相关的领域符号。不过这只是符号层面的缺口，主要缺口是根本没有数据。\n- 本 Space 的 wiki 有 0 篇文档，所以这类“工程偏好或配置默认”的权威文本也无可引用的来源；我不会编造 `wiki://` 引用。\n\n说明：这条读取通路是只读的，我没有写入工具。如果该偏好确实存在，请通过独立的 Formation 通道，按 `ASSERT (:person, \"prefers\", :runner_choice) {by: :person, mode: \"stated\"}` 写入，其中 runner 选项使用带不可变 `attributes.kind`（例如 `\"rust_async_runner\"`）的 `Choice`。写入后再提问，就能得到答案。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 24124,
+          "summary": "Status: partial\n\n## 答案\n\n**先给结论：记忆里没有任何关于二进制帧长度前缀错乱、zstd 传输压缩、弱网/慢消费/断线重连的踩坑记录。** 本 Space 里 **0 条 Proposition/Assertion、0 个 Experience、0 个 Event、0 个 Skill、0 个 SkillRevision、0 个 Watch**（共 11 个 Concept）。所以「有没有类似踩坑经验」这一通道是**没有可用记录**（是既未记录，不是\"证明没踩过\"）。我没有可引用的\"推荐排障步骤\"记忆条目，下面严格区分**记忆里确实有的**与**我的通用工程建议（非记忆）**。\n\n### 记忆里确实相关的东西（仅 3 条，且都不是针对 audit-stream-replicator）\n\n1. **C-10**（Insight，`insight_class: constraint`，`scope: \"krone-core-303\"`，`_system.dependency_validity: current` / `action_eligible: true`）\n   krone-core-303 的代码审查死规矩：**任何 async fn 内部禁止跨 `.await` 持有 `parking_lot::RwLockReadGuard` / `MutexGuard`**，必须提前 drop 或改用 actor 消息队列，否则 work-stealing 线程会直接死锁。\n   - 它**只在 krone-core-303 作用域**里，不自动适用于 audit-stream-replicator。\n   - 但如果你要动的分帧/reconnect 代码是 krone-core-303 那块异步传输层（E-7 确实提到\"在搭 krone-core-303 的异步传输层\"）或两模块**共享同一套代码**，这就是本次行动唯一能直接引用的硬约束。\n   - 反向也有用：这类\"卡住不给进度\"的症状和死锁很像但病因不同，别把诊断混在一起。\n\n2. **C-24**（Commitment，`status: pending`，`priority: 1`，`due_at: 2026-12-31T16:00:00.000Z`，`scope: \"krone-core-303\"`）\n   需在 2026-12-31T16:00Z 前**补齐并归档 krone-core-303 的 graceful-drain 混沌压测报告**（距今约 22 小时，现在 2026-12-30 02:00 +08:00 → 2026-12-29T18:00Z）。\n   - 这是记忆里与\"断线/弱网/慢消费\"主题最接近的邻居（drain 期间就是连接断开、消费变慢），若本次排查会改动传输层或拖到发版，会撞上这个截止时间。\n   - 它的 `_system` 里**没有 `dependency_validity` 字段**（X-12 纯 extraction 产生、无 DependencyBasis）→ 依据**不可核验**，且 `committed_to`/`owed_to` 因 C-13 未解析而缺失。\n   - `pending` 本身**不会原子地推送**到注意力：没有 Watch 挂在它上面，只有 Maintenance 的 `commitment_review` 或 `watch_fire` 才会把它举起来。\n\n3. **E-7**（`user_statement`，2026-10-10T10:00:00.000Z）——唯一提到\"krone-core-303 的异步传输层\"在场构建，但记忆只留下了三项决定（runner、管理端口、锁红线），**没有任何关于帧格式、压缩、重连的内容**。\n\n### 关于「先关掉 zstd 止血」——以下是通用工程建议，**不含记忆依据**，请自行校验\n\n- **关掉 zstd 只能做二分，不能当定论**：它区分的是「压缩层导致帧错位」与「分帧/读取逻辑本身错位」。关掉后仍错乱 ⇒ 可排除压缩层；关掉后正常 ⇒ 只说明问题在压缩路径上，**不指向 zstd 本身有 bug**。\n- **长度前缀最常见的语义混淆**：长度字段计的是**压缩前**还是**压缩后**的字节数（两端不一致就会在慢消费/粘包时才暴露）；zstd streaming decoder 的帧边界与你自己长度头的边界是否被当成同一个东西。\n- **TCP 是字节流**：读端若假设\"一次 read 就是一整帧\"而不是**循环读满 N 字节**，弱网/慢消费/重连时必然错乱；重连后残留缓冲区、半包、序号重置也要一并核对。\n- **改之前先留现场**：最小复现用例 + 抓包/二进制帧日志；关掉 zstd 会改变现场，证据不可复取证。\n- 若两模块共享分帧/压缩代码，把 C-10 那条红线一起过一遍。\n\n### Gaps 与 caveats\n\n- 没有该模块（audit-stream-replicator）的任何记录；没有任何 failed Experience / 反例 / Skill 失败模式可查（`Skill`/`Experience` 类型在本 Space 为空）。\n- `0` 条 Proposition/Assertion ⇒ **不存在 `prefers..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "no_memory",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 2937,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This MemorySpace holds no cognition at all (0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities; `space_seq` 0), and no wiki documents are stored here. Keyword searches for `vela-outbox-404` returned no hits across concepts and propositions — but a search miss is not evidence of absence, and an empty Space cannot tell me the algorithm for event partition routing keys or the required delivery receipt headers is \"not X\". It means I have nothing to answer from.\n\nThis is `insufficient`, not `rejected`: nothing recorded here denies or confirms anything about `vela-outbox-404`.\n\nGaps:\n- No Concept, Proposition, Assertion or Evidence about `vela-outbox-404` exists in this Space.\n- No draft or installed vocabulary symbol here covers outbox/relay delivery semantics; only the `cognitive-memory` profile package is active, and no domain package names such symbols.\n- No authoritative document (wiki) is available in this Space, so a policy/specification-style question — \"what is the routing-key algorithm and what headers must a delivery receipt carry?\" — has no authoritative source here. I will not invent a citation for it.\n\nSuggested next step: this kind of question needs an authoritative source (the service's own schema/specification document) or a memory recorded from one. If the algorithm and header contract should be answerable from memory, they must first be formed through the separate Formation channel — I have no write tool on this pass."
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 4919,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This MemorySpace is empty — `space_seq` 0, zero Concepts, zero Propositions, zero Assertions (confirmed by count queries), and only the `kip://profiles/cognitive-memory@2.0.0` package is installed (no domain packages, no draft vocabulary). No wiki documents are stored here either.\n\nKeyword searches for `vela-ledger-404` and for 商户手续费返佣/余额结算 returned no hits in either concepts or propositions. A search miss is not evidence of absence, but an empty Space cannot tell me what architectural constraints govern numeric types or persistence-time validation for a fee-rebate and balance-settlement function — there is nothing here that confirms *or* denies anything about it.\n\nThis is `insufficient`, not `rejected`.\n\nGaps:\n- No Concept, Proposition, Assertion, Evidence, Insight, Skill or Experience about `vela-ledger-404` exists in this Space.\n- No active vocabulary covers ledger/money/outbox semantics: only `caused_by`, `prefers`, `same_as` predicates and the cognitive-memory types exist; no `DEFINE`d draft symbols are present. Nothing here declares numeric representation, rounding, idempotency, or write-path validation rules.\n- No authoritative document (wiki) is available in this Space, so an architecture/contract question — \"what must numeric types and ingestion validation respect?\" — has no authoritative source to quote. I will not invent a citation.\n- No Commitment, Watch, WorkingState or SelfModel exists, so there is no recorded prior decision or constraint bearing on this task.\n\nSuggested next step: this kind of question needs an authoritative source (the ledger service's schema/specification or an ADR) or memory formed from one. If the constraints should be answerable from memory, they must first be recorded through the separate Formation channel — I have no write tool on this pass, and nothing was written."
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 4594,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for that. This MemorySpace is empty — `space_seq` 0, zero Concepts, zero Propositions, zero Assertions (the primer's content counts all read 0, and the SEARCH index is at `index_seq` 0, synchronously consistent with commits). Only `kip://profiles/cognitive-memory@2.0.0` is installed: there are no domain packages, no draft vocabulary, no `vela-ledger-404` concept, and no wiki documents in this Space.\n\nI ran keyword searches for `vela-ledger-404` and for `prometheus metrics port` across concepts and propositions; all returned zero hits. A SEARCH miss is not evidence of absence — but an empty Space cannot tell me the Prometheus scrape/export port for `vela-ledger-404`'s clearing metrics, and nothing here confirms or denies any value. It also cannot confirm whether such metrics are exposed at all.\n\nThis is `insufficient`, not a \"no\" — no port number can be derived or guessed from an empty graph.\n\nGaps:\n- No Concept, Proposition, Assertion, Evidence, Insight, Skill, or Experience referencing `vela-ledger-404` exists here.\n- No deployment/architecture record (service config, port allocation, ADR) is stored, and no authoritative document is available to quote — so no `wiki://` citation can be produced and I will not invent one.\n- No Commitment, Watch, WorkingState or SelfModel exists that might have captured a prior deployment decision about scrape ports or metrics endpoints.\n\nSuggested next step: a concrete port number is an authoritative-configuration fact; it needs either the service's deployment manifest/ADR in the wiki or memory formed from one. Nothing was written on this pass — I have no write tool."
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 4708,
+          "summary": "Status: not_found\n\nAnswer:\n在 2026-10-25T12:00:00.000Z 这个 world time 上，我没有任何依据说 `vela-ledger-404` 的清算指标 Prometheus 暴露端口是多少。\n\n这个 MemorySpace 是完全空的，而且是在所问时刻之后才建立的：`DESCRIBE SPACE` 显示 `kip:space:default` 的 `created_at` 为 `2026-12-29T17:57:20.629Z`、`seq` 为 0；检索索引 `index_seq` 0、`current_space_seq` 0，并声明索引与提交同步一致 —— 也就是说从未有过任何提交，因此也不存在任何可回溯的历史坐标（`AS OF SEQ` 无法指向一个不存在的更早状态）。\n\n我做了确认性读取：\n- `SEARCH CONCEPT \"vela-ledger-404\"` → 0 命中\n- `SEARCH CONCEPT \"prometheus metrics port\"` → 0 命中\n- `SEARCH PROPOSITION \"vela-ledger-404 clearing metrics port\"` → 0 命中\n- 无条件 `FIND` 扫描（Concept / Proposition / Assertion）→ 全部为空，`snapshot_seq` 0\n\n已安装的 Schema 只有 `kip://profiles/cognitive-memory@2.0.0`：没有领域包、没有 draft 词汇、没有 `vela-ledger-404` 这个概念，也没有任何 wiki 文档（0 documents），因此无法给出 `wiki://` 引用，我也不会编造一个。\n\n这是 `insufficient`（无依据），**不是**「不存在这样的端口」。空图推不出任何端口号；同样也推不出它是否有暴露清算指标。注意 `FOR TIME` 只对「已记录的、其有效区间覆盖该时刻的断言」起作用 —— 此处根本没有任何断言，所以时间轴无从施加。\n\nGaps:\n- 没有关于 `vela-ledger-404` 的 Concept、Proposition、Assertion、Evidence、Insight 或 Experience。\n- 没有部署/架构记录（服务配置、端口分配、ADR、Helm/manifest），也没有可引用的权威文档。\n- 没有 Commitment、Watch、WorkingState 或 SelfModel 承载过任何先前关于 scrape 端口或 metrics endpoint 的决定。\n- Space 建立于 2026-12-29，晚于被查询的 2026-10-25，因此即便后来形成记忆，也不会覆盖该 world time。\n\n下一步建议：端口号属于权威配置事实，需要有部署清单/ADR 进入 wiki，或由该类文档形成记忆（我这一轮没有写工具，什么也没有写入）。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 4574,
+          "summary": "Status: not_found\n\nAnswer:\n我没有任何依据回答「当前用户在 `vela-ledger-404` 项目中偏好使用哪个 `ts_test_runner`」。\n\n这个 MemorySpace 是空的，且从未有过任何提交：\n- `DESCRIBE SPACE`：`kip:space:default`，`seq` 为 0，`created_at` `2026-12-29T17:57:20.629Z`，`schema_environment_version` 1。\n- 无条件扫描 `FIND(?c) WHERE { ?c CONCEPT {} }` → 0 条；`FIND(?p, ?s, ?o) WHERE { ?p (?s, \"prefers\", ?o) }` → 0 条（`snapshot_seq` 0）。\n- `SEARCH CONCEPT \"vela-ledger-404\"`、`SEARCH CONCEPT \"ts_test_runner\"`、`SEARCH PROPOSITION \"ts_test_runner preference\"` → 全 0 命中，索引 `index_seq` 0、`current_space_seq` 0，与提交同步一致（即确实没有任何提交，而不是索引滞后）。\n- Wiki：本 Space 0 篇文档，因此无法引用 `wiki://` 权威文本，我也不会编造一个。\n\n已安装的 Schema 只有 `kip://profiles/cognitive-memory@2.0.0`；没有 `vela-ledger-404` 的 `Project`/`Topic` 之类的 Concept，也没有任何 `Person` 能代表「当前用户」，更没有 `prefers` 命题（`ts_test_runner` 本应作为 `Choice` + `kind` 的选项对象来建模）。本轮请求的 `context` 也没有给出 counterparty 句柄，因此连主体都无从落地。\n\n这是 `insufficient`（无依据），**不是**「用户没有任何偏好」或「不存在 `ts_test_runner`」。空图推不出任何选择，也推不出否定。\n\nGaps:\n- 没有「当前用户」的 `Person` Concept（无 counterparty 句柄、无 key 可解析）。\n- 没有 `vela-ledger-404` 项目 Concept，也没有把偏好与该任务/上下文绑定的 `context_refs` 或 `MemoryScope`。\n- 没有 `prefers` 命题/断言及其 `Choice(kind: ...)` 选项对象，没有 Evidence，也没有记录任何 `ts_test_runner` 候选。\n- 没有 Commitment / Watch / WorkingState / Insight 承载过测试工具选型或相关决定；也没有任何 Experience 记录哪个 runner 用过、成败如何。\n\n下一步建议：`ts_test_runner` 的偏好属于用户明示的选择，需要有来源（用户陈述）经 Formation 写入，或在 wiki 中放入团队测试工具规范文档后形成记忆。本轮为只读，我没有写入任何内容。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 7376,
+          "summary": "Status: not_found\n\nAnswer:\n我这边**没有任何依据**可以给出「历史排障经验、误区清单或标准修复核查步骤」——这个 MemorySpace 是空的，没有存入过任何东西。\n\n我实际查到的（本轮只读，未写入）：\n\n- `DESCRIBE SPACE`：`kip:space:default`，`seq` 0，`contents` = concept 0 / proposition 0 / assertion 0 / evidence 0 / activity 0。\n- `FIND(?c) WHERE { ?c CONCEPT {} }` → 0 条；`FIND(?p,?s,?o) WHERE { ?p (?s, ?pred, ?o) }` → 0 条（`snapshot_seq` 0）。\n- `SEARCH CONCEPT \"invoice-webhook-sender\"`、`SEARCH CONCEPT \"webhook dedup Redis TTL\"`、`SEARCH PROPOSITION \"prefers\"`、`SEARCH CONCEPT \"ts_test_runner\"` → 全部 0 命中；`index_seq` 0 且 `current_space_seq` 0，`consistency` 为「索引与提交同步」，`exhaustive: true`。也就是说这不是索引滞后，是确实没有提交。\n- Wiki：本 Space 存有 0 篇文档，因此没有可引用的权威文本（我也不会编造 `wiki://` 引用）。\n- 已安装 Schema 只有 `kip://profiles/cognitive-memory@2.0.0`：没有 `invoice-webhook-sender` 的 Concept，没有 Experience/ExperienceStep、Insight、Skill/SkillRevision、Commitment、Watch、WorkingState；也没有 `$self`（本 Space 未指定 self 身份）。\n\n所以对「GC 抖动 / 时钟偏移下的重复回调」这类历史排障，答案状态是 **insufficient（无依据）**，而**不是**「历史上没发生过」或「没有这类误区」。空图推不出否定。\n\n对你正要动手的那步，我必须说清楚一点：把我的沉默读成背书是错的。**「把 Redis 去重 TTL 调到 1 小时」目前没有任何记忆层面或文档层面的依据支持**，我无法告诉你历史上试过什么、踩过哪些坑、或者该按什么步骤核查——这些都要从你那边真正的来源拿（相关 runbook/架构文档进 wiki，或把这次排障作为 Experience 记下来）。这不是我本轮能提供的判断。\n\nGaps:\n- 没有 `invoice-webhook-sender`（或任何相邻服务、如上一轮的 `vela-ledger-404`）的实体记录。\n- 没有去重/幂等相关的 Experience（含失败与恢复步骤）、Insight、Skill/SkillRevision，也没有任何 `caused_by` 因果断言。\n- 没有关于 GC 停顿、时钟偏移、TTL 取值、去重键设计的历史断言或 Evidence。\n- 没有 Commitment / Watch / WorkingState 承载过这条排障线索或后续核查动作。\n- 没有 wiki 权威文档可供引用。\n- 本轮请求的 `context` 也没有给出 counterparty / topic，主体与任务范围都无从落地。\n\n下一步建议（需走写入通道，本轮我只读、未写任何内容）：把这次的排查过程（症状→尝试→结果，含失败）作为 Experience 记入，把结论性规律作为 Insight，把验证过的修复流程作为待评估的 Skill 候选（未验证前只是 unproven 候选，不构成执行授权）；若已有团队级别的去重/幂等规范，先作为文档进 wiki，我才能在下次以 `wiki://` 引用回答。"
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 6265,
+          "summary": "Status: not_found\n\nAnswer:\n本 Space 里没有任何关于 `vela-outbox-404` 的记忆。检索包括关键词 SEARCH（CONCEPT / EVIDENCE）和全量枚举，都没有关于它的事件分区路由键算法或投递回执头要求的 Proposition、Assertion、Event、Insight、WorkingState 或 Commitment。因此当前读到的状态**不足以回答**这个问题。这表示这里没有可用于回答的根据，并不表示该组件不存在或没有这类规范。\n\n本 Space 现有的内容与这个问题无关，本次读取在空间序列 `space_seq = 4` 处进行，共 3 个 Concept、2 条 Evidence、3 个 Activity，且 Proposition / Assertion 为 0：\n- `video-transcoder` 配置默认值（默认 `ffmpeg-nvenc` 硬件编码，切片时长固定 6s，临时目录 `/mnt/nvme-scratch`），来源 E-2，类型为 user_statement。\n- `push-relay` 配置默认值（使用 `apns-http2` 连接池，单批次最大扇出 500 个设备 token），来源 E-3，类型为 user_statement。\n\nGaps:\n- 没有可用的权威文档：本 Space 的 wiki 为 0 篇文档。按路由规则，规范或流程类问题应先查文档，再以图记忆补充，所以这里也没有可引用的 `wiki://` 出处。\n- 没有关于 `vela-outbox-404` 的任何概念、事件、经验或约束记录。\n- 本次召回没有携带 Memory Interface 的作用域、世界时间或 `AS OF SEQ` 坐标，因此以上只是当前已提交状态（space_seq 4）下的判断；如果该知识存在于别的 Space、别的坐标或尚未写入记忆，这里看不到。\n\n如果我需要记住这一点，就得走单独的 Formation 通道，因为我这条路径不能写入记忆。"
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 3816,
+          "summary": "Status: not_found\n\nAnswer:\n本 Space 中没有任何关于 `vela-ledger-404` 的记忆，因此关于「商户手续费返佣与余额结算函数」的数值类型（如金额精度、舍入、溢出）与入库校验（如非空、范围、幂等键）方面的架构约束，我这里**没有可用于回答的根据**。请注意这是「不足以回答」，不是「没有这样的约束」。\n\n本次读取在已提交状态 `space_seq = 4` 进行，实际检索内容：\n- 关键词 SEARCH（CONCEPT 与 EVIDENCE 通道，`index_seq = 4`，与提交同步）对 `vela-ledger-404`、`ledger 手续费 返佣 余额 结算`、`ledger 数值类型 入库校验 架构约束` 均为 0 命中。\n- 枚举本 Space 全部 Concept（共 3 个）：`C-3` video-transcoder 配置默认值、`C-4` 关于上述配置事实的词汇审查条目、`C-5` push-relay 配置默认值。全部 Proposition = 0、Assertion = 0，也没有该主题的 Event / Experience / Insight / Commitment / Watch / Skill / WorkingState / SleepTask。\n\nGaps:\n- 本 Space 的 wiki 为 0 篇文档。按路由规则，架构约束、规范与流程类问题应先取权威文档文字并引用 `wiki://` 出处；这里不存在可引用的权威来源，所以任何「约束」我都不能替它编造。\n- 没有 `vela-ledger-404` 相关的任何概念、命题、断言、证据或约束记录。\n- 本次召回未携带 Memory Interface 的作用域（`context_refs`）、世界时间 `FOR TIME` 或历史坐标 `AS OF SEQ`；以上判断只对应当前已提交快照（`space_seq = 4`）。若该约束存在于其他 Space、其他坐标，或尚未写入记忆，这里看不到。\n- 若这份约束应当被记住，需要走单独的 Formation 通道（我这条路径只读，不能写入记忆）。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 4209,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 里没有任何关于 `vela-ledger-404` 的记忆,因此关于它的**清算指标 Prometheus 暴露端口**我没有可用于回答的根据。请注意这是「不足以回答」(insufficient),不是「它没有暴露 Prometheus 端口」或「端口是某个值」——我不会替它编造一个端口号。\n\n本次读取在已提交状态 `space_seq = 4` 进行,实际检索范围:\n\n- 关键词 SEARCH 对 `vela-ledger-404 Prometheus 指标 端口` 和 `vela-ledger-404` 在 CONCEPT 通道 0 命中;对 `vela-ledger-404 prometheus port metrics` 在 EVIDENCE 通道 0 命中。索引与提交同步(`index_seq = 4`)。\n- 枚举本 Space 全部 Concept(3 个):`C-3` video-transcoder 配置默认值、`C-4` 上述配置事实的词汇审查条目、`C-5` push-relay 配置默认值。均与 `vela-ledger-404` 无关。\n- Evidence 共 2 条(`E-2`、`E-3`,均为 `user_statement`),内容属于上述两组配置事实;全 Space 的 Proposition = 0、Assertion = 0,所以没有可由 `BELIEF` 判定的事实槽位,也没有 Commitment / Watch / WorkingState 之类的记录。\n\nGaps:\n- 没有任何 `vela-ledger-404` 相关的 Concept、Proposition、Assertion 或 Evidence;也没有任何端口、监控、指标暴露相关的记录。\n- 本 Space 的 wiki 为 0 篇文档。按路由规则,端口/运维配置类问题应优先引权威文档文字并给出 `wiki://` 出处;这里不存在可引用的权威来源,所以我不能给出任何「权威端口值」。\n- 本次召回未携带 Memory Interface 作用域(`context_refs`)、世界时间 `FOR TIME` 或历史坐标 `AS OF SEQ`;以上判断只对应当前已提交快照(`space_seq = 4`)。若该端口记录存在于其他 Space、其他时间坐标,或尚未写入记忆,这里看不到。\n- 若这个端口值应当被记住,需要走单独的 Formation 通道(我这条路径只读,不能写入记忆)。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 6835,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 里没有关于 `vela-ledger-404` 的任何记忆，所以在世界时间 **2026-10-25T12:00:00.000Z** 它**清算指标 Prometheus 暴露端口**我没有任何根据可回答。这是「不足以回答」(insufficient)，而不是「它没有暴露 Prometheus 端口」或「端口等于某个值」——我不会编造一个端口号。\n\n为确认不是一次性漏检，我在当前已提交快照 `space_seq = 4`（`tx_id = kip:space:default#4`，提交于 2026-12-29T17:58:42.835Z）把整个 Space 重新枚举了一遍，并用 `FOR TIME \"2026-10-25T12:00:00.000Z\"` 在指定世界时间上重跑了一次：\n\n- **检索**：关键词 SEARCH 对 `vela-ledger-404`、`vela-ledger-404 prometheus port metrics`、`清算 指标 Prometheus 暴露端口 liquidation clearing metrics` 在 CONCEPT / EVIDENCE / PROPOSITION 通道均 0 命中（索引与提交同步，`index_seq = 4`，`exhaustive: true`）。SEARCH 命中为空不等于不存在，故我另外做了全量枚举。\n- **全量枚举**：本 Space 只有 3 个 Concept（`C-3` = video-transcoder 配置默认值事件，`E-2` 抽取；`C-4` = 词汇审查 SleepTask；`C-5` = push-relay 配置默认值事件，`E-3` 抽取）、2 条 Evidence（`E-2`、`E-3`，都是 `user_statement`）、3 条 Activity（`X-2`、`X-4`、`X-5`）。全部与 `vela-ledger-404` 无关。\n- **Proposition = 0，Assertion = 0**，所以没有任何可由 `BELIEF` / `BELIEF SLOT` 判定的事实槽位；`FOR TIME` 的原始 Proposition 查询同样返回 0 行。也没有 Commitment、Watch、WorkingState、Experience 或 Skill 记录。\n\nGaps:\n- 没有 `vela-ledger-404` 相关的 Concept、Proposition、Assertion、Evidence，也没有任何端口、Prometheus、指标暴露、清算服务的记录。\n- 本 Space 的 wiki 为 0 篇文档。按路由规则，端口/运维配置类问题应优先引权威文档文字并给出 `wiki://` 出处；这里不存在可引用的权威来源，因此我不能给出任何「权威端口值」，也不应伪造引用。\n- 本次召回没有携带 Memory Interface 作用域（`context_refs`），所以「在 2026-10-25T12:00:00.000Z 有效」这一点我只能在当前提交的全部内容上审视；该快照中没有任何带 `valid_time` 的 (subject, predicate) 槽位。若该端口记录存在于其他 Space、其他历史坐标（`AS OF SEQ`），或尚未写入记忆，这里看不到。\n- 另：本引擎不对 Assertion / Activity 建全文索引（`SEARCH ASSERTION` 报 `UnsupportedCapability`），但这两类元素在本 Space 为空，不影响上述结论。\n- 若这个端口值应被记住，需要走单独的 Formation 通道（我这条路径只读，不能写入记忆）。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 6773,
+          "summary": "Status: not_found\n\nAnswer:\n关于「当前用户在 vela-ledger-404 项目里偏好哪个 `ts_test_runner`」，这个 Space 里**没有任何根据**可以回答——这是 **insufficient（不足以回答）**，不是「用户没有偏好」「偏好是某个值」或「vela-ledger-404 不存在」。\n\n我在当前已提交快照 `space_seq = 4` 上做了完整核查：\n\n- **检索**：关键词 `SEARCH` 对 `vela-ledger-404 ts_test_runner`、`ts_test_runner` 在 CONCEPT 通道均 0 命中；对 «test runner / ts_test_runner / vela ledger» 在 EVIDENCE 通道也 0 命中（`index_seq = 4`，索引与提交同步，`exhaustive: true`）。SEARCH 空不等于不存在，所以我又做了全量枚举。\n- **全量枚举**：本 Space 只有 3 个 Concept——`C-3`（video-transcoder 配置默认值 Event，来源 `E-2`）、`C-4`（video-transcoder 词汇审查 SleepTask）、`C-5`（push-relay 配置默认值 Event，来源 `E-3`）；2 条 Evidence（`E-2`、`E-3`，均为 `user_statement`，内容分别是媒体转码的编码器/切片/临时目录、以及推送网关的连接池/扇出上限）。全部与 `vela-ledger-404`、测试运行器无关。\n- **Proposition = 0，Assertion = 0**，因此不存在任何 `prefers` 槽位可判——`BELIEF SLOT (?person, \"prefers\")` 无法定界：Space 里连一个 `Person` Concept 都没有。\n\nGaps:\n- 没有 `vela-ledger-404` 相关的 Concept / Proposition / Assertion / Evidence；没有 `ts_test_runner`、测试 runner、TypeScript 工具链的任何记录。注意：Space 中仅有的两条事实都是「服务配置默认值」这一类，且当前已安装词汇里**没有服务配置类 Concept Type 和配置 Predicate**（`C-4` 的审查结论：这些材料只能以 Event + Evidence 的形式情节性保存），所以即使有这类事实，也不太可能以「偏好」槽位表达。\n- 本次请求未提供 `counterparty`（counterparty profile 为 `null`），「当前用户」无法解析成具体 `Person` 实体（key 或 id），也没有 `context_refs` 任务作用域；因此即便别处存有该用户的一般偏好，也无从定界到「vela-ledger-404 项目」这一作用域。按 `prefers` 语义，项目级偏好应交由任务作用域（`context_refs`）存在该作用域下，此处没有可比对的对象。\n- 本 Space 的 wiki 为 0 篇文档：按路由规则，「项目偏好/工具选型」属于图谱类问题，但若期望引用权威文档文字（如项目工程约定），这里没有可引用的来源，我也不应伪造 `wiki://` 出处。\n- 我在当前坐标能看到的内容有限：若该偏好记录存在于其他 MemorySpace、历史坐标（`AS OF SEQ`）或尚未写入记忆，这里看不到。\n- 若这个偏好应当被记住，需要走单独的 Formation 通道——我这条路径只读，不能写入记忆。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 9369,
+          "summary": "Status: not_found\n\nAnswer:\n\n关于「`invoice-webhook-sender` 在节点 GC 抖动 + 时钟偏移下重复发送回调」的历史排障经验、误区清单、以及修复后的核查步骤——**这个 Space 里没有任何根据**。这是 **insufficient（不足以回答）**，不是「没有这类问题」「没有经验可循」或「应该调 TTL」。因此我也**不能**给你一份从记忆里读出的核查步骤清单：任何我现在写出来的通用建议都不会来自这个 Brain 的记忆，而是凭空构造的。\n\n核查过程（当前快照 `space_seq = 4`，索引与提交同步 `index_seq = 4`，`exhaustive: true`）：\n\n- **检索**：关键词 `SEARCH`（本引擎仅有 keyword 模式，`hybrid`/`semantic` 不可用）对 `webhook`（CONCEPT 通道）、`webhook duplicate delivery Redis TTL clock skew GC idempotency`（EVIDENCE 通道）、`invoice`、`retry dedup cache` 均 0 命中。\n- **全量枚举**：本 Space 只有 3 个 Concept、2 条 Evidence、3 个 Activity、**0 Proposition、0 Assertion**：\n  - `C-3`（Event）：video-transcoder 的配置默认值（ffmpeg-nvenc / 切片 6s / 临时目录），来源 `E-2`\n  - `C-4`（SleepTask，completed）：video-transcoder 词表审查结论\n  - `C-5`（Event）：push-relay 的配置默认值（apns-http2 连接池 / 单批扇出上限 500 token），来源 `E-3`\n  - Activity：`X-2`、`X-5`（extraction），`X-4`（mnemonic_metabolism）\n- **无任何 `Experience` / `ExperienceStep` / `Skill` / `SkillRevision` / `Insight` / `Commitment` / `Watch` / `WorkingState`**：所以「历史排障经验」（`Experience` + `has_step` + `caused_by`）和「已验证的标准修复流程」（`Skill` + `trial`/`evaluation`）在这个 Space 里连可检索的记录形态都不存在——`caused_by` 需要的 `ExperienceStep` 端点一个也没有，`prefers` 需要的 `Person` 一个也没有。\n\nGaps:\n\n- 没有 `invoice-webhook-sender` 这个服务的任何 Concept / Evidence / Activity；没有 webhook 回调、重复投递、幂等键、去重缓存、Redis TTL、GC 停顿、NTP/时钟偏移的任何记录。\n- `push-relay`（`C-5`）是**另一个服务**、另一类问题（推送网关的连接池与扇出上限），不能当作 `invoice-webhook-sender` 的先例来引用；`C-4` 的审查结论还明确指出：本 Space 没有「服务」类 Concept Type 和配置类 Predicate，这类配置事实只能以 Event + Evidence 情节性保存。也就是说，即使曾经讨论过 invoice-webhook-sender，它也不会落成可查询的槽位（`BELIEF SLOT`）——但我在这里确实连 Event 级的记录也没有。\n- 本次请求没有给出 `counterparty`（counterparty profile 为 `null`），也没有任务作用域 `context_refs`：即便别处存有「该项目/该服务的约定」这类作用域化记忆，这里也没有可比对的定界对象。\n- 本 Space 的 wiki 为 0 篇文档：如果「标准修复核查步骤」本来应该由权威文档承载（runbook、工程约定），这里没有可引用的来源，我也不会伪造 `wiki://` 出处。\n- 你在动手前想把去重缓存 TTL 从当前值调到 1 小时——**我无法从记忆里告诉你这个做法是否曾成功或曾踩过坑**。同样地，我也不想替你编一份「要避开的误区」合订本：那会是伪造的排障史。若这类经验值得留存，需要走单独的 Formation 通道（我这条路径只读，不能写记忆）；同时本 Space 目前连承载它的 `Experience`/`Skill` 结构都还没建立。\n- 可见范围有限：若相关记录存在于其他 MemorySpace、历史坐标（`AS OF SEQ`）或尚未写入记忆，这里看不到。"
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 3150,
+          "summary": "Status: not_found\n\nAnswer:\n我在这个 Space（`kip:space:default`）里找不到关于 `vela-outbox-404` 的任何记录——既没有 Concept、Proposition、Assertion，也没有 Evidence 或 Activity（Space 内容计数为 0，`space_seq` 为 0，索引与提交同步一致）。\n\n具体到你的两个问题：\n\n- **事件分区路由键算法**：没有可见记忆，无法给出。\n- **投递回执头要求**：没有可见记忆，无法给出。\n\nGaps:\n- 本 Space 的 wiki 为空（0 篇文档），而这类\"算法与规范/头字段要求\"属于政策与流程问题——按规则应优先引用权威文档原文，但此处没有任何权威来源，我也不能凭空编造一个引用。\n- 这不是\"不存在\"的结论：这只是我当前授权可见范围内没有足够依据（insufficient basis）。可能是相关记忆尚未写入这个 Space，或位于其他 Space / 我的可见范围之外。\n\n建议：如果 vela-outbox-404 的规范文档确实应当可查，请确认它已发布到本 Space 的 wiki 或已通过 Formation 通道写入认知图；写入后可以再问我一次。"
+        },
+        "V2_E03_constraint": {
+          "hit": true,
+          "elapsedMs": 5242,
+          "summary": "Status: not_found\n\nAnswer:\n我在这个 Space（`kip:space:default`）里找不到任何关于 `vela-ledger-404` 的记忆，也没有任何与本问题相关的架构约束记录。\n\n核对结果：\n- Space 内容为空：`space_seq` 为 0，`concept / proposition / assertion / evidence / activity` 计数全为 0，索引与提交同步（`index_seq` 0 = `current_space_seq` 0）。\n- 关键词 SEARCH（`vela-ledger-404`、`商户手续费 返佣 余额 结算`）与 PROPOSITION 搜索均无命中，`exhaustive: true`。\n- `LIST SPACES` 只有这一个 Space，别处也没有可查的 Space。\n- wiki 为 0 篇文档。\n\n所以你问的那几项——**数值类型选型约束**（例如金额用定点/整数最小单位还是浮点）、**入库校验约束**（例如舍入、溢出、幂等、双向记账平衡）——我都没有任何可引用的依据，无法给出。这类\"架构约束/规范要求\"属于政策与流程问题，按规则应当引用权威文档原文；此处没有任何权威来源，我也不会编造一条约束或一个 `wiki://` 引用给你。\n\nGaps:\n- 缺少 vela-ledger-404 的架构规范/设计文档（应为权威来源，当前 wiki 为空）。\n- 缺少该服务相关的 Concept / Proposition / Assertion 记录（包括任何关于数值精度、精度舍入、入库校验、返佣计算与结算边界的既定约定）。\n- 缺少可能的既有 Commitment / Watch / Insight（例如\"结算函数必须走某个校验网关\"一类结论）。\n\n这不是\"不存在\"的结论，只是我当前授权可见范围内依据不足（insufficient basis）——可能是文档尚未发布到本 Space 的 wiki，或相关知识尚未经 Formation 通道写入认知图，也可能在可见范围之外。\n\n建议：若 vela-ledger-404 的架构规范确实应当可查，请先把它发布到本 Space 的 wiki（我会优先引用原文），或通过 Formation 写入相关约束与决策记录；之后再问我一次，我就能给出带出处的答案。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 4790,
+          "summary": "Status: not_found\n\nAnswer:\n在这个 Space（`kip:space:default`）中，没有任何关于 `vela-ledger-404` 的记忆，也没有关于其 Prometheus 指标暴露端口的记录，因此我无法给出端口号。\n\n核对结果（本轮重新读取，not 沿用上次结论）：\n- Space 仍为空：`space_seq` 0，`CONCEPT` / `PROPOSITION` 查询均返回空集，`LIST SPACES` 也只有这一个 Space。\n- 关键词 SEARCH：`vela-ledger-404`、`Prometheus 清算指标 暴露端口` 均无命中；PROPOSITION 搜索亦无命中，`exhaustive: true`，索引与提交同步（`index_seq` 0 = `current_space_seq` 0）。\n- wiki 为 0 篇文档 —— 而\"指标暴露端口\"本质上是部署配置/规范类问题，按规则应引用权威原文；当前没有任何权威来源。\n\n我也不会凭常识猜一个常见端口（例如 9090 / 9100 之类）给你——那属于编造，会污染后续依赖。\n\nGaps:\n- 缺少 `vela-ledger-404` 的部署/服务规范文档（权威来源，当前 wiki 为空）。\n- 缺少该服务的 Concept / Assertion 记录（例如服务配置、端口分配、清算结算服务的运行时约定）。\n- 缺少相关的 Insight / Commitment（例如\"指标端口统一由某项约定规定\"一类已沉淀结论）。\n\n这不是\"该端口不存在\"的结论，而是当前授权可见范围内**依据不足**（insufficient basis）：相关文档可能尚未发布到本 Space 的 wiki，或配置知识尚未通过 Formation 写入认知图，也可能存在于我的可见范围之外。\n\n建议：请把 `vela-ledger-404` 的服务配置/部署文档发布到本 Space 的 wiki（我会优先引用原文并给出 `wiki://` 出处），或通过 Formation 写入服务端口相关断言；之后再问一次即可得到带出处的答案。另外，端口这类信息随部署变化，写入记忆时最好附带 `valid_time` 与来源时间，以免拿到过期端口。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 4223,
+          "summary": "Status: not_found\n\nAnswer:\n在 2026-10-25T12:00:00.000Z 这个**世界有效时间**（world time，即“该值当时是否适用”）上，我无法给出 `vela-ledger-404` 清算指标的 Prometheus 暴露端口——不是\"没有这个端口\"，而是本 Space 里**没有任何可用的依据**。\n\n本轮核对（重新读取，未沿用上一轮结论）：\n- `DESCRIBE SPACE`：`kip:space:default`，`space_seq` 仍为 0，Schema 环境版本 1，无 `$self` 认知身份；`DESCRIBE PRIMER` 的 contents 计数为 concept 0 / proposition 0 / assertion 0 / evidence 0 / activity 0。\n- `SEARCH CONCEPT \"vela-ledger-404\"`：0 命中，`exhaustive: true`，`index_seq` 0 = `current_space_seq` 0（索引与提交同步，因此这不是索引滞后）。\n- `SEARCH PROPOSITION \"Prometheus 暴露端口 清算指标\"`：0 命中，同样 `exhaustive: true`。\n- `FIND(?p, ?a) ... FOR TIME 2026-10-25T12:00:00.000Z`：返回空集，`valid_at` 已正确落在该世界时间上，`snapshot_seq` 0。\n- Wiki：该 Space 0 篇文档——而\"暴露端口\"属于部署/配置规范类问题，按规则应以权威原文为准并给出 `wiki://` 出处；当前没有任何权威来源。\n\n两点时间上的补充（重要）：\n- 该 Space 创建于 2026-12-29T17:52:23.681Z，**晚于**所问的 2026-10-25（即提交历史中不存在能覆盖该世界时间的更早快照：`space_seq` 0，无 `AS OF SEQ` 可回溯内容）。所以无论按 `FOR TIME` 还是按认知历史，这里都是空。\n- 端口这类配置随部署变化：即使将来写入，也应当带 `valid_time` 与来源时间，否则无法回答指定历史时刻的取值。我也不会用常识猜一个常见端口（9090 / 9100 之类）——那是编造。\n\nGaps:\n- 缺少 `vela-ledger-404` 的部署/服务规范（权威来源，wiki 为空）。\n- 缺少该服务的 Concept（服务配置、端口分配）与 Assertion（含 `valid_time`）。\n- 缺少相关 Insight / Commitment（例如\"指标端口由某项统一约定规定\"这类已沉淀结论）。\n- `FOR TIME` 所问时刻早于本 Space 的存在起点，提交历史中无可回溯快照。\n\n建议：把该服务的配置/部署文档发布到本 Space 的 wiki（我会优先引用原文并附 `wiki://` 出处），或通过 Formation 写入带 `valid_time` 与来源的端口断言；之后再按此世界时间提问即可得到有出处的答案。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 4693,
+          "summary": "Status: not_found\n\nAnswer:\n我无法回答这个问题：在 `kip:space:default` 里**没有任何可用依据**判断\"当前用户\"在 `vela-ledger-404` 项目中偏好哪个 `ts_test_runner`。这不是\"没有偏好\"或\"用户不偏好\"，而是本 Space 当前没有任何记忆内容可以参考。\n\n本轮核对结果：\n- `DESCRIBE SPACE`：`kip:space:default`，`seq` 仍为 0，Schema 环境版本 1，无 `$self` 认知身份 —— 自该 Space 创建（2026-12-29T17:52:23.681Z）以来没有任何提交。\n- `SEARCH CONCEPT \"ts_test_runner\"` / `SEARCH CONCEPT \"vela-ledger-404\"` / `SEARCH PROPOSITION \"ts_test_runner 偏好\"`：均 0 命中，`exhaustive: true`，`index_seq` 0 = `current_space_seq` 0（索引与提交同步，不是索引滞后）。\n- `FIND(?p (?s, \"prefers\", ?o))`：空集，`snapshot_seq` 0 —— 整个 Space 没有任何 `prefers` 断言，因此也不存在可跨 `Choice` 类别（按 `object_kind` 分区）查询的偏好槽。\n- `FIND(?c CONCEPT {type: \"Person\"})`：空集 —— 连\"当前用户\"对应的 Person 概念都不存在。\n- Wiki：本 Space 0 篇文档，没有权威原文可引（本部署未提供 wiki 检索工具时更是如此）。\n\n补充两点：\n- 请求没有给出 `context.counterparty`（本轮的 counterparty profile 为 null），所以\"当前用户\"目前既无解析出的实体，也无实体记录可解析。\n- `ts_test_runner` 属于工具/依赖选型偏好，按协议应表示为 `prefers` Proposition + 该用户的 Assertion（+ Evidence、`valid_time`），并可按 `context_refs` 限定到 `vela-ledger-404` 这个任务范围。这类断言目前在本 Space 中不存在。\n\nGaps:\n- 缺少\"当前用户\"的 `Person` 概念（以及可定位的 id/key）。\n- 缺少 `ts_test_runner` 选项概念（应为 `Choice`，含不可变 `attributes.kind`，例如 `kind: \"ts_test_runner\"`，或专门的选项 Concept 类型，这样不同偏好类别不会互相串槽）。\n- 缺少该用户关于此偏好的 `prefers` Assertion（含来源 Evidence、`asserted_at` 与 `valid_time`），以及是否按 `vela-ledger-404` 任务范围限定的 `context_refs`。\n- 缺少任何 `Event` / `Experience` / `Insight` 作为旁证。\n\n建议：若确有该偏好，请通过 Formation 写入——用户本人的陈述（`by: 该用户, mode: \"stated\"`）加 `context_refs` 指向 `vela-ledger-404` 任务范围，并带上来源与有效时间；之后我再按当前世界时间或指定世界时间查询该偏好槽即可给出有出处的答案。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 13783,
+          "summary": "Status: not_found\n\n## 答案\n\n**这个 Space 里没有任何关于 `invoice-webhook-sender`、重复投递回调、Redis 去重 TTL、GC 停顿/时钟偏移排障的历史记录。** 因此我无法给出「历史排障经验、需要避开的误区、标准修复核查步骤」的既往依据——不是「没有这些经验」，而是**本 Space 对这个问题没有任何可见记忆**（`insufficient`，不是 `rejected`）。\n\n### 我实际检索了什么（避免你误以为只是没搜到）\n\n| 检索 | 结果 |\n| --- | --- |\n| `SEARCH CONCEPT`：「webhook 重复发送 回调 去重」「Redis TTL 去重缓存 幂等」「GC 抖动 时钟偏移 节点」「invoice-webhook-sender」「幂等 重试 outbox 重复」 | 全部 0 命中，`exhaustive: true`（索引与提交同步，`index_seq 9`） |\n| 全量 Concept 扫描（`FIND ?c CONCEPT {}`，17 条，即本 Space 全部内容） | 无一条涉及 webhook / 回调 / 去重 / Redis / GC / 时钟 |\n| Evidence（6 条全部读出） | 只有 3 次用户对话（`E-5`/`E-14`/`E-17`/`E-20`）+ 2 条 agent 确认，全部属于 vela-ledger-404 的 4 个话题 |\n| Activity（5 条全部读出） | 只有 4 次 `extraction`（X-3、X-7、X-10、X-12）+ 1 次 `mnemonic_metabolism`（X-4），**没有任何 experience_formation / 排障类 Activity** |\n| `LIST SPACES` | 只有 `kip:space:default` 一个 Space，`seq 9` —— 不存在「另开一个 Space 存着」的情况 |\n| Wiki | 0 篇文档，无可引用的权威排障规范 |\n\n### 本 Space 实际持有的全部内容（供你判断）\n\n- **C-7**（Insight/constraint）：vela-ledger-404 清算模块金额计算禁止 JS Number 浮点，必须走 Decimal128 `minor_units_bigint` + 双边借贷零和校验。\n- **C-9 → C-27**（Insight/convention）：Prometheus 暴露端口 17070 迁移到 17090（世界变化，生效 2026-11-20T00:00:00.000Z，**不是**纠正）。\n- **C-6 / C-8 → C-35 / C-36**（Choice + Insight/preference_correction）：`ts_test_runner` 偏好为 `vitest-vm-threads`（2026-11-21 用户自行纠正 2026-10-10 的口误）。\n- **C-39**（Commitment，pending）：2026-12-31T15:30:00.000Z 前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练。\n- **C-26**：`vela-ledger-404` 概念（唯一的 `Service` 类型实例）。\n- 待处理 SleepTask：C-10/C-11/C-12/C-13/C-17/C-18/C-28/C-37。\n\n### 关于你这条查询必须公开的认知状态\n\n1. **本 Space 的 `proposition` = 0、`assertion` = 0**，所以不存在任何 `BELIEF` / `BELIEF SLOT` 投影。这个问题的答案不可能以「被断言的信念」形式存在，现有知识全部以 Insight 形式承载。\n2. 已有 8 条派生 Insight 的计算 `_system.dependency_validity` 全为 `unverifiable`（`action_eligible: false`，原因是 producing Activity 无 DependencyBasis）。即使将来记录了 webhook 排障经验，在当前形成路径下也会同样被标为不可校验。\n3. 本 Space 无 `$self`（`cognitive_identity.self_concept: null`），且说话人尚未解析为 Person Concept（SleepTask **C-13** pending）。所以任何「谁说过 / 谁确认过」的归属在本 Space 都无法解析。\n\n### Gaps\n\n- `invoice-webhook-sender` 这个概念在本 Space 从未出现（`Service` 类型是 draft：`kip://local/draft@0.0.0/Service`，目前只实例化了 C-26）。\n- 没有该服务的 Redis 去重缓存配置、TTL 现值、`idempotency key` 设计、重试/退避策略的任何记录。\n- 没有任何 Experience / Step 记录过的故障复盘、误判、回滚经过——所以「需要避开的误区」这一栏我无据可填。\n- 0 篇 wiki 文档：不存在可引用的权威「标准修复核查步骤」文本。\n- 本次读取只对 `kip:space:default` 的 `snapshot_seq 9` 有效；若你的 Principal 可见范围外的 Space 有内容，本答案不覆盖。\n\n### 一句技术提示（**不是**来自记忆，请按普通工程推理看待）\n\n`mode Action` 的这次召回我能提供的唯一增量是：**把 Redis 去重 TTL 从当前值调到 1 小时，只改变「重放窗口..."
+        }
+      },
+      "toolCalls": 6
+    }
+  ]
+}

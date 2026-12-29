@@ -7,9 +7,9 @@
 Protocol conformance, reliable execution and improved behavior are separate gates.
 A pass on one never substitutes for another. The shipped fixture template
 `../conformance/fixtures/brain-evaluation-not-run.json` remains explicitly
-`not_run`; a replayable live coding-collaboration evaluation suite and measured
-`completed` report against local `anda-brain` + the Antigravity `kip-memory`
-plugin are archived under `../conformance/evaluations/` (see
+`not_run`; replayable live coding-collaboration evaluation suites (`v1` and `v2`)
+and measured `completed` reports against local `anda-brain` + the Antigravity
+`kip-memory` plugin are archived under `../conformance/evaluations/` (see
 [coding-collaboration evaluation README](../conformance/evaluations/README.md)).
 
 ## 1. Protocol and artifact gate
@@ -102,8 +102,9 @@ Skill revision and a new trial, never a rewritten benchmark or old verdict.
 
 Use `../schemas/kip-brain-evaluation.schema.json` and the template
 `../conformance/fixtures/brain-evaluation-not-run.json` (see
-`../conformance/evaluations/brain-evaluation-coding-collab.json` for a completed
-coding-collaboration evaluation report). Preserve model/tool versions,
+`../conformance/evaluations/brain-evaluation-coding-collab.json` and
+`../conformance/evaluations/brain-evaluation-coding-collab-v2.json` for completed
+coding-collaboration evaluation reports). Preserve model/tool versions,
 corpus and observer digests, condition definitions, seeds, budgets, independent
 attempt counts, metrics/intervals and trace artifact refs under Governance.
 

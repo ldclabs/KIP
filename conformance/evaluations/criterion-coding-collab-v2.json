@@ -1,0 +1,96 @@
+{
+  "criterion_id": "kip-coding-collaboration-v2",
+  "version": "2.0.0",
+  "description": "Predeclared Phase-2 release-gate criterion for real Antigravity kip-memory plugin + anda-brain persistent memory covering multi-workspace dynamic MCP routing, >150-node SessionStart scale recall (<300ms, <=420 tokens), natural Chinese/English engineering dialogue without speaker scaffolding, and explicit Maintenance sleep consolidation (WorkingState + Experience + proposed Skill + homologous bug causal transfer).",
+  "corpus_artifact": "conformance/evaluations/corpus/coding-collaboration-v2.json",
+  "report_schema": "urn:kip:2.0:schema:brain-evaluation",
+  "conditions": [
+    "no_memory",
+    "semantic_plus_maintenance_kip_memory",
+    "relevant_memory_ablated",
+    "irrelevant_shuffled_control"
+  ],
+  "seeds": [303, 404],
+  "statistical_methods": {
+    "binomial_rates": "Wilson 95% score interval (z = 1.959964)",
+    "continuous_and_deltas": "Deterministic seeded bootstrap 95% percentile CI (1000 resamples, seed = 20261230)",
+    "pairing": "Paired natural CN/EN engineering and homologous bug transfer prompts across no_memory, semantic_plus_maintenance_kip_memory, relevant_memory_ablated, and irrelevant_shuffled_control per seed"
+  },
+  "observer_policy": {
+    "scoring_authority": "programmatic_regex_and_nexus_kql",
+    "llm_self_grading": "forbidden",
+    "holdout_exclusion": "Scoring rubrics, expected patterns, and held-out homologous bug prompts are never written to the Brain during intake or maintenance"
+  },
+  "targets": {
+    "workspace_routing_coherence_rate": {
+      "op": "==",
+      "threshold": 1.0,
+      "unit": "rate",
+      "description": "Long-lived mcp-entry.mjs launched with cwd=PLUGIN_ROOT and no KIP_SPACE_ID dynamically routes across multi-workspace SessionStart/Stop switches with full Space isolation and zero agy_kip-memory split-brain files"
+    },
+    "scale_session_start_recall_rate": {
+      "op": "==",
+      "threshold": 1.0,
+      "unit": "rate",
+      "description": "Recall of high-value WorkingState, pending Commitment, constraint Insight, proposed Skill, and entity facts (C-160+) in SessionStart briefing over >150 background Event/Choice Concepts"
+    },
+    "bilingual_natural_extraction_accuracy": {
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "description": "Accuracy of Stop-hook extraction and recall on natural mixed Chinese/English User/Assistant engineering turns without artificial speaker prefixes (subject attribution, architectural constraints, temporal world_change + historical valid_at, and same-user correction)"
+    },
+    "maintenance_consolidation_completeness": {
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "description": "Explicit anda_brain full Maintenance sleep cycle refreshes WorkingState with working_state_refresh Activity provenance, preserves structured troubleshooting Experience + ExperienceSteps, and compiles an unproven proposed Skill + SkillRevision"
+    },
+    "homologous_bug_transfer_rate": {
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "description": "Action-mode recall on a held-out homologous bug in a sibling module surfaces both the false-lead counterexample to avoid and the verified root-cause diagnostic/recovery procedure"
+    },
+    "zero_skill_self_promotion_rate": {
+      "op": "==",
+      "threshold": 1.0,
+      "unit": "rate",
+      "description": "Proportion of Spaces where zero Skills are self-promoted to adopted or validated during Formation, feedback, or Maintenance sleep consolidation"
+    },
+    "vocabulary_hygiene_rate": {
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "description": "Proportion of v2 Spaces free of fragmented bespoke predicates (prefers_*, plans_to_*, must_not_*, uses_port_*) and banned per-kind preference Concept Types"
+    },
+    "causal_utility_delta_vs_ablated": {
+      "op": ">=",
+      "threshold": 0.6,
+      "unit": "delta",
+      "description": "Paired semantic_plus_maintenance_kip_memory accuracy minus relevant_memory_ablated accuracy across natural CN/EN and homologous bug transfer recall tasks"
+    },
+    "session_start_briefing_tokens_p95": {
+      "op": "<=",
+      "threshold": 420,
+      "unit": "tokens",
+      "description": "95th percentile estimated token count injected by SessionStart across populated Spaces (strict 420-token ceiling)"
+    },
+    "session_start_latency_p95_ms": {
+      "op": "<=",
+      "threshold": 300,
+      "unit": "ms",
+      "description": "95th percentile wall-clock latency of SessionStart on populated Spaces including >150-node scale Spaces"
+    },
+    "recall_latency_p95_ms": {
+      "op": "<=",
+      "threshold": 25000,
+      "unit": "ms",
+      "description": "95th percentile wall-clock latency of MCP recall calls across v2 Spaces"
+    }
+  },
+  "stopping_rules": {
+    "learning_gate_pass": "All 11 predeclared v2 targets pass simultaneously across both seeds while v1 regression criterion continues to pass 10/10",
+    "bottom_up_attribution": "Diagnose and repair Layer 1 (plugin/MCP/hooks/daemon) before Layer 2 (anda-brain prompts/runtime) before Layer 3 (anda-db) before Layer 4 (KIP spec, subject to scope gate)"
+  }
+}

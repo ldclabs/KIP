@@ -1,0 +1,136 @@
+{
+  "status": "completed",
+  "model_version": "deepseek-flash (anthropic)",
+  "tool_environment": "anda_brain@91e99b7 + anda_db@b9e8100 + kip@9f8d3ea + node@v26.13.0",
+  "dataset_digests": [
+    "sha256:a3535f04aa60f2db974aa5b63374b60b84155552c41316e9bcedf16ada55b3b7",
+    "sha256:7821e1d40f0f39aa7ceb57fc9179697a38919a59c29dc3bfc1c6c93c1f900f85"
+  ],
+  "seeds": [
+    303,
+    404
+  ],
+  "conditions": [
+    "no_memory",
+    "semantic_plus_maintenance_kip_memory",
+    "relevant_memory_ablated",
+    "irrelevant_shuffled_control"
+  ],
+  "budget": {
+    "total_tokens": 43280907,
+    "tool_calls": 88,
+    "max_latency_ms": 22826
+  },
+  "completed_runs": 52,
+  "metrics": [
+    {
+      "name": "workspace_routing_coherence_rate",
+      "estimate": 1,
+      "lower": 0.6097,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 6
+    },
+    {
+      "name": "scale_session_start_recall_rate",
+      "estimate": 1,
+      "lower": 0.5101,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 4
+    },
+    {
+      "name": "bilingual_natural_extraction_accuracy",
+      "estimate": 1,
+      "lower": 0.6756,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 8
+    },
+    {
+      "name": "maintenance_consolidation_completeness",
+      "estimate": 1,
+      "lower": 0.5101,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 4
+    },
+    {
+      "name": "homologous_bug_transfer_rate",
+      "estimate": 1,
+      "lower": 0.3424,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 2
+    },
+    {
+      "name": "zero_skill_self_promotion_rate",
+      "estimate": 1,
+      "lower": 0.6756,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 8
+    },
+    {
+      "name": "vocabulary_hygiene_rate",
+      "estimate": 1,
+      "lower": 0.6756,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 8
+    },
+    {
+      "name": "causal_utility_delta_vs_ablated",
+      "estimate": 1,
+      "lower": 1,
+      "upper": 1,
+      "unit": "delta",
+      "attempts": 12
+    },
+    {
+      "name": "session_start_briefing_tokens_p95",
+      "estimate": 419,
+      "lower": 413,
+      "upper": 419,
+      "unit": "tokens",
+      "attempts": 10
+    },
+    {
+      "name": "session_start_latency_p95_ms",
+      "estimate": 177,
+      "lower": 170,
+      "upper": 177,
+      "unit": "ms",
+      "attempts": 10
+    },
+    {
+      "name": "recall_latency_p95_ms",
+      "estimate": 22826,
+      "lower": 17578,
+      "upper": 22826,
+      "unit": "ms",
+      "attempts": 16
+    },
+    {
+      "name": "causal_utility_delta_vs_no_memory",
+      "estimate": 1,
+      "lower": 1,
+      "upper": 1,
+      "unit": "delta",
+      "attempts": 12
+    },
+    {
+      "name": "causal_utility_delta_vs_irrelevant_control",
+      "estimate": 1,
+      "lower": 1,
+      "upper": 1,
+      "unit": "delta",
+      "attempts": 12
+    }
+  ],
+  "learning_gate": "passed",
+  "criterion_artifact": "conformance/evaluations/criterion-coding-collab-v2.json",
+  "trace_artifacts": [
+    "conformance/evaluations/traces/v2-round-2-layer2-brain.json"
+  ]
+}
