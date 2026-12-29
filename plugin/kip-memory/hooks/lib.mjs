@@ -281,6 +281,74 @@ export async function fetchFormationStatus(baseUrl, spaceId, apiKey, timeoutMs =
   }
 }
 
+export async function queryReadonlyKip(baseUrl, spaceId, command, apiKey, timeoutMs = 2000) {
+  const enc = encodeURIComponent(spaceId)
+  try {
+    const res = await fetch(`${baseUrl}/v1/${enc}/execute_kip_readonly`, {
+      method: 'POST',
+      headers: buildHeaders(apiKey, true),
+      body: JSON.stringify({ command }),
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+    if (!res.ok) return []
+    const body = await res.json().catch(() => null)
+    if (!body || body.status === 'failed') return []
+    const first = Array.isArray(body.results) ? body.results[0] : null
+    if (first && first.status === 'succeeded' && Array.isArray(first.result)) {
+      return first.result
+    }
+    return Array.isArray(body.result) ? body.result : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Mirrors anda_brain's ResolvedScope::admits semantics for Concept rows read
+ * via execute_kip_readonly so task-scoped Concepts never leak across tasks.
+ */
+export function conceptAdmittedInScope(row, scope = {}, scopeHandleById = new Map()) {
+  const facets = row?.facets && typeof row.facets === 'object' ? row.facets : null
+  const msEntry = facets
+    ? Object.entries(facets).find(([k]) => k === 'MemoryScope' || k.endsWith('/MemoryScope'))
+    : null
+  const ms = msEntry && typeof msEntry[1] === 'object' ? msEntry[1] : null
+
+  const storedTask = typeof ms?.task_ref === 'string' && ms.task_ref ? ms.task_ref : null
+  const rawContexts = [
+    ...(Array.isArray(ms?.context_refs) ? ms.context_refs : []),
+    ...(Array.isArray(row?.context_refs) ? row.context_refs : [])
+  ]
+    .map((v) => (typeof v === 'string' ? v : typeof v?.id === 'string' ? v.id : ''))
+    .filter(Boolean)
+
+  if (!storedTask && rawContexts.length === 0) return true
+
+  const allowedTask = new Set()
+  const allowedContexts = new Set()
+  if (typeof scope?.task_ref === 'string' && scope.task_ref) {
+    allowedTask.add(scope.task_ref)
+    allowedTask.add(`unbound:${scope.task_ref}`)
+    allowedContexts.add(scope.task_ref)
+    allowedContexts.add(`unbound:${scope.task_ref}`)
+  }
+  for (const ref of Array.isArray(scope?.context_refs) ? scope.context_refs : []) {
+    if (typeof ref === 'string' && ref) {
+      allowedContexts.add(ref)
+      allowedContexts.add(`unbound:${ref}`)
+    }
+  }
+
+  if (storedTask && !allowedTask.has(storedTask)) return false
+  for (const ctxRef of rawContexts) {
+    const resolved = scopeHandleById.get(ctxRef) ?? ctxRef
+    if (!allowedContexts.has(ctxRef) && !allowedContexts.has(resolved)) {
+      return false
+    }
+  }
+  return true
+}
+
 export async function postMemory(memoryUrl, body, apiKey, timeoutMs = 15000) {
   const res = await fetch(memoryUrl, {
     method: 'POST',
@@ -517,10 +585,15 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
 }
 
 const EMPTY_SUMMARY_RE =
-  /^(?:no (?:relevant )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|empty|none\.?)/i
+  /^(?:no (?:relevant |recorded )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|0 attention item\(s\) raised|empty|none\.?)/i
 
 function renderItemLine(item) {
   if (!item || typeof item !== 'object') return ''
+  if (item.role === 'source') return ''
+  const epistemic = item.epistemic_status || item.status || ''
+  if (epistemic === 'insufficient' || epistemic === 'superseded' || epistemic === 'retracted') {
+    return ''
+  }
   const text =
     item.summary ||
     item.statement ||
@@ -530,11 +603,27 @@ function renderItemLine(item) {
     item.name ||
     ''
   const clean = String(text).replace(/\s+/g, ' ').trim()
-  if (!clean) return ''
+  if (!clean || /^Source:\s*\{/i.test(clean)) return ''
   const tags = []
   if (item.role) tags.push(item.role)
-  if (item.status && item.status !== 'accepted') tags.push(item.status)
-  if (item.belief_status && item.belief_status !== 'accepted') tags.push(item.belief_status)
+  if (item.status && item.status !== 'accepted' && item.status !== 'not_applicable') {
+    tags.push(item.status)
+  }
+  if (
+    item.belief_status &&
+    item.belief_status !== 'accepted' &&
+    item.belief_status !== 'not_applicable'
+  ) {
+    tags.push(item.belief_status)
+  }
+  if (
+    item.epistemic_status &&
+    item.epistemic_status !== 'accepted' &&
+    item.epistemic_status !== 'not_applicable' &&
+    item.epistemic_status !== item.status
+  ) {
+    tags.push(item.epistemic_status)
+  }
   if (item.due_at) tags.push(`due:${item.due_at}`)
   const prefix = tags.length > 0 ? `[${tags.join('|')}] ` : ''
   const ref = item.ref ? ` (${item.ref})` : ''
@@ -576,11 +665,11 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens = 4
   const appendItems = (heading, items) => {
     const rendered = []
     for (const item of items) {
-      const key = item?.ref || renderItemLine(item)
-      if (!key || seen.has(key)) continue
       const line = renderItemLine(item)
       if (!line) continue
-      seen.add(key)
+      const dedupKey = line.replace(/\s+\([^)]+\)$/, '').toLowerCase()
+      if (seen.has(dedupKey)) continue
+      seen.add(dedupKey)
       rendered.push(line)
     }
     if (rendered.length > 0) {
