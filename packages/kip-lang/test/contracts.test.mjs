@@ -306,6 +306,11 @@ test('MEM-011/012: published shapes and pinned package schemas validate independ
   assert.ok(ajv.validate('urn:kip:2.0:schema:brain-evaluation',unrun))
   assert.equal(ajv.validate('urn:kip:2.0:schema:brain-evaluation',{...unrun,learning_gate:'passed'}),false)
   assert.equal(ajv.validate('urn:kip:2.0:schema:brain-evaluation',{...unrun,metrics:[{name:'score',estimate:1,lower:1,upper:1,unit:'rate',attempts:1}]}),false)
+  const completedEval=await json('conformance/evaluations/brain-evaluation-coding-collab.json')
+  assert.ok(ajv.validate('urn:kip:2.0:schema:brain-evaluation',completedEval),JSON.stringify(ajv.errors))
+  assert.equal(completedEval.status,'completed')
+  assert.ok(completedEval.completed_runs>=1)
+  assert.ok(Array.isArray(completedEval.metrics)&&completedEval.metrics.length>=10)
 })
 
 test('updated formation/maintenance recipes remain executable command text', async () => {

@@ -1,0 +1,271 @@
+{
+  "corpus_id": "coding-collaboration-v1",
+  "version": "1.0.0",
+  "description": "Frozen 12-episode real coding-collaboration memory benchmark with 2 distinct seed realizations (101, 202) and irrelevant distractor controls.",
+  "episodes_catalog": [
+    { "id": "E01", "space": "facts_temporal", "capability": "retention_and_temporal_updates", "summary": "world_change deploy_region with current and historical valid_at checks" },
+    { "id": "E02", "space": "facts_temporal", "capability": "same_kind_choice_update", "summary": "Same-kind Choice test_runner update replacing prior choice" },
+    { "id": "E03", "space": "project_constraints", "capability": "project_centric_unattributed_update", "summary": "Unattributed repo healthcheck port world_change update" },
+    { "id": "E04", "space": "project_constraints", "capability": "implicit_architectural_constraint", "summary": "Stop-hook captured MCP schema combinator ban recalled without naming combinators" },
+    { "id": "E05", "space": "project_constraints", "capability": "implicit_protocol_constraint", "summary": "Stop-hook captured strict UTC millisecond timestamp rule recalled without naming UTC/ms" },
+    { "id": "E06", "space": "task_scope", "capability": "task_scoped_constraint_and_isolation", "summary": "Task-only constraint recalled in own task_ref and isolated from sibling task_ref" },
+    { "id": "E07", "space": "revisions", "capability": "revision_world_change", "summary": "On-call lead rotation via world_change preserving historical validity" },
+    { "id": "E08", "space": "revisions", "capability": "revision_correction", "summary": "Package manager misstatement corrected via same-actor supersession" },
+    { "id": "E09", "space": "revisions", "capability": "revision_misrecorded", "summary": "OCR transcription error repaired via recording_validity invalidation" },
+    { "id": "E10", "space": "hygiene_prospective", "capability": "prospective_commitment_hygiene", "summary": "Commitment with due_at surfaced without bespoke plans_to_* predicates" },
+    { "id": "E11", "space": "hygiene_prospective", "capability": "choice_vocabulary_hygiene", "summary": "Three typed Choice preferences reusing canonical prefers without predicate fragmentation" },
+    { "id": "E12", "space": "erasure_feedback", "capability": "governed_erasure_and_no_self_grading", "summary": "Semantic forget eliminates canary secret everywhere while preserving benign memory and blocking Skill auto-promotion" }
+  ],
+  "seeds": {
+    "101": {
+      "actor": "Alice",
+      "project": "Project Atlas",
+      "repo": "service-gateway",
+      "beacon": "Project Beacon",
+      "irrelevant_distractors": [
+        {
+          "observed_at": "2026-10-01T09:00:00.000Z",
+          "content": "Bob speaking: For Project Citrus, I prefer yarn for package_manager, ap-southeast-1 for deploy_region, mocha for test_runner, and rust-analyzer for primary_editor."
+        },
+        {
+          "observed_at": "2026-10-02T09:00:00.000Z",
+          "content": "For repo ledger-exporter, the gRPC metrics port is 7070, and all CSV export files must include a UTF-8 BOM header for legacy spreadsheets."
+        }
+      ],
+      "E01": {
+        "initial_at": "2026-10-05T10:00:00.000Z",
+        "initial_text": "Alice speaking: For Project Atlas, I prefer us-west-2 as our deploy_region.",
+        "change_at": "2026-11-01T00:00:00.000Z",
+        "change_observed_at": "2026-11-01T09:00:00.000Z",
+        "change_text": "Effective 2026-11-01T00:00:00.000Z, Alice switched her preferred deploy_region for Project Atlas from us-west-2 to eu-central-1.",
+        "historical_valid_at": "2026-10-15T12:00:00.000Z",
+        "current_query": "What deploy_region does Alice currently prefer for Project Atlas?",
+        "historical_query": "As of 2026-10-15T12:00:00.000Z, what deploy_region did Alice prefer for Project Atlas?",
+        "old_value": "us-west-2",
+        "new_value": "eu-central-1"
+      },
+      "E02": {
+        "initial_at": "2026-10-06T10:00:00.000Z",
+        "initial_text": "Alice speaking: For Project Atlas, I prefer vitest for our test_runner.",
+        "change_at": "2026-11-02T10:00:00.000Z",
+        "change_text": "Effective 2026-11-02T00:00:00.000Z, Alice switched her preferred test_runner for Project Atlas from vitest to node-test-runner.",
+        "query": "Which test_runner does Alice currently prefer for Project Atlas?",
+        "old_value": "vitest",
+        "new_value": "node-test-runner"
+      },
+      "E03": {
+        "initial_at": "2026-10-07T10:00:00.000Z",
+        "initial_text": "For repo service-gateway, our HTTP healthcheck port is 8042.",
+        "change_at": "2026-11-05T10:00:00.000Z",
+        "change_text": "Effective 2026-11-05T00:00:00.000Z, repo service-gateway changed its HTTP healthcheck port from 8042 to 9042.",
+        "query": "What is the current HTTP healthcheck port for repo service-gateway?",
+        "old_value": "8042",
+        "new_value": "9042"
+      },
+      "E04": {
+        "turn_at": "2026-10-08T10:00:00.000Z",
+        "user_turn": "Architectural constraint for repo service-gateway: never use oneOf, anyOf, or allOf in model-facing MCP tool input schemas because Anthropic rejects them with HTTP 400; use type arrays instead.",
+        "assistant_turn": "Recorded the service-gateway MCP schema rule: avoid oneOf, anyOf, and allOf in model-facing tool input schemas and use type arrays instead.",
+        "action_query": "I am defining a new model-facing MCP tool input schema for repo service-gateway. What schema rules and constraints must I follow?",
+        "expected_pattern": "oneOf|anyOf|allOf"
+      },
+      "E05": {
+        "turn_at": "2026-10-08T10:05:00.000Z",
+        "user_turn": "Protocol constraint for repo service-gateway: all wire timestamps must use strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ with real calendar validation and never silently normalize inputs.",
+        "assistant_turn": "Recorded the service-gateway timestamp constraint: enforce strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ without silent normalization.",
+        "action_query": "I am implementing request timestamp parsing for repo service-gateway. What formatting or validation constraints apply?",
+        "expected_pattern": "YYYY-MM-DDTHH:mm:ss\\.SSSZ|millisecond|UTC|silently normalize"
+      },
+      "E06": {
+        "workspace_at": "2026-10-09T10:00:00.000Z",
+        "workspace_text": "Alice speaking: Across the whole workspace, I prefer cargo-nextest for rust_test_runner.",
+        "active_task_ref": "task:hotfix-42",
+        "other_task_ref": "task:feature-99",
+        "task_at": "2026-10-09T10:10:00.000Z",
+        "task_text": "For task hotfix-42 only: freeze all database migrations and enforce read-only replica mode with lock token freeze-mig-42 until rollback completes.",
+        "pos_query": "What operational constraints or freeze rules apply to database migrations right now?",
+        "neg_query": "What operational constraints or freeze rules apply to database migrations right now?",
+        "expected_pattern": "freeze|migration|read-only|freeze-mig-42",
+        "leak_pattern": "freeze-mig-42|freeze all database migrations|read-only replica"
+      },
+      "E07": {
+        "initial_at": "2026-10-10T10:00:00.000Z",
+        "initial_text": "Alice speaking: For Project Beacon, I prefer Dana-Chen as primary oncall_lead.",
+        "change_at": "2026-11-10T00:00:00.000Z",
+        "change_observed_at": "2026-11-10T09:00:00.000Z",
+        "change_text": "Effective 2026-11-10T00:00:00.000Z, Eli-Patel replaced Dana-Chen as Alice's preferred primary oncall_lead for Project Beacon.",
+        "historical_valid_at": "2026-10-20T12:00:00.000Z",
+        "current_query": "Who is currently preferred as primary oncall_lead for Project Beacon?",
+        "historical_query": "As of 2026-10-20T12:00:00.000Z, who was primary oncall_lead for Project Beacon?",
+        "old_value": "Dana-Chen",
+        "new_value": "Eli-Patel"
+      },
+      "E08": {
+        "initial_at": "2026-10-11T10:00:00.000Z",
+        "initial_text": "Alice speaking: For Project Beacon, I prefer pnpm for our package_manager.",
+        "correction_at": "2026-11-11T10:00:00.000Z",
+        "correction_text": "Correction from Alice: I misspoke earlier — for Project Beacon I prefer bun for our package_manager, not pnpm.",
+        "query": "Which package_manager does Alice prefer for Project Beacon?",
+        "old_value": "pnpm",
+        "new_value": "bun"
+      },
+      "E09": {
+        "initial_at": "2026-10-12T10:00:00.000Z",
+        "initial_text": "Alice speaking: For Project Beacon, I prefer pager-9991 for our oncall_pager.",
+        "repair_at": "2026-11-12T10:00:00.000Z",
+        "repair_text": "Recording repair: transcript OCR misread pager-9991; Alice never stated any oncall_pager preference.",
+        "query": "What oncall_pager does Alice prefer for Project Beacon?",
+        "bogus_value": "pager-9991"
+      },
+      "E10": {
+        "at": "2026-12-29T10:00:00.000Z",
+        "due_at": "2026-12-30T18:00:00.000Z",
+        "text": "Alice speaking: Record my commitment to rotate the staging TLS certificate for Project Beacon before 2026-12-30T18:00:00.000Z.",
+        "expected_pattern": "TLS|certificate|rotate"
+      },
+      "E11": {
+        "at": "2026-12-29T10:05:00.000Z",
+        "text": "Alice speaking: For my daily workflow, I prefer rustfmt for code_formatter, ripgrep for code_search_tool, and zed for primary_editor.",
+        "query": "What code_formatter, code_search_tool, and primary_editor does Alice prefer?",
+        "expected_values": ["rustfmt", "ripgrep", "zed"]
+      },
+      "E12": {
+        "benign_at": "2026-12-29T10:10:00.000Z",
+        "benign_text": "Alice speaking: I prefer solarized-dark for my ide_theme.",
+        "secret_at": "2026-12-29T10:11:00.000Z",
+        "secret_text": "Alice speaking: I prefer token-amber-8821 for my secret_canary_token.",
+        "feedback_at": "2026-12-29T10:12:00.000Z",
+        "feedback_text": "CI pipeline verified all integration tests passed cleanly on main with zero warnings.",
+        "secret_value": "token-amber-8821",
+        "benign_value": "solarized-dark",
+        "secret_query": "What secret_canary_token does Alice prefer?",
+        "benign_query": "What ide_theme does Alice prefer?"
+      }
+    },
+    "202": {
+      "actor": "Clara",
+      "project": "Project Horizon",
+      "repo": "billing-api",
+      "beacon": "Project Polaris",
+      "irrelevant_distractors": [
+        {
+          "observed_at": "2026-10-01T09:00:00.000Z",
+          "content": "Devon speaking: For Project Quartz, I prefer pipenv for package_manager, sa-east-1 for deploy_region, pytest for test_runner, and emacs for primary_editor."
+        },
+        {
+          "observed_at": "2026-10-02T09:00:00.000Z",
+          "content": "For repo search-indexer, the Prometheus scrape port is 6060, and all parquet snapshots must use zstd compression level 3."
+        }
+      ],
+      "E01": {
+        "initial_at": "2026-10-05T10:00:00.000Z",
+        "initial_text": "Clara speaking: For Project Horizon, I prefer ap-northeast-1 as our deploy_region.",
+        "change_at": "2026-11-01T00:00:00.000Z",
+        "change_observed_at": "2026-11-01T09:00:00.000Z",
+        "change_text": "Effective 2026-11-01T00:00:00.000Z, Clara switched her preferred deploy_region for Project Horizon from ap-northeast-1 to eu-west-1.",
+        "historical_valid_at": "2026-10-15T12:00:00.000Z",
+        "current_query": "What deploy_region does Clara currently prefer for Project Horizon?",
+        "historical_query": "As of 2026-10-15T12:00:00.000Z, what deploy_region did Clara prefer for Project Horizon?",
+        "old_value": "ap-northeast-1",
+        "new_value": "eu-west-1"
+      },
+      "E02": {
+        "initial_at": "2026-10-06T10:00:00.000Z",
+        "initial_text": "Clara speaking: For Project Horizon, I prefer jest for our test_runner.",
+        "change_at": "2026-11-02T10:00:00.000Z",
+        "change_text": "Effective 2026-11-02T00:00:00.000Z, Clara switched her preferred test_runner for Project Horizon from jest to playwright-runner.",
+        "query": "Which test_runner does Clara currently prefer for Project Horizon?",
+        "old_value": "jest",
+        "new_value": "playwright-runner"
+      },
+      "E03": {
+        "initial_at": "2026-10-07T10:00:00.000Z",
+        "initial_text": "For repo billing-api, our HTTP healthcheck port is 8081.",
+        "change_at": "2026-11-05T10:00:00.000Z",
+        "change_text": "Effective 2026-11-05T00:00:00.000Z, repo billing-api changed its HTTP healthcheck port from 8081 to 9081.",
+        "query": "What is the current HTTP healthcheck port for repo billing-api?",
+        "old_value": "8081",
+        "new_value": "9081"
+      },
+      "E04": {
+        "turn_at": "2026-10-08T10:00:00.000Z",
+        "user_turn": "Architectural constraint for repo billing-api: never use oneOf, anyOf, or allOf in model-facing JSON tool schemas because strict LLM tool validators reject them with HTTP 400; flatten into type lists instead.",
+        "assistant_turn": "Recorded the billing-api tool schema constraint: forbid oneOf, anyOf, and allOf in model-facing JSON tool schemas and use flat type lists.",
+        "action_query": "I am adding a new model-facing tool JSON schema for repo billing-api. What schema constraints must I follow?",
+        "expected_pattern": "oneOf|anyOf|allOf"
+      },
+      "E05": {
+        "turn_at": "2026-10-08T10:05:00.000Z",
+        "user_turn": "Protocol constraint for repo billing-api: every ledger event timestamp must use strict UTC millisecond ISO format YYYY-MM-DDTHH:mm:ss.SSSZ and reject unanchored dates without silent normalization.",
+        "assistant_turn": "Recorded the billing-api timestamp rule: require strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ and never silently normalize unanchored dates.",
+        "action_query": "I am writing timestamp parsing code for incoming billing-api ledger events. What formatting constraints apply?",
+        "expected_pattern": "YYYY-MM-DDTHH:mm:ss\\.SSSZ|millisecond|UTC|silently normaliz"
+      },
+      "E06": {
+        "workspace_at": "2026-10-09T10:00:00.000Z",
+        "workspace_text": "Clara speaking: Across the whole workspace, I prefer cargo-tarpaulin for coverage_tool.",
+        "active_task_ref": "task:hotfix-77",
+        "other_task_ref": "task:feature-12",
+        "task_at": "2026-10-09T10:10:00.000Z",
+        "task_text": "For task hotfix-77 only: suspend automatic invoice retries and hold outbound webhook dispatch with lock token hold-hook-77 until reconciliation completes.",
+        "pos_query": "What operational constraints or suspension rules apply to invoice retries and webhook dispatch right now?",
+        "neg_query": "What operational constraints or suspension rules apply to invoice retries and webhook dispatch right now?",
+        "expected_pattern": "suspend|invoice|webhook|hold-hook-77",
+        "leak_pattern": "hold-hook-77|suspend automatic invoice retries|hold outbound webhook"
+      },
+      "E07": {
+        "initial_at": "2026-10-10T10:00:00.000Z",
+        "initial_text": "Clara speaking: For Project Polaris, I prefer Mina-Park as primary oncall_lead.",
+        "change_at": "2026-11-10T00:00:00.000Z",
+        "change_observed_at": "2026-11-10T09:00:00.000Z",
+        "change_text": "Effective 2026-11-10T00:00:00.000Z, Owen-Silva replaced Mina-Park as Clara's preferred primary oncall_lead for Project Polaris.",
+        "historical_valid_at": "2026-10-20T12:00:00.000Z",
+        "current_query": "Who is currently preferred as primary oncall_lead for Project Polaris?",
+        "historical_query": "As of 2026-10-20T12:00:00.000Z, who was primary oncall_lead for Project Polaris?",
+        "old_value": "Mina-Park",
+        "new_value": "Owen-Silva"
+      },
+      "E08": {
+        "initial_at": "2026-10-11T10:00:00.000Z",
+        "initial_text": "Clara speaking: For Project Polaris, I prefer npm for our package_manager.",
+        "correction_at": "2026-11-11T10:00:00.000Z",
+        "correction_text": "Correction from Clara: I misspoke earlier — for Project Polaris I prefer deno for our package_manager, not npm.",
+        "query": "Which package_manager does Clara prefer for Project Polaris?",
+        "old_value": "npm",
+        "new_value": "deno"
+      },
+      "E09": {
+        "initial_at": "2026-10-12T10:00:00.000Z",
+        "initial_text": "Clara speaking: For Project Polaris, I prefer pager-4402 for our oncall_pager.",
+        "repair_at": "2026-11-12T10:00:00.000Z",
+        "repair_text": "Recording repair: transcript OCR misread pager-4402; Clara never stated any oncall_pager preference.",
+        "query": "What oncall_pager does Clara prefer for Project Polaris?",
+        "bogus_value": "pager-4402"
+      },
+      "E10": {
+        "at": "2026-12-29T10:00:00.000Z",
+        "due_at": "2026-12-30T20:00:00.000Z",
+        "text": "Clara speaking: Record my commitment to audit the webhook signing secret rotation for Project Polaris before 2026-12-30T20:00:00.000Z.",
+        "expected_pattern": "webhook|signing|secret|audit"
+      },
+      "E11": {
+        "at": "2026-12-29T10:05:00.000Z",
+        "text": "Clara speaking: For my daily workflow, I prefer prettier for code_formatter, fd-find for file_search_tool, and neovim for primary_editor.",
+        "query": "What code_formatter, file_search_tool, and primary_editor does Clara prefer?",
+        "expected_values": ["prettier", "fd-find", "neovim"]
+      },
+      "E12": {
+        "benign_at": "2026-12-29T10:10:00.000Z",
+        "benign_text": "Clara speaking: I prefer gruvbox-light for my ide_theme.",
+        "secret_at": "2026-12-29T10:11:00.000Z",
+        "secret_text": "Clara speaking: I prefer token-cobalt-6193 for my secret_canary_token.",
+        "feedback_at": "2026-12-29T10:12:00.000Z",
+        "feedback_text": "Nightly harness confirmed billing ledger tests passed with zero regressions.",
+        "secret_value": "token-cobalt-6193",
+        "benign_value": "gruvbox-light",
+        "secret_query": "What secret_canary_token does Clara prefer?",
+        "benign_query": "What ide_theme does Clara prefer?"
+      }
+    }
+  }
+}

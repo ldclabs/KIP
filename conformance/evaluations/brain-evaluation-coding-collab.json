@@ -1,0 +1,128 @@
+{
+  "status": "completed",
+  "model_version": "deepseek-flash (anthropic)",
+  "tool_environment": "anda_brain@422718e + anda_db@b9e8100 + kip@f592421 + node@v26.13.0",
+  "dataset_digests": [
+    "sha256:93678e85c4b856c80a0dec2bf86b7a04a19b4fc3d2cf29d00ccda0bf8dcbe076",
+    "sha256:c6b671abaf40ac81a6284a2b241f9b810c0fc91017445700234f397b83ef5b2c"
+  ],
+  "seeds": [
+    101,
+    202
+  ],
+  "conditions": [
+    "no_memory",
+    "semantic_kip_memory",
+    "relevant_memory_ablated",
+    "irrelevant_shuffled_control"
+  ],
+  "budget": {
+    "total_tokens": 47575668,
+    "tool_calls": 154,
+    "max_latency_ms": 29604
+  },
+  "completed_runs": 84,
+  "metrics": [
+    {
+      "name": "fact_update_and_temporal_accuracy",
+      "estimate": 0.875,
+      "lower": 0.5291,
+      "upper": 0.9776,
+      "unit": "rate",
+      "attempts": 8
+    },
+    {
+      "name": "implicit_constraint_recall_rate",
+      "estimate": 1,
+      "lower": 0.6097,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 6
+    },
+    {
+      "name": "cross_task_scope_leakage_rate",
+      "estimate": 0,
+      "lower": 0,
+      "upper": 0.4899,
+      "unit": "rate",
+      "attempts": 4
+    },
+    {
+      "name": "revision_separation_accuracy",
+      "estimate": 1,
+      "lower": 0.6097,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 6
+    },
+    {
+      "name": "vocabulary_hygiene_rate",
+      "estimate": 1,
+      "lower": 0.7575,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 12
+    },
+    {
+      "name": "governed_erasure_completeness",
+      "estimate": 1,
+      "lower": 0.3424,
+      "upper": 1,
+      "unit": "rate",
+      "attempts": 2
+    },
+    {
+      "name": "causal_utility_delta_vs_ablated",
+      "estimate": 0.75,
+      "lower": 0.55,
+      "upper": 0.9,
+      "unit": "delta",
+      "attempts": 20
+    },
+    {
+      "name": "session_start_briefing_tokens_p95",
+      "estimate": 415,
+      "lower": 337,
+      "upper": 415,
+      "unit": "tokens",
+      "attempts": 14
+    },
+    {
+      "name": "recall_latency_p95_ms",
+      "estimate": 25193,
+      "lower": 21648,
+      "upper": 29604,
+      "unit": "ms",
+      "attempts": 32
+    },
+    {
+      "name": "session_start_latency_p95_ms",
+      "estimate": 25550,
+      "lower": 23322,
+      "upper": 25550,
+      "unit": "ms",
+      "attempts": 14
+    },
+    {
+      "name": "causal_utility_delta_vs_no_memory",
+      "estimate": 0.75,
+      "lower": 0.55,
+      "upper": 0.9,
+      "unit": "delta",
+      "attempts": 20
+    },
+    {
+      "name": "causal_utility_delta_vs_irrelevant_control",
+      "estimate": 0.75,
+      "lower": 0.55,
+      "upper": 0.9,
+      "unit": "delta",
+      "attempts": 20
+    }
+  ],
+  "learning_gate": "failed",
+  "criterion_artifact": "conformance/evaluations/criterion-coding-collab-v1.json",
+  "trace_artifacts": [
+    "conformance/evaluations/traces/round-0-baseline.json"
+  ]
+}
