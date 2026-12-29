@@ -5,8 +5,12 @@
 **Reference evaluation workflow; report integrity is normative for learning claims.**
 
 Protocol conformance, reliable execution and improved behavior are separate gates.
-A pass on one never substitutes for another. No empirical result is supplied by this
-repository revision; the shipped report template is explicitly `not_run`.
+A pass on one never substitutes for another. The shipped fixture template
+`../conformance/fixtures/brain-evaluation-not-run.json` remains explicitly
+`not_run`; a replayable live coding-collaboration evaluation suite and measured
+`completed` report against local `anda-brain` + the Antigravity `kip-memory`
+plugin are archived under `../conformance/evaluations/` (see
+[coding-collaboration evaluation README](../conformance/evaluations/README.md)).
 
 ## 1. Protocol and artifact gate
 
@@ -97,7 +101,9 @@ Skill revision and a new trial, never a rewritten benchmark or old verdict.
 ## 5. Report contract and reproducibility
 
 Use `../schemas/kip-brain-evaluation.schema.json` and the template
-`../conformance/fixtures/brain-evaluation-not-run.json`. Preserve model/tool versions,
+`../conformance/fixtures/brain-evaluation-not-run.json` (see
+`../conformance/evaluations/brain-evaluation-coding-collab.json` for a completed
+coding-collaboration evaluation report). Preserve model/tool versions,
 corpus and observer digests, condition definitions, seeds, budgets, independent
 attempt counts, metrics/intervals and trace artifact refs under Governance.
 
