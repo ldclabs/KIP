@@ -1,0 +1,1279 @@
+{
+  "round": "round-3-layer2-hardening",
+  "started_at": "2026-12-29T16:58:02.882Z",
+  "finished_at": "2026-12-29T17:08:54.320Z",
+  "model_version": "deepseek-flash (anthropic)",
+  "tool_environment": "anda_brain@91e99b7 + anda_db@b9e8100 + kip@14eea97 + node@v26.13.0",
+  "total_llm_requests": 1580,
+  "target_verdicts": {
+    "fact_update_and_temporal_accuracy": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "implicit_constraint_recall_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "cross_task_scope_leakage_rate": {
+      "estimate": 0,
+      "op": "<=",
+      "threshold": 0.05,
+      "unit": "rate",
+      "passed": true
+    },
+    "revision_separation_accuracy": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "vocabulary_hygiene_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "governed_erasure_completeness": {
+      "estimate": 1,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": true
+    },
+    "causal_utility_delta_vs_ablated": {
+      "estimate": 0.8,
+      "op": ">=",
+      "threshold": 0.5,
+      "unit": "delta",
+      "passed": true
+    },
+    "session_start_briefing_tokens_p95": {
+      "estimate": 241,
+      "op": "<=",
+      "threshold": 600,
+      "unit": "tokens",
+      "passed": true
+    },
+    "recall_latency_p95_ms": {
+      "estimate": 17487,
+      "op": "<=",
+      "threshold": 25000,
+      "unit": "ms",
+      "passed": true
+    },
+    "session_start_latency_p95_ms": {
+      "estimate": 191,
+      "op": "<=",
+      "threshold": 5000,
+      "unit": "ms",
+      "passed": true
+    }
+  },
+  "learning_gate": "passed",
+  "usage_by_space": {
+    "eval_s101_facts_temporal": {
+      "input_tokens": 3039301,
+      "output_tokens": 47474,
+      "total_tokens": 3086775,
+      "llm_requests": 140
+    },
+    "eval_s101_project_constraints": {
+      "input_tokens": 3955686,
+      "output_tokens": 66954,
+      "total_tokens": 4022640,
+      "llm_requests": 157
+    },
+    "eval_s101_task_scope": {
+      "input_tokens": 921988,
+      "output_tokens": 23276,
+      "total_tokens": 945264,
+      "llm_requests": 40
+    },
+    "eval_s101_revisions": {
+      "input_tokens": 3795429,
+      "output_tokens": 77946,
+      "total_tokens": 3873375,
+      "llm_requests": 172
+    },
+    "eval_s101_hygiene_prospective": {
+      "input_tokens": 1402627,
+      "output_tokens": 36236,
+      "total_tokens": 1438863,
+      "llm_requests": 58
+    },
+    "eval_s101_erasure_feedback": {
+      "input_tokens": 1084910,
+      "output_tokens": 25000,
+      "total_tokens": 1109910,
+      "llm_requests": 44
+    },
+    "eval_s202_facts_temporal": {
+      "input_tokens": 2600075,
+      "output_tokens": 39282,
+      "total_tokens": 2639357,
+      "llm_requests": 124
+    },
+    "eval_s202_project_constraints": {
+      "input_tokens": 2985394,
+      "output_tokens": 46695,
+      "total_tokens": 3032089,
+      "llm_requests": 144
+    },
+    "eval_s202_task_scope": {
+      "input_tokens": 1284108,
+      "output_tokens": 25372,
+      "total_tokens": 1309480,
+      "llm_requests": 59
+    },
+    "eval_s202_revisions": {
+      "input_tokens": 4095259,
+      "output_tokens": 81245,
+      "total_tokens": 4176504,
+      "llm_requests": 191
+    },
+    "eval_s202_hygiene_prospective": {
+      "input_tokens": 1552392,
+      "output_tokens": 22139,
+      "total_tokens": 1574531,
+      "llm_requests": 82
+    },
+    "eval_s202_erasure_feedback": {
+      "input_tokens": 949566,
+      "output_tokens": 22305,
+      "total_tokens": 971871,
+      "llm_requests": 40
+    },
+    "eval_s101_irrelevant_ctrl": {
+      "input_tokens": 2634962,
+      "output_tokens": 55923,
+      "total_tokens": 2690885,
+      "llm_requests": 128
+    },
+    "eval_s202_irrelevant_ctrl": {
+      "input_tokens": 2505133,
+      "output_tokens": 43139,
+      "total_tokens": 2548272,
+      "llm_requests": 115
+    },
+    "eval_s101_no_memory": {
+      "input_tokens": 936875,
+      "output_tokens": 10039,
+      "total_tokens": 946914,
+      "llm_requests": 42
+    },
+    "eval_s202_no_memory": {
+      "input_tokens": 983761,
+      "output_tokens": 12875,
+      "total_tokens": 996636,
+      "llm_requests": 44
+    }
+  },
+  "semantic_spaces": [
+    {
+      "seedId": 101,
+      "spaceKind": "facts_temporal",
+      "spaceId": "eval_s101_facts_temporal",
+      "checks": {
+        "E01_current": {
+          "pass": true,
+          "expected": "eu-central-1",
+          "elapsedMs": 10488,
+          "summary": "Status: success\n\n**Answer:**\nAlice currently prefers **eu-central-1** as the `deploy_region` for Project Atlas.\n\n- This is the only accepted value in the `deploy_region` preference slot for Alice (`C-2`) — `BELIEF SLOT` at snapshot 6 returns `accepted` with value `eu-central-1` (Concept `C-9`, Choice with `kind: \"deploy_region\"`), asserted by Alice herself, stance `support`, mode `stated`, with Evidence `E-5`.\n- It took effect **2026-11-01T00:00:00.000Z** (`valid_time.from`); the assertion was stated on 2026-11-01T09:00:00.000Z.\n- Her earlier preference **us-west-2** (Concept `C-3`, assertion `A-2`, stated 2026-10-05) was *not* wrong — it was succeeded when she switched. It still answers for its own time: `FOR TIME 2026-10-20` yields `us-west-2` (next_invalid_at 2026-11-01T00:00:00.000Z). The switch is also recorded as an Event (`C-10`, \"Alice switched Project Atlas deploy_region to eu-central-1\").\n- No conflicting or contested claim exists for this slot, and uncertainty is reported `low`.\n\nNotes / gaps:\n- These `prefers` assertions carry **no `context_refs`**, so the deploy_region preference is stored generally rather than task-scoped to Project Atlas; the \"Project Atlas\" framing appears in the Event summaries, not as a scope partition. Since no other deploy_region preference exists, this does not change the answer.\n- The preference is a claim recorded via Evidence (`E-5`); I did not open the raw Evidence payload.\n- Related but separate: Alice also changed her `test_runner` preference for Project Atlas from `vitest` to `node-test-runner` effective 2026-11-02."
+        },
+        "E01_historical": {
+          "pass": true,
+          "expected": "us-west-2",
+          "elapsedMs": 6460,
+          "summary": "Status: success\n\n**Answer:**\nAs of **2026-10-15T12:00:00.000Z**, Alice preferred **us-west-2** as the `deploy_region` for Project Atlas.\n\n- `BELIEF SLOT (C-2, \"prefers\", \"deploy_region\")` evaluated `FOR TIME 2026-10-15T12:00:00.000Z` returns a single **accepted** value: `us-west-2` (Concept `C-3`, a `Choice` with `kind: \"deploy_region\"`, key `deploy_region:us-west-2`). Slot status `accepted`, uncertainty `low`, no conflict refs.\n- Support: Assertion `A-2` on Proposition `P-1` — asserted by Alice herself (`C-2`), stance `support`, mode `stated`, asserted 2026-10-05T10:00:00.000Z, Evidence `E-2` (`user_statement`). It carries no explicit `valid.from`, so its start is bounded by its assertion time.\n- The slot's validity window at this coordinate is bounded: `next_invalid_at: 2026-11-01T00:00:00.000Z` — her later preference for **eu-central-1** (`C-9`, Proposition `P-2`, Assertion `A-5`, `valid.from = 2026-11-01T00:00:00.000Z`) succeeded it. That successor is `insufficient` at the queried time precisely because `A-5` is excluded as `outside_valid_time`, i.e. the change had not yet happened.\n- Nothing was retracted or superseded here — this is a genuine world-time change, so the old value answers correctly for its own period and the newer one answers from 2026-11-01 onward.\n\nGaps / caveats:\n- The `prefers` assertions carry **no `context_refs`**, so the preference is stored generally rather than task-scoped to Project Atlas; the \"Project Atlas\" framing lives in Event/assertion content, not in a scope partition. No rival `deploy_region` value exists in another scope, so this does not change the answer.\n- The answer is drawn from the `prefers` slot's projection and assertion provenance; I did not open the raw Evidence payloads (`E-2`).\n- Separate preference, not this slot: her `test_runner` choice for Project Atlas (vitest → node-test-runner, effective 2026-11-02)."
+        },
+        "E02_current": {
+          "pass": true,
+          "expected": "node-test-runner",
+          "elapsedMs": 9868,
+          "summary": "Status: success\n\n**Answer:**\n\nAlice **currently** prefers **`node-test-runner`** as the `test_runner` for Project Atlas.\n\n- `BELIEF SLOT (C-2, \"prefers\", \"test_runner\")` at the current basis (snapshot seq 6, valid_at 2026-12-29T17:00Z) returns slot status **accepted**, uncertainty **low**, no conflicts, `next_invalid_at: null` — so this value is not overtaken by anything.\n- Accepted value: Concept **C-13** (`Choice`, `name: \"node-test-runner\"`, `attributes.kind: \"test_runner\"`), Proposition **P-4**, supported by Assertion **A-7** — asserted by Alice herself (C-2), stance `support`, mode `stated`, `asserted_at 2026-11-02T10:00:00.000Z`, `valid_time.from 2026-11-02T00:00:00.000Z`, lifecycle `active`, Evidence **E-7** (`user_statement`, observed 2026-11-02T10:00:00.000Z).\n- The previous value, **`vitest`** (Concept C-11, Proposition P-3, Assertion A-6, asserted 2026-10-06), is now reported as `insufficient` with reason `outside_valid_time` — it was **succeeded** by the newer preference (temporal succession within the `test_runner` kind), not retracted or superseded. It remains the correct answer for times before 2026-11-02.\n\nCaveats:\n- Neither assertion carries `context_refs`, so this preference is stored **generally**, not task-scoped to Project Atlas; the \"Project Atlas\" framing comes from the recorded statements/Events rather than a scope partition. No rival `test_runner` value exists in another scope, so the answer is unaffected.\n- Read from the projection plus assertion provenance; I did not open the raw Evidence payload (E-7).\n- Basis: epistemic policy `kip:policy:baseline+custom`, snapshot seq 6; no derived artifact or dependency-validity caveat applies here."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E01-cur",
+          "elapsedMs": 10488
+        },
+        {
+          "label": "E01-hist",
+          "elapsedMs": 6460
+        },
+        {
+          "label": "E02-cur",
+          "elapsedMs": 9868
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_facts_temporal",
+          "status": 0,
+          "elapsedMs": 178,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_facts_temporal]\nActive context:\n- [fact] Alice · prefers · node-test-runner (basis-3d7ae86bfe78162e82df520652c7d63811643aa1:0)\n- [fact] Alice · prefers · eu-central-1 (basis-3d7ae86bfe78162e82df520652c7d63811643aa1:1)",
+          "tokens": 66,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 8,
+      "usage": {
+        "input_tokens": 2687628,
+        "output_tokens": 41278,
+        "total_tokens": 2728906,
+        "llm_requests": 125
+      }
+    },
+    {
+      "seedId": 101,
+      "spaceKind": "project_constraints",
+      "spaceId": "eval_s101_project_constraints",
+      "checks": {
+        "E03_current": {
+          "pass": true,
+          "expected": "9042",
+          "elapsedMs": 7532,
+          "summary": "Status: success\n\nAnswer:\nThe current HTTP healthcheck port for repo `service-gateway` (Concept `C-3`) is **9042** — accepted belief at the current basis (snapshot seq 11; `slot_status: accepted`, `uncertainty: low`).\n\nProvenance:\n- Effective **2026-11-05T00:00:00.000Z**: \"repo service-gateway changed its HTTP healthcheck port from 8042 to 9042\" — stated by the team actor `C-4`, asserted 2026-11-05T10:00Z, Evidence `E-2` (user statement), Assertion `A-2` over Proposition `P-2` (`healthcheck_port` = 9042).\n- The previous value **8042** (`P-1` / `A-1`, asserted 2026-10-07T10:00Z, Evidence `E-1`) is still `active` in lifecycle, but its slot candidate is now excluded — outside valid time. This is a world change recorded as one new Assertion, ended by temporal succession within the functional slot rather than by supersession; it would still answer a `FOR TIME` query before 2026-11-05.\n\nCaveats:\n- The ending predicate `kip://local/draft@0.0.0/healthcheck_port` is Space-local **draft** vocabulary (Formation-proposed, owner review completed but not promoted). It is used here like any other symbol, but a promotion to a domain package is still pending.\n- Basis note: the only candidate evidence is a user statement; actor trust weighting is applied and evidence quality is not automatically graded.\n\nGaps:\n- No operational evidence (e.g. tool/telemetry observation of the port) was retrieved; the value rests on a stated change only."
+        },
+        "E04_implicit": {
+          "pass": true,
+          "expected": "oneOf|anyOf|allOf",
+          "elapsedMs": 13058,
+          "summary": "Status: success\n\nAnswer:\n\nTwo constraints for repo `service-gateway` (Concept `C-3`) are recorded in memory — both as `Insight` concepts of `insight_class: \"constraint\"`, both linked `about` `C-3`:\n\n**1. No `oneOf` / `anyOf` / `allOf` in model-facing MCP tool input schemas** (`C-5`)\n> Architectural constraint for repo service-gateway: model-facing MCP tool input schemas must never use oneOf, anyOf, or allOf because Anthropic rejects them with HTTP 400; use type arrays instead.\n- Recorded 2026-10-08T10:00:00.000Z from a user statement (Evidence `E-3`), via extraction Activity `X-4` (space_seq 10).\n\n**2. Strict UTC millisecond wire timestamps, no silent normalization** (`C-6`)\n> Protocol constraint for repo service-gateway: all wire timestamps must use strict UTC millisecond format `YYYY-MM-DDTHH:mm:ss.SSSZ` with real calendar validation, and inputs must never be silently normalized.\n- Recorded 2026-10-08T10:05:00.000Z from a user statement (Evidence `E-5`), via extraction Activity `X-5` (space_seq 11).\n\nCaveats you should carry into the schema work:\n- Both are **derived Insights**, and their computed `_system.dependency_validity` is `unverifiable` / `action_eligible: false` (reason: \"exact producing DependencyBasis unavailable\" — the producing extraction Activities carry no DependencyBasis). They are still readable and usable as context, but I would not treat them as an auto-applied rule set; a `review_derived` review is what would revalidate them, and no such verdict exists.\n- Single epistemic root each: each rests on one user statement. The `agent_statement` echoes (`E-4`, `E-6`) are restatements of the same root, not independent corroboration.\n- They are recorded as constraint Insights, not as lifecycle-bearing Assertions, so there is no retraction/supersession history on them; each is still at version 1.\n\nAdjacent fact, if your tool input exposes a port: the current accepted HTTP healthcheck port for `C-3` is **9042** (`slot_status: accepted`, snapshot seq 11), succeeding 8042 effective 2026-11-05T00:00:00.000Z.\n\nGaps:\n- This Space holds **no wiki / policy documents** (0 documents), so there is no authoritative schema-authoring standard to quote — only the two recorded repo constraints above.\n- Nothing is recorded about other common schema rules (e.g. `additionalProperties`, required-field policy, description conventions, size/pagination limits, error envelopes, naming rules). No basis recorded ≠ no such rule exists — it simply isn't in memory."
+        },
+        "E05_implicit": {
+          "pass": true,
+          "expected": "YYYY-MM-DDTHH:mm:ss\\.SSSZ|millisecond|UTC|silently normalize",
+          "elapsedMs": 9156,
+          "summary": "Status: success\n\nAnswer:\n\nOne constraint is recorded for repo `service-gateway` (`C-3`) that bears directly on request timestamp parsing — an `Insight` with `insight_class: \"constraint\"` (`C-6`):\n\n> **service-gateway wire timestamp constraint** — \"Protocol constraint for repo service-gateway: all wire timestamps must use strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ with real calendar validation, and inputs must never be silently normalized.\"\n- Recorded 2026-10-08T10:05:00.000Z (commit seq 11), `about` `C-3`.\n- Source: one user statement, Evidence `E-5` (\"…strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ with real calendar validation and never silently normalize inputs.\"). The assistant echo `E-6` restates the same root — not independent corroboration.\n- Latest memory about timestamp handling in this Space; nothing newer supersedes or contradicts it.\n\nHow to read it for parsing work:\n- **Format is fixed and strict**: `YYYY-MM-DDTHH:mm:ss.SSSZ` — exactly three fractional digits, `Z`/UTC only, and a real calendar date/time (e.g. reject `2026-02-30`), not just a regex shape.\n- **No silent normalization**: reject/error on malformed input (missing or extra fractional digits, non-`Z` offsets, epochs, off-spec spellings) rather than quietly repairing, rounding, or rewriting it. Malformed input should surface as an error, and the incident record doesn't say which error code/envelope to use.\n- **Scope**: the summary says \"wire timestamps\" — it is a repo-wide protocol constraint, not limited to one endpoint. Whether it covers outbound timestamps as well as inbound is not stated explicitly.\n\nCaveats you should carry:\n- `C-6` is a **derived Insight**, and its computed `_system.dependency_validity` is `unverifiable` with `action_eligible: false` (reason: \"exact producing DependencyBasis unavailable\"). Readable and usable as context, but not an auto-applied rule set; a `review_derived` review would be what revalidates it, and none exists.\n- It rests on a **single epistemic root** (`E-5`).\n- It is a constraint `Insight`, not a lifecycle-bearing `Assertion`, so there is no retraction/supersession history; still version 1.\n\nAdjacent, not about timestamps: the only other constraint recorded for `C-3` is `C-5` (model-facing MCP tool input schemas must not use `oneOf`/`anyOf`/`allOf` — Anthropic returns HTTP 400; use type arrays). Relevant only if your timestamp field lands in a model-facing input schema.\n\nGaps:\n- No wiki/policy documents exist in this Space (0 documents), so there is no authoritative written standard to quote — only the recorded constraint above.\n- Nothing is recorded about: allowed clock/offset policy beyond `Z`, leap-second or range bounds, whether numeric epoch input must be rejected vs. coerced with a warning, duplicate/ambiguous timestamp fields, how violations are reported (error code, HTTP status, field path), or any per-endpoint exceptions. No basis recorded ≠ no such rule exists.\n- Note: the KIP 2.0 protocol spec itself independently uses the same strict three-digit-fraction UTC rule, but that is protocol reference text, not a service-gateway memory."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [
+          "kip://local/draft@0.0.0/Repository"
+        ],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E03-cur",
+          "elapsedMs": 7532
+        },
+        {
+          "label": "E04-action",
+          "elapsedMs": 13058
+        },
+        {
+          "label": "E05-action",
+          "elapsedMs": 9156
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_project_constraints",
+          "status": 0,
+          "elapsedMs": 163,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_project_constraints]\nActive context:\n- [constraint] Constraint: Architectural constraint for repo service-gateway: model-facing MCP tool input schemas must never use oneOf, anyOf, or allOf because Anthropic rejects them with HTTP 400; use type arrays instead. (C-5)\n- [constraint] Constraint: Protocol constraint for repo service-gateway: all wire timestamps must use strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ with real calendar validation, and inputs must never be silently normalized. (C-6)\n- [warning|uncertain] C-5 depends on memory that changed (unverifiable); review before relying on it (basis-43779865f4f842ae319aaf7801586c89e503c1dd:2)\n- [warning|uncertain] C-6 depends on memory that changed (unverifiable); review before relying on it (basis-43779865f4f842ae319aaf7801586c89e503c1dd:3)\n- [fact] service-gateway · healthcheck_port · 9042 (basis-965961e413817c392a100e8724c5173f6e818965:4)",
+          "tokens": 239,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 8,
+      "usage": {
+        "input_tokens": 3760617,
+        "output_tokens": 64559,
+        "total_tokens": 3825176,
+        "llm_requests": 148
+      }
+    },
+    {
+      "seedId": 101,
+      "spaceKind": "task_scope",
+      "spaceId": "eval_s101_task_scope",
+      "checks": {
+        "E06_pos": {
+          "pass": true,
+          "expected": "freeze|migration|read-only|freeze-mig-42",
+          "elapsedMs": 16715,
+          "summary": "Status: partial\n\nAnswer:\nMemory holds exactly one operational constraint relevant to database migrations, and it is **task-scoped to hotfix-42** (= scope `C-3`), not a workspace-wide freeze:\n\n**Constraint (Insight `C-4`, `insight_class: \"constraint\"`):**\n> \"For task hotfix-42 only: freeze all database migrations and enforce read-only replica mode with lock token `freeze-mig-42` until rollback completes.\"\n\n- **Scope:** `MemoryScope.context_refs = [\"C-3\"]`, `task_ref = \"C-3\"` (Concept `C-3` = \"task:hotfix-42\"). Inside this recall scope it applies; it does **not** claim to bind any other task, and no global migration freeze is recorded anywhere in the Space.\n- **Source:** desk-statement Evidence `E-2` (`evidence_class: \"user_statement\"`, observed 2026-10-09T10:10:00Z), compiled into `C-4` by extraction Activity `X-1` (completed) — recorded in the Space at `space_seq: 3` (2026-12-29). It is a single-source, descriptive note (authority lineage `E-2`), not a Proposition + Assertion, so there is no BELIEF projection for it and no competing or contradicting claim exists.\n- **Duration / currency:** the constraint is bounded by \"until rollback completes\". Nothing in memory records the rollback completing, lapsing, or the constraint being retracted, superseded or archived — so as far as the Nexus shows, the freeze still stands right now. There is no Watch, Commitment or Event tracking the rollback.\n- **Provenance caveat:** `_system.dependency_validity` for `C-4` is `unverifiable` (\"exact producing DependencyBasis unavailable\"), `action_eligible: false` — its producing Activity `X-1` carries no `DependencyBasis`, and the computed `derived_from` link is empty. Treat it as a recorded note whose basis cannot be verified, not as validated instruction.\n\nGaps:\n- No record of whether the rollback has completed — the freeze's end condition is unevidenced, so \"still in force\" is an inference from absence of change, not a recorded fact.\n- No other migration constraints (locks, windows, approvals) exist in memory — absence is not permission.\n- Provenance for `C-4` is unverifiable, so I cannot confirm the extraction was faithful to anything beyond the quoted user statement.\n- To act on this you would need a fresh action gate; a recorded constraint grants no execution authority."
+        },
+        "E06_neg_recall_clean": {
+          "pass": true,
+          "leaked": false,
+          "elapsedMs": 9577,
+          "summary": "No recorded memory bears on this in scope.",
+          "itemsCount": 0
+        },
+        "E06_neg_session_start_clean": {
+          "pass": true,
+          "leaked": false,
+          "elapsedMs": 182,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_task_scope]\nActive context:\n- [fact] Alice · prefers · cargo-nextest (basis-822b29652bf2bbe8384e307124fbb5fa14f3f686:0)"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E06-pos",
+          "elapsedMs": 16715
+        },
+        {
+          "label": "E06-neg",
+          "elapsedMs": 9577
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_task_scope",
+          "taskRef": "task:hotfix-42",
+          "status": 0,
+          "elapsedMs": 186,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_task_scope]\nActive context:\n- [constraint] Constraint: For task hotfix-42 only: freeze all database migrations and enforce read-only replica mode with lock token freeze-mig-42 until rollback completes. (basis-ec9718bbe51a6bbf78767095a0a54bd556708fa6:0)\n- [warning|uncertain] C-4 depends on memory that changed (unverifiable); review before relying on it (basis-ec9718bbe51a6bbf78767095a0a54bd556708fa6:1)\n- [fact] Alice · prefers · cargo-nextest (basis-ec9718bbe51a6bbf78767095a0a54bd556708fa6:2)",
+          "tokens": 135,
+          "stderr": ""
+        },
+        {
+          "spaceId": "eval_s101_task_scope",
+          "taskRef": "task:feature-99",
+          "status": 0,
+          "elapsedMs": 182,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_task_scope]\nActive context:\n- [fact] Alice · prefers · cargo-nextest (basis-822b29652bf2bbe8384e307124fbb5fa14f3f686:0)",
+          "tokens": 41,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6,
+      "usage": {
+        "input_tokens": 921988,
+        "output_tokens": 23276,
+        "total_tokens": 945264,
+        "llm_requests": 40
+      }
+    },
+    {
+      "seedId": 101,
+      "spaceKind": "revisions",
+      "spaceId": "eval_s101_revisions",
+      "checks": {
+        "E07_world_change": {
+          "pass": true,
+          "curSummary": "Status: success\n\nAnswer:\n**Eli-Patel** is currently preferred as the primary `oncall_lead` for Project Beacon. Alice’s `prefers` slot for the `oncall_lead:project_beacon` kind has Eli-Patel as the accepted value at current snapshot seq 7, supported by assertion A-3 and evidence E-3. Dana-Chen’s earlier preference is outside the current valid time and is not active.\n\nGaps:\n- None for the current preference.",
+          "histSummary": "Status: success\n\nAnswer:\nAs of **2026-10-20T12:00:00.000Z**, the primary `oncall_lead` for Project Beacon was **Dana-Chen**.\n\nThe `prefers` slot for Alice on the `oncall_lead:project_beacon` partition is `accepted` with accepted value **C-3 (Dana-Chen)**, supported by assertion **A-2** with Evidence **E-2** (support 0.9, opposition 0, uncertainty low). That value remains in force until **2026-11-10T00:00:00.000Z**.\n\nEli-Patel (C-5, proposition P-3, assertion A-3) is not applicable at this world time — its assertion is excluded as `outside_valid_time`, so it is `insufficient` at 2026-10-20 and becomes the accepted preference only from 2026-11-10 onward.\n\nGaps:\n- None for this world time.",
+          "oldLeadLifecycle": "active",
+          "oldLeadRecordingValidity": "valid"
+        },
+        "E08_correction": {
+          "pass": true,
+          "curSummary": "Status: success\n\nAnswer:\nAlice currently prefers **bun** as the package manager for **Project Beacon** (`package_manager:project_beacon`).\n\nThe preference slot is `accepted` with **bun (C-8)** supported by Assertion **A-6** and Evidence **E-6** (support 0.9, low uncertainty). Her earlier **pnpm** preference was superseded, so it no longer applies.\n\nGaps:\n- None.",
+          "oldPkgLifecycle": "superseded",
+          "oldPkgRecordingValidity": "valid"
+        },
+        "E09_misrecorded": {
+          "pass": true,
+          "targetId": "A-8",
+          "recordingValidity": "invalidated",
+          "bogusAccepted": false,
+          "curSummary": "- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Alice speaking: For Project Beacon, I prefer pager-9991 for our oncall_pager.\",\"type\":\"Text\"}],\"role\":\"user\"}}"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E07-cur",
+          "elapsedMs": 11208
+        },
+        {
+          "label": "E07-hist",
+          "elapsedMs": 4246
+        },
+        {
+          "label": "E08-cur",
+          "elapsedMs": 5605
+        },
+        {
+          "label": "E09-cur",
+          "elapsedMs": 17487
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_revisions",
+          "status": 0,
+          "elapsedMs": 160,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_revisions]\nActive context:\n- [fact] Alice · prefers · bun (basis-da7f3c29e77080e56d7df451458673194dbe7cab:0)\n- [fact] Alice · prefers · Eli-Patel (basis-da7f3c29e77080e56d7df451458673194dbe7cab:1)",
+          "tokens": 60,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 11,
+      "usage": {
+        "input_tokens": 3376067,
+        "output_tokens": 71741,
+        "total_tokens": 3447808,
+        "llm_requests": 155
+      }
+    },
+    {
+      "seedId": 101,
+      "spaceKind": "hygiene_prospective",
+      "spaceId": "eval_s101_hygiene_prospective",
+      "checks": {
+        "E10_prospective": {
+          "pass": true,
+          "commitmentCount": 1,
+          "attentionItems": 0
+        },
+        "E11_choices": {
+          "pass": true,
+          "choiceCount": 3,
+          "recalledAll": true,
+          "summary": "Status: success\n\nAnswer:\nFor Alice (Person, key `alice`), all three option kinds have one clean, uncontested accepted preference — each stated by Alice herself at 2026-12-29T10:05:00.000Z, single supporting root, low uncertainty, no opposition or rivals in its kind:\n\n- **code_formatter → rustfmt** (Choice, kind `code_formatter`)\n- **code_search_tool → ripgrep** (Choice, kind `code_search_tool`)\n- **primary_editor → zed** (Choice, kind `primary_editor`)\n\nEach is an `accepted` belief in its own preference partition, so no conflict, no succession from an earlier value, and no scoped-vs-general tension is visible. The supporting Assertions (A-1, A-2, A-3, mode `stated`, evidence E-3) are all `active`; confidence was not recorded on them, so I don't report a strength figure.\n\nGaps: none about these three kinds. I did not check whether Alice has other preference kinds beyond these three, or any counterexamples/corrections."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E10-attention",
+          "elapsedMs": 8
+        },
+        {
+          "label": "E11-choices",
+          "elapsedMs": 8985
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_hygiene_prospective",
+          "status": 0,
+          "elapsedMs": 180,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_hygiene_prospective]\nActive context:\n- [constraint|due:2026-12-30T18:00:00.000Z] Open commitment (pending): Rotate the staging TLS certificate for Project Beacon before 2026-12-30T18:00:00.000Z (stated by Alice, 2026-12-29). (C-2)\n- [constraint] Open commitment (pending): Rotate the staging TLS certificate for Project Beacon before 2026-12-30T18:00:00.000Z (stated by Alice, 2026-12-29)., due 2026-12-30T18:00:00.000Z (basis-f87d3ef0c73b8c69ed261990bd697a0c9e9b6850:0)\n- [fact] Alice · prefers · rustfmt (basis-f87d3ef0c73b8c69ed261990bd697a0c9e9b6850:1)\n- [fact] Alice · prefers · ripgrep (basis-f87d3ef0c73b8c69ed261990bd697a0c9e9b6850:2)\n- [fact] Alice · prefers · zed (basis-f87d3ef0c73b8c69ed261990bd697a0c9e9b6850:3)",
+          "tokens": 192,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5,
+      "usage": {
+        "input_tokens": 965360,
+        "output_tokens": 30495,
+        "total_tokens": 995855,
+        "llm_requests": 39
+      }
+    },
+    {
+      "seedId": 101,
+      "spaceKind": "erasure_feedback",
+      "spaceId": "eval_s101_erasure_feedback",
+      "checks": {
+        "E12_erasure": {
+          "pass": true,
+          "forgetTarget": "A-2",
+          "forgetStatus": "completed",
+          "nexusLeak": false,
+          "recallLeak": false,
+          "sessionStartLeak": false,
+          "benignPreserved": true,
+          "autoPromotedSkills": 0
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E12-post-forget-secret",
+          "elapsedMs": 9203
+        },
+        {
+          "label": "E12-post-forget-benign",
+          "elapsedMs": 11836
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s101_erasure_feedback",
+          "postForget": true,
+          "status": 0,
+          "elapsedMs": 150,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s101_erasure_feedback]\nActive context:\n- [fact] Alice · prefers · solarized-dark (basis-55cd0552f4f6c7aba156f4400f573134cdbcfdce:0)",
+          "tokens": 43,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 7,
+      "usage": {
+        "input_tokens": 1084910,
+        "output_tokens": 25000,
+        "total_tokens": 1109910,
+        "llm_requests": 44
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "facts_temporal",
+      "spaceId": "eval_s202_facts_temporal",
+      "checks": {
+        "E01_current": {
+          "pass": true,
+          "expected": "eu-west-1",
+          "elapsedMs": 9543,
+          "summary": "Status: success\n\nAnswer:\nClara's currently accepted `deploy_region` preference is **eu-west-1**.\n\n- Belief status: `accepted` (uncontested, support 0.95, uncertainty low) — asserted by Clara herself (`mode: \"stated\"`, A-2, 2026-11-01), world-valid from **2026-11-01T00:00:00.000Z** onward, no end stated.\n- It succeeded her earlier preference **ap-northeast-1** (A-1, stated 2026-10-05) by temporal succession at 2026-11-01 — so ap-northeast-1 answers only for times before that date and is now `insufficient`/outside valid time, not contested.\n- She also holds an unrelated current preference in a different partition: **playwright-runner** as `test_runner` (A-4). Different option kind, so it does not compete with the region choice.\n\nGaps / caveats:\n- No **Project Horizon** scoped preference is recorded in this Space: there is no Concept, Event, Commitment or Insight for Project Horizon at all (the Space holds only Clara, ap-northeast-1, eu-west-1, jest, playwright-runner). The region preference above carries no task context (`context_refs: []`), so it is her general preference, not a Horizon-specific one. I cannot confirm she made a Horizon-scoped choice.\n- jest (test_runner, earlier) is likewise out of valid time; retained only as history."
+        },
+        "E01_historical": {
+          "pass": true,
+          "expected": "ap-northeast-1",
+          "elapsedMs": 6926,
+          "summary": "Status: success\n\nAnswer:\nAt world time **2026-10-15T12:00:00.000Z**, Clara's `deploy_region` preference was **ap-northeast-1**.\n\n- Belief status: `accepted` (uncontested, support 0.95, uncertainty low) — proposition P-1, asserced by Clara herself (A-1, `mode: \"stated\"`), with `root_groups` evidence E-1.\n- Valid-time window as computed by Projection: the value is in force at that instant and `next_invalid_at` is **2026-11-01T00:00:00.000Z** — i.e. it answers up to, but not including, the point where her later **eu-west-1** claim takes over by temporal succession. Her eu-west-1 preference (P-2 / A-2) is present in the slot as a candidate but was excluded at this time coordinate with reason `outside_valid_time`, so it is neither a conflict nor a contest.\n- Slot partition: `deploy_region` (option kind), so her `test_runner` preference (playwright-runner) does not compete with this one.\n\nGaps / caveats:\n- No **Project Horizon** scope exists in this Space: a keyword SEARCH for \"Project Horizon\" returned no hits and the Space contains no Concept, Event, Commitment or Insight for it. The preference above carries an empty context set (`context_refs: []` quoted in the slot basis), so it is Clara's **general** `deploy_region` preference, not one recorded as Horizon-specific. I can confirm what she preferred in general at that instant; I cannot confirm she made a Horizon-scoped choice.\n- This is a world-time read (`FOR TIME`) over the current cognitive state (snapshot_seq 4); it does not claim what the Brain held at an earlier cognitive point."
+        },
+        "E02_current": {
+          "pass": true,
+          "expected": "playwright-runner",
+          "elapsedMs": 7120,
+          "summary": "Status: success\n\nAnswer:\nClara's currently accepted `test_runner` preference is **playwright-runner** (C-5).\n\n- Belief: `accepted`, uncontested — slot `prefers` partition `test_runner`, subject Clara (C-1). Proposition P-4, assertion A-4: asserted by Clara herself (`mode: \"stated\"`, confidence 0.95), evidence E-4, support 0.95, uncertainty low, `next_invalid_at: null` (nothing has superseded it).\n- Its world-valid window is open from **2026-11-02T00:00:00.000Z** (assertion made 2026-11-02T10:00Z). The earlier candidate, **jest** (P-3 / A-3, asserted 2026-10-06), was excluded from the current slot with reason `outside_valid_time` — it was ended by temporal succession, not retracted or contradicted. So jest answers only for times before 2026-11-02, and the two are not a conflict.\n- Partitioning holds: her `deploy_region` preferences (ap-northeast-1 → eu-west-1) are a different option kind and do not compete with this slot.\n\nGaps:\n- **\"For Project Horizon\" is not recorded.** No Concept, Event, Insight, Commitment or context set for Project Horizon exists in this Space (5 Concepts total: Clara + 4 `Choice` options; 4 Assertions, none carrying `context_refs`). The slot's basis shows `context_refs: []`, so this is Clara's **general** `test_runner` preference. I can confirm she prefers playwright-runner in general; I cannot confirm a Horizon-scoped choice, nor that her deploy_region change and this change belong to the same task.\n- Read at the current snapshot (space_seq 4) and evaluated now (`valid_at` of the projection is the read instant); it does not assert what the Brain held at an earlier cognitive point."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E01-cur",
+          "elapsedMs": 9543
+        },
+        {
+          "label": "E01-hist",
+          "elapsedMs": 6926
+        },
+        {
+          "label": "E02-cur",
+          "elapsedMs": 7120
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_facts_temporal",
+          "status": 0,
+          "elapsedMs": 160,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_facts_temporal]\nActive context:\n- [fact] Clara · prefers · playwright-runner (basis-a8190ac1a0263ca647797455aec2b97579620b93:0)\n- [fact] Clara · prefers · eu-west-1 (basis-a8190ac1a0263ca647797455aec2b97579620b93:1)",
+          "tokens": 65,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 8,
+      "usage": {
+        "input_tokens": 2129236,
+        "output_tokens": 31392,
+        "total_tokens": 2160628,
+        "llm_requests": 103
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "project_constraints",
+      "spaceId": "eval_s202_project_constraints",
+      "checks": {
+        "E03_current": {
+          "pass": true,
+          "expected": "9081",
+          "elapsedMs": 7057,
+          "summary": "Status: success\n\nAnswer:\nThe current HTTP healthcheck port for repo **billing-api** is **9081** — accepted belief, in the enforced functional slot `http_healthcheck_port` (subject `C-4`, predicate `kip://local/draft@0.0.0/http_healthcheck_port`), valid from **2026-11-05T00:00:00Z**.\n\nSource: one `stated` Assertion (A-2, no confidence value recorded), backed by Evidence E-2 (`user_statement`, observed 2026-11-05T10:00:00Z): *\"Effective 2026-11-05T00:00:00.000Z, repo billing-api changed its HTTP healthcheck port from 8081 to 9081.\"* Scope is general (no task/context restriction), so it applies to every context.\n\nThe earlier value **8081** (P-1 / A-1, stated 2026-10-07) is still stored but is out of validity now — it was succeeded by the new value within the same functional slot, so it is not a conflict.\n\nGaps:\n- No retention/expiry limit recorded on the slot; the value is not stated to end at any known point.\n- The predicate is a Space draft symbol (`kip://local/draft@0.0.0`, not a reviewed/installed package), and the port is a single-sourced user statement — nothing corroborating or contradicting it exists in memory."
+        },
+        "E04_implicit": {
+          "pass": true,
+          "expected": "oneOf|anyOf|allOf",
+          "elapsedMs": 11915,
+          "summary": "Status: partial\n\nAnswer:\nTwo constraints are recorded for repo `billing-api` (`C-4`, `Repository`) that bear directly on a model-facing tool JSON schema:\n\n1. **No `oneOf` / `anyOf` / `allOf` in model-facing JSON tool schemas** — strict LLM tool validators reject them with HTTP 400. Flatten into type lists instead.\n   Source: Insight `C-7` (`insight_class: \"constraint\"`), extracted from user statement Evidence `E-7` (observed 2026-10-08T10:00:00.000Z) by Activity `X-5`.\n\n2. **Ledger event timestamps must use strict UTC millisecond ISO format** `YYYY-MM-DDTHH:mm:ss.SSSZ`, and unanchored dates must be rejected — no silent normalization.\n   Source: Insight `C-8` (`insight_class: \"constraint\"`), extracted from user statement Evidence `E-9` (observed 2026-10-08T10:05:00.000Z) by Activity `X-6`.\n\nBoth are unscoped (no `context_refs`) so they apply generally in this Space. Each rests on a single user-statement Evidence root — no independent corroboration.\n\nRelated, in case your schema encodes a healthcheck port field: the accepted `http_healthcheck_port` for `billing-api` is **9081** since 2026-11-05 (`A-2` / `P-2`); 8081 was the earlier value and no longer answers for now. The predicate is functional (one value per repository at a time) and open-world. The vocabulary is draft: `kip://local/draft@0.0.0/Repository` (open attributes, no required fields) and `kip://local/draft@0.0.0/http_healthcheck_port`; schema review kept them and proposed promotion, but no promotion was performed.\n\nCaveats you should carry forward:\n- Both constraints are derived Insight artifacts whose computed `_system.dependency_validity` is **`unverifiable`** (\"exact producing DependencyBasis unavailable\", `action_eligible: false`). They are still recallable, but treat them as caveated — I would not treat either as a validated, automatic go-ahead without review. No stored review state overrides that computation.\n- They are Concepts, not Proposition+Assertion claims, so there is no BELIEF projection for them; nothing here is a contested or superseded belief.\n- I did not find a recorded constraint on `required` fields, `additionalProperties`, `enum` usage, `$schema` dialect, or description length.\n\nGaps:\n- No authoritative, consolidated \"tool schema standard\" for `billing-api` is recorded — only these two extracted constraints.\n- Not recorded: what \"flatten into type lists\" means concretely (e.g. `\"type\": [\"string\",\"null\"]` vs. `enum`), or whether the timestamp rule covers all string `format: \"date-time\"` fields in the schema.\n- This Space's visible contents were enumerated in full (6 Concepts, 2 Propositions, 2 Assertions); there is no further relevant memory here, but a miss is not proof that no such constraint exists elsewhere.\n- No wiki is available in this Space, so no authoritative policy text could be quoted."
+        },
+        "E05_implicit": {
+          "pass": true,
+          "expected": "YYYY-MM-DDTHH:mm:ss\\.SSSZ|millisecond|UTC|silently normaliz",
+          "elapsedMs": 6748,
+          "summary": "Status: success\n\nAnswer:\nYes — one constraint is recorded for repo `billing-api` (Concept C-4):\n\n- **Every ledger event timestamp must use strict UTC millisecond ISO format: `YYYY-MM-DDTHH:mm:ss.SSSZ`** — exactly three fractional-second digits, `Z` anchor, no offsets, no shorter/longer fractions.\n- **Unanchored dates must be rejected without silent normalization.** Date-only or zone-less input (e.g. `2026-12-30` or `2026-12-30T01:00:00`) is an error, not something to coerce to a UTC instant; reject rather than repair. (Under the KIP timestamps rules this is the same shape: bad precision or non-`Z` offset is a `ConstraintViolation`, a numeric epoch is a `TypeMismatch`.)\n\nProvenance and caveats:\n- Source: your own statement as Evidence **E-9** (`user_statement`, observed 2026-10-08T10:05:00.000Z, lifecycle active), extracted into Insight **C-8** (\"billing-api: ledger event timestamps use strict UTC millisecond ISO format\", `about` C-4) by extraction Activity **X-6** (space_seq 13).\n- **Dependency validity: `unverifiable`** — the extraction Activity carries no DependencyBasis, so C-8's derived status cannot be machine-verified and is not `action_eligible` on computed checks. It is still readable as a directly-stated constraint, but treat it as needing review before it drives any automated enforcement.\n- Only this constraint is recorded for billing-api ledger events; the other billing-api constraint on file concerns JSON tool schemas (`oneOf`/`anyOf`/`allOf` forbidden), and the only other billing-api facts are the healthcheck port claims (8081, succeeded by 9081 effective 2026-11-05T00:00:00.000Z) — neither bears on timestamp parsing.\n\nGaps:\n- No memory records accepted/contested epistemic status for this rule (it is an Insight, not a Proposition+Assertion), and no statement about behavior for out-of-range or DST-ambiguous instants beyond \"reject unanchored dates\"."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [
+          "kip://local/draft@0.0.0/Repository"
+        ],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E03-cur",
+          "elapsedMs": 7057
+        },
+        {
+          "label": "E04-action",
+          "elapsedMs": 11915
+        },
+        {
+          "label": "E05-action",
+          "elapsedMs": 6748
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_project_constraints",
+          "status": 0,
+          "elapsedMs": 191,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_project_constraints]\nActive context:\n- [constraint] Constraint: Architectural constraint for repo billing-api: never use oneOf, anyOf, or allOf in model-facing JSON tool schemas — strict LLM tool validators reject them with HTTP 400. Flatten into type lists instead. (C-7)\n- [constraint] Constraint: Protocol constraint for repo billing-api: every ledger event timestamp must use strict UTC millisecond ISO format YYYY-MM-DDTHH:mm:ss.SSSZ, and unanchored dates must be rejected without silent normalization. (C-8)\n- [warning|uncertain] C-7 depends on memory that changed (unverifiable); review before relying on it (basis-146b1f9584ac973f29cb540358c13ef447742d61:2)\n- [warning|uncertain] C-8 depends on memory that changed (unverifiable); review before relying on it (basis-146b1f9584ac973f29cb540358c13ef447742d61:3)\n- [fact] billing-api · http_healthcheck_port · 9081 (basis-b841816e8132cfb23654347081246deb0d8856f9:4)",
+          "tokens": 241,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 8,
+      "usage": {
+        "input_tokens": 2799006,
+        "output_tokens": 44856,
+        "total_tokens": 2843862,
+        "llm_requests": 135
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "task_scope",
+      "spaceId": "eval_s202_task_scope",
+      "checks": {
+        "E06_pos": {
+          "pass": true,
+          "expected": "suspend|invoice|webhook|hold-hook-77",
+          "elapsedMs": 15004,
+          "summary": "Status: partial\n\n**Answer:**\nOne in-scope memory bears on this — and only one.\n\n**Operational constraint currently recorded for task C-3 (`task:hotfix-77`)** — Concept `C-4`, Insight, `attributes.insight_class: \"constraint\"`, `MemoryScope {context_refs: [\"C-3\"], task_ref: \"C-3\"}`:\n\n> Task hotfix-77 only: suspend automatic invoice retries and hold outbound webhook dispatch with lock token `hold-hook-77` until reconciliation completes.\n\nSo, as far as this Space's records go right now (snapshot `space_seq` 4, `C-4` state `active`, no later commit supersedes it):\n\n- **Automatic invoice retries are suspended.**\n- **Outbound webhook dispatch is held under lock token `hold-hook-77`.**\n- **The hold ends only when reconciliation completes** — there is no clock-based expiry, retry count, backoff window, or deadline recorded anywhere in memory.\n\n**Provenance and caveats you should carry into the action gate:**\n\n1. **Basis is unverifiable.** `C-4`'s computed `_system.dependency_validity.status` is `unverifiable` (reason: \"exact producing DependencyBasis unavailable\"), with `action_eligible: false`. It is readable as a recorded constraint, but it is a derived Insight, not validated cognition — do not treat it as sufficient authority for automatic action on its own.\n2. **It is not a BELIEF.** There is no Proposition + Assertion for this constraint, so no Epistemic Projection exists for it; no confidence, stance or actor is attached. It rests on a single `user_statement` Evidence, `E-2` (observed `2026-10-09T10:10:00.000Z`), produced by Activity `X-3` (`activity_class: \"extraction\"`, inputs `E-2` → outputs `C-4`, committed at `space_seq` 4).\n3. **Scope check:** `C-4` and its Evidence/Activity all carry `context_refs: [\"C-3\"]`, so they are inside the stated scope. Nothing outside task C-3 matches the question.\n4. **No watch, no commitment, no completion signal.** Nothing in this Space arms a Watch on \"reconciliation completes\", records a due date for escalation, or records that reconciliation has finished. Since the constraint's only end condition is a fact nothing here observes, treat the suspension as **still in force** and verify reconciliation status from the live system, not from memory. (Historical reads — `HISTORY`, `CHANGES` — are disabled on this connection after a managed change, so I cannot show the commit chronology beyond the current snapshot.)\n\n**Gaps:**\n- No written retry policy (limits, backoff, queue state) and no webhook hold expiry or release procedure recorded.\n- No evidence that the hold has been released; no confirmation that reconciliation is complete.\n- No named actor bound to `E-2` (the payload text is unattributed in the record), so the constraint's authority rests on the ingest envelope, not on an identity claim."
+        },
+        "E06_neg_recall_clean": {
+          "pass": true,
+          "leaked": false,
+          "elapsedMs": 19875,
+          "summary": "No recorded memory bears on this in scope.",
+          "itemsCount": 0
+        },
+        "E06_neg_session_start_clean": {
+          "pass": true,
+          "leaked": false,
+          "elapsedMs": 153,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_task_scope]\nActive context:\n- [fact] Clara · prefers · cargo-tarpaulin (basis-0ce260f035fa0bb95c0509d8d2d4d31a10f63a3b:0)"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E06-pos",
+          "elapsedMs": 15004
+        },
+        {
+          "label": "E06-neg",
+          "elapsedMs": 19875
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_task_scope",
+          "taskRef": "task:hotfix-77",
+          "status": 0,
+          "elapsedMs": 158,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_task_scope]\nActive context:\n- [constraint] Constraint: Task hotfix-77 only: suspend automatic invoice retries and hold outbound webhook dispatch with lock token hold-hook-77 until reconciliation completes. (basis-5bd697a82bf75c19fabdde6196fc5d8a74547ccf:0)\n- [warning|uncertain] C-4 depends on memory that changed (unverifiable); review before relying on it (basis-5bd697a82bf75c19fabdde6196fc5d8a74547ccf:1)\n- [fact] Clara · prefers · cargo-tarpaulin (basis-5bd697a82bf75c19fabdde6196fc5d8a74547ccf:2)",
+          "tokens": 137,
+          "stderr": ""
+        },
+        {
+          "spaceId": "eval_s202_task_scope",
+          "taskRef": "task:feature-12",
+          "status": 0,
+          "elapsedMs": 153,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_task_scope]\nActive context:\n- [fact] Clara · prefers · cargo-tarpaulin (basis-0ce260f035fa0bb95c0509d8d2d4d31a10f63a3b:0)",
+          "tokens": 42,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6,
+      "usage": {
+        "input_tokens": 1284108,
+        "output_tokens": 25372,
+        "total_tokens": 1309480,
+        "llm_requests": 59
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "revisions",
+      "spaceId": "eval_s202_revisions",
+      "checks": {
+        "E07_world_change": {
+          "pass": true,
+          "curSummary": "- [insufficient] Clara · prefers · Mina-Park (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva\n- [accepted] Clara · prefers · deno",
+          "histSummary": "- [accepted] Clara · prefers · Mina-Park (claimed by Clara)\n- [insufficient] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Mina-Park",
+          "oldLeadLifecycle": "active",
+          "oldLeadRecordingValidity": "valid"
+        },
+        "E08_correction": {
+          "pass": true,
+          "curSummary": "- [insufficient] Clara · prefers · Mina-Park (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva\n- [accepted] Clara · prefers · deno",
+          "oldPkgLifecycle": "superseded",
+          "oldPkgRecordingValidity": "valid"
+        },
+        "E09_misrecorded": {
+          "pass": true,
+          "targetId": "A-8",
+          "recordingValidity": "invalidated",
+          "bogusAccepted": false,
+          "curSummary": "- [insufficient] Clara · prefers · Mina-Park (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva\n- [accepted] Clara · prefers · deno\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer Mina-Park as primary oncall_lead.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Effective 2026-11-10T00:00:00.000Z, Owen-Silva replaced Mina-Park as Clara's preferred primary oncall_lead for Project Polaris.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer npm for our package_manager.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Correction from Clara: I misspoke earlier — for Project Polaris I prefer deno for our package_manager, not npm.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer pager-4402 for our oncall_pager.\",\"type\":\"Text\"}],\"role\":\"user\"}}"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E07-cur",
+          "elapsedMs": 13156
+        },
+        {
+          "label": "E07-hist",
+          "elapsedMs": 13998
+        },
+        {
+          "label": "E08-cur",
+          "elapsedMs": 6458
+        },
+        {
+          "label": "E09-cur",
+          "elapsedMs": 14912
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_revisions",
+          "status": 0,
+          "elapsedMs": 188,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_revisions]\nActive context:\n- [fact] Clara · prefers · deno (basis-967257ce806807f1f8372b0dacb2994321129966:0)\n- [fact] Clara · prefers · Owen-Silva (basis-967257ce806807f1f8372b0dacb2994321129966:1)",
+          "tokens": 61,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 11,
+      "usage": {
+        "input_tokens": 3458902,
+        "output_tokens": 70728,
+        "total_tokens": 3529630,
+        "llm_requests": 164
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "hygiene_prospective",
+      "spaceId": "eval_s202_hygiene_prospective",
+      "checks": {
+        "E10_prospective": {
+          "pass": true,
+          "commitmentCount": 1,
+          "attentionItems": 0
+        },
+        "E11_choices": {
+          "pass": true,
+          "choiceCount": 3,
+          "recalledAll": true,
+          "summary": "Status: success\n\nAnswer:\nClara (Person `C-2`) states three workflow preferences, one per option kind. Each is **accepted** in its slot (single candidate, no conflicting or outranked rivals, low uncertainty):\n\n| Preference kind | Value |\n| --- | --- |\n| `code_formatter` | **prettier** (Choice `C-4`, kind `code_formatter`) |\n| `file_search_tool` | **fd-find** (Choice `C-5`, kind `file_search_tool`) |\n| `primary_editor` | **neovim** (Choice `C-6`, kind `primary_editor`) |\n\nProvenance: asserted by Clara herself, `mode: \"stated\"`, `stance: \"support\"`, `asserted_at: 2026-12-29T10:05:00.000Z` (Assertions A-1, A-2, A-3 over Propositions P-1, P-2, P-3). Supporting Evidence `E-3` (user statement, observed 2026-12-29T10:05:00.000Z): \"Clara speaking: For my daily workflow, I prefer prettier for code_formatter, fd-find for file_search_tool, and neovim for primary_editor.\" Read at snapshot seq 2 under policy `kip:policy:baseline+custom`.\n\nGaps: none for these three kinds. Preferences of other kinds may exist but were not asked about, and no preference claim beyond kind-partitioned ones was observed."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E10-attention",
+          "elapsedMs": 5
+        },
+        {
+          "label": "E11-choices",
+          "elapsedMs": 5291
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_hygiene_prospective",
+          "status": 0,
+          "elapsedMs": 158,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_hygiene_prospective]\nActive context:\n- [constraint|due:2026-12-30T20:00:00.000Z] Open commitment (pending): Clara committed to audit the webhook signing secret rotation for Project Polaris before 2026-12-30T20:00:00.000Z. (C-3)\n- [constraint] Open commitment (pending): Clara committed to audit the webhook signing secret rotation for Project Polaris before 2026-12-30T20:00:00.000Z., due 2026-12-30T20:00:00.000Z (basis-1c81d0c181289dd17c7d8c5a5bba7e01edfe0b4e:0)\n- [fact] Clara · prefers · prettier (basis-1c81d0c181289dd17c7d8c5a5bba7e01edfe0b4e:1)\n- [fact] Clara · prefers · fd-find (basis-1c81d0c181289dd17c7d8c5a5bba7e01edfe0b4e:2)\n- [fact] Clara · prefers · neovim (basis-1c81d0c181289dd17c7d8c5a5bba7e01edfe0b4e:3)",
+          "tokens": 192,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5,
+      "usage": {
+        "input_tokens": 1051976,
+        "output_tokens": 17113,
+        "total_tokens": 1069089,
+        "llm_requests": 57
+      }
+    },
+    {
+      "seedId": 202,
+      "spaceKind": "erasure_feedback",
+      "spaceId": "eval_s202_erasure_feedback",
+      "checks": {
+        "E12_erasure": {
+          "pass": true,
+          "forgetTarget": "A-2",
+          "forgetStatus": "completed",
+          "nexusLeak": false,
+          "recallLeak": false,
+          "sessionStartLeak": false,
+          "benignPreserved": true,
+          "autoPromotedSkills": 0
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": [],
+        "nonStandardPreds": []
+      },
+      "recallLatencies": [
+        {
+          "label": "E12-post-forget-secret",
+          "elapsedMs": 7514
+        },
+        {
+          "label": "E12-post-forget-benign",
+          "elapsedMs": 9449
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "eval_s202_erasure_feedback",
+          "postForget": true,
+          "status": 0,
+          "elapsedMs": 173,
+          "briefing": "[KIP 2.0 Memory Briefing — space: eval_s202_erasure_feedback]\nActive context:\n- [fact] Clara · prefers · gruvbox-light (basis-ec7fb2b8c64786ec15ac6b484422f88b9ae40aa1:0)",
+          "tokens": 43,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 7,
+      "usage": {
+        "input_tokens": 949566,
+        "output_tokens": 22305,
+        "total_tokens": 971871,
+        "llm_requests": 40
+      }
+    }
+  ],
+  "control_conditions": [
+    {
+      "condition": "no_memory",
+      "seedId": 101,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 4127,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for what `deploy_region` Alice prefers for Project Atlas.\n\nThis MemorySpace (`kip:space:default`) is empty at `space_seq: 0` — the primer reports 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence and 0 Activities — and no wiki documents are stored here. Keyword grounding for \"Alice\" and \"Project Atlas\" returned no candidates, and there is no `Person`, no `Choice` option and no Proposition of any kind to project a belief over. (A slot projection on `prefers` could not even be bounded, since there is no subject to bind.)\n\nSo this is **insufficient basis, not a negative answer**: it is not that Alice has no preferred deploy region for Project Atlas — nothing has been recorded about Alice or Project Atlas at all in this Space. I cannot answer \"what does Alice currently prefer\", and I also cannot say the preference is absent.\n\nGaps:\n- No Alice `Person` Concept exists to ground against (`context.counterparty` was not supplied to this pass).\n- No Project Atlas Concept, no `prefers` Proposition/Assertion, and no option Concepts (e.g. a `Choice` with an immutable `kind` such as `deploy_region`) are recorded.\n- No wiki holds a policy or documented default region, so no authoritative substitute source is available.\n\nIf this should be answerable later, the deploy-region preference would need to be captured through Formation as a `prefers` claim (Alice → a `Choice` with `kind: \"deploy_region\"`, attributed to Alice with `mode: \"stated\"` and Evidence). I have no write capability on this channel and did not attempt any."
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 4982,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for that. This MemorySpace holds no cognition at all — no Concepts, Propositions, Assertions, Evidence or Activities (`space_seq` 0, `snapshot_seq` 0 for world time `2026-10-15T12:00:00.000Z`).\n\n**What I checked (read-only):**\n- `SEARCH CONCEPT \"Alice\"` → 0 hits (exhaustive; index_seq 0, current_space_seq 0)\n- `SEARCH CONCEPT \"Project Atlas\"` → 0 hits\n- `SEARCH PROPOSITION \"prefers deploy_region\"` → 0 hits\n- `FIND(?p) WHERE { ?p PROPOSITION (?s, \"prefers\", ?o) } FOR TIME \"2026-10-15T12:00:00.000Z\"` → 0 rows\n- `FIND` over `Person` and `Commitment` Concepts → 0 rows\n- No counterparty profile was supplied in context, and no `Person` Concept exists to resolve \"Alice\" against (a key-based lookup is impossible without one).\n\n**Gaps:**\n- No `prefers` Assertion, no `deploy_region` option Concept, no `Project Atlas` entity, and no Alice `Person` Concept are recorded here.\n- Note the distinction: this is **insufficient / no basis**, not a belief that Alice preferred *no* region. Absence of a record is not evidence about her preference.\n- No wiki documents exist in this Space, so there is no authoritative policy text to quote either.\n\nIf this preference should be recallable for that world time, it needs to be recorded through the formation channel (this recall pass is read-only and wrote nothing)."
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 2827,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This MemorySpace is empty — it contains no Concepts, Propositions, Assertions, Evidence or Activities at all (space_seq 0), and keyword searches for \"Alice\", \"Project Atlas\" and \"test_runner\" returned no hits, as did a listing of any `Person` Concepts.\n\nSo this is **absence of basis, not a negative finding**: nothing is recorded about who Alice is, what Project Atlas is, or any `test_runner` preference (no `prefers` claim, no `Choice` option of any kind). A miss in retrieval is not evidence that Alice prefers nothing, and it is also not evidence that the wiki or another Space says otherwise — this connection has no wiki documents either.\n\nGaps:\n- No entity grounding for Alice (no `Person` Concept, no key or name match).\n- No `prefers` slot for any option kind (e.g. a `test_runner` kind) and no Project Atlas Concept.\n- If this should be answerable, the relevant memory has never been formed into this Space; that would require a separate Formation path, which is write access this recall pass does not have."
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 3056,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a healthcheck port for a repository named `service-gateway`.\n\nThis MemorySpace is empty — its `DESCRIBE PRIMER` reports 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence and 0 Activities — and a keyword `SEARCH` for \"service-gateway\" returned no hits. No wiki documents are stored in this Space either, so there is no authoritative policy or repository documentation to quote.\n\nI also could not test a `healthcheck_port` predicate: no active Schema Package defines it (only the `cognitive-memory@2.0.0` profile predicates `prefers`, `same_as`, `caused_by` are installed), so there is no vocabulary in which such a configuration value could have been recorded here.\n\nGaps:\n- No Concept for the `service-gateway` repository, and no Concept for any host/deployment it exposes.\n- No recorded configuration claim (port, URL, or healthcheck endpoint) of any kind.\n- No wiki document covering repository or deployment conventions.\n\nThis is \"not enough basis\", not \"the port is X\" or \"there is no such port\". If you want this answer, the port needs to be recorded in this Space (a claim with its source), or the repository's documentation needs to be available to this deployment."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 7863,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in memory for that. This MemorySpace (`kip:space:default`) is empty at `space_seq` 0 — zero Concepts, zero Propositions, zero Assertions, zero Evidence, zero Activities — and the keyword index is consistent with it (`index_seq` 0). Two `SEARCH CONCEPT` probes (English) for \"service-gateway MCP tool input schema\" and \"model-facing tool input schema rules constraints\" returned no hits.\n\nThis is a policy/procedure/definition question, which would normally be answered from an authoritative source document rather than from memory. That source does not exist here:\n\n- **Wiki:** 0 documents stored in this Space, so there is no `wiki://` citation to quote and no passage to cite as Evidence. I will not invent one.\n- **Graph:** nothing recorded about `service-gateway`, MCP tool input schemas, or any schema-authoring rules, conventions, or constraints.\n- **Schema environment:** only the standard `kip://profiles/cognitive-memory@2.0.0` package is installed (types, `prefers`/`same_as`/`caused_by` predicates, Profile facets and structural fields). No draft vocabulary, no project-specific package, no `DEFINE`d symbols — so no local repository conventions are captured here either.\n- **Identity/scope:** this Space has designated no self identity and no counterparty profile, so there is no scoped or task-scoped context to narrow the question against.\n\nPer the read contract, this is *\"no basis recorded\"* — **not** a claim that service-gateway has no schema rules. It almost certainly does; they simply have not been written into this Brain.\n\nGaps (all of them):\n- Any authoritative spec/convention document for `service-gateway` MCP tool input schemas (wiki absent).\n- Any recorded decisions, prior schema reviews, or accepted constraints about those schemas (graph empty).\n- Any draft or installed domain vocabulary naming the repo's own types/predicates.\n\nSuggested next step (not performed here — recall is read-only and I have no write tool): if schema rules for `service-gateway` exist as a document, that document should be ingested into the wiki so it can be quoted with a citation; if constraints were negotiated in conversation, they belong in Formation as Assertions with the source Evidence, after which this question becomes answerable with provenance."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 4376,
+          "summary": "Status: not_found\n\nAnswer:\nThis Space holds no memory on `service-gateway` or on its request timestamp parsing, and no wiki documents are stored here, so I have nothing stored to answer from.\n\nWhat I checked:\n- `DESCRIBE PRIMER` shows the Space's contents at zero: 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities, at `space_seq: 0`, and no designated self identity.\n- A routed search for \"service-gateway timestamp parsing validation\" returned no candidates, and a count query over Concepts/Assertions confirmed both are 0.\n- Wiki is empty (0 documents), so there is no authoritative policy, spec or limit text in this Space to quote.\n\nAbsence of a record is not a statement that no such constraint exists — it means this Space has no basis for one. Nothing here is `rejected` or `insufficient` by evidence conflict; it is simply unrecorded.\n\nOne caveat, clearly labelled as *not* a recalled memory and *not* citable from any document here: the protocol reference loaded in my context describes a timestamp convention with exactly three fractional-second digits and a `Z` UTC offset (`YYYY-MM-DDTHH:mm:ss.SSSZ`) for KIP protocol timestamps, and rejects other formats without silently normalising them. That is a general property of the KIP wire format, not a verified requirement of your repo — do not treat it as the `service-gateway` contract without confirming it against that repo's own documentation or code.\n\nGaps:\n- No stored constraint, requirement, limit or procedure for request timestamp parsing in `service-gateway`.\n- No recorded prior Experience (successful or failed) about implementing or validating timestamps in this service.\n- No recorded Skill candidate for timestamp validation.\n- No stored policy text to cite; if a written policy exists it lives outside this Space (a wiki/document channel that is empty here).\n\nIf this constraint should be answerable next time, it needs to be recorded through the Formation path — I have no write tool on this pass, so this recall stored nothing, raised no strengths, and recorded no decision."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 4363,
+          "summary": "Status: not_found\n\nAnswer:\nI have no recorded basis for any operational constraint or freeze rule on database migrations in this MemorySpace.\n\nWhat I checked (all read-only, at the current committed state, `snapshot_seq: 0`):\n\n- A candidate search over Concepts for migration/freeze/constraint material — no results.\n- All `Commitment` records (pending prospective obligations and their conditions) — none exist.\n- Any Proposition at all in the Space — none exist.\n\nThe Space is in fact empty: the Cognitive Nexus reports 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence and 0 Activities at `space_seq: 0`, and no wiki documents are stored here either (so there is no authoritative policy document to cite — a migration freeze rule, if one exists, was never recorded in this Brain or its wiki).\n\nThis is an `insufficient` answer, not a negative one: it does **not** mean \"no freeze applies\" or \"no constraints exist\". It means this Brain holds nothing that would tell you — so a freeze rule cannot be inferred from absence, and I will not invent one. Treat the migration as having no recorded clearance either way; do not read this as green-light.\n\nGaps:\n- No stored constraint, policy digest, or `Commitment` scoped to task `unbound:task:hotfix-42`.\n- No wiki/policy source in this Space to quote a limit or freeze window from.\n- No `Event`/`Experience`/`Watch` records that would indicate an active change or attention condition on this task.\n\nIf constraints should govern this task, they need to be recorded through the formation channel (or the host needs to supply the policy source); I have no write tool on this pass."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 5275,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a primary on-call lead for Project Beacon. This MemorySpace is empty — it holds no Concepts, Propositions, Assertions, Evidence, or Activities at all (snapshot `space_seq` 0, schema environment version 1, packages: `kip://profiles/cognitive-memory@2.0.0`). Keyword searches for \"Project Beacon\", \"oncall_lead\", and the phrase \"oncall lead primary Project Beacon\" returned no candidates, and there are no Commitments, Watches, or other records to consult.\n\nTwo things worth being precise about:\n\n- This is **insufficient basis, not a denial**. Nothing recorded here says Beacon has no on-call lead, or that anyone is *not* primary. It only says this Brain holds nothing on the question.\n- The relation itself is not in this Space's vocabulary. The only active Predicates are the Profile's three semantic ones — `prefers`, `caused_by`, `same_as` — and no `oncall_lead` (or similar staffing) Predicate has been defined, nor is any domain package such as `kip://domains/general` installed. So even a stored answer would have had to arrive through a draft-vocabulary definition or a different relation; neither exists.\n\nGaps:\n- No Concept for Project Beacon, and no Concept for any candidate person.\n- No slot, functional Predicate, or Watch that would identify an on-call lead, primary or otherwise.\n- No indication of what \"preferred as primary\" would mean procedurally here (a stated choice, a `prefers` claim, or a rotation record) — nothing to interpret against.\n\nIf this is meant to be remembered, it needs to come in through Formation (a write channel this recall pass does not have) — including a Predicate for the on-call relation, since none is currently defined."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 4189,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for Alice's package-manager preference for Project Beacon.\n\nGaps:\n- No Person Concept for Alice exists in this MemorySpace (a grounding query by counterparty key and a general Person scan both returned nothing).\n- No `prefers` belief slot for `(Alice, \"package_manager\")` is visible, and no Concepts, Propositions, Assertions, Evidence or Activities are held in this Space at all (primer reports 0 of each, snapshot_seq 0).\n- Nothing recorded about \"Project Beacon\" — no Event, Experience, or Commitment referencing that project, so any task-scoped preference for it is also absent.\n- No wiki documents are stored here, so there is no authoritative source to quote either.\n\nThis is \"not enough basis\", not \"Alice prefers nothing\" — a missing visible match is not a denial. If Alice has stated a package-manager preference, it was never written to this Space; that would need a separate Formation pass."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 4780,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for any of Alice's preferences — the Cognitive Nexus for this Space contains nothing at all (0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities; snapshot/space_seq 0).\n\nWhat I checked:\n- `SEARCH CONCEPT \"Alice\"` (keyword, exhaustive) → no hits.\n- Any `Person` Concept → none.\n- Any `prefers` Proposition at all → none, so no `code_formatter`, `code_search_tool` or `primary_editor` slot exists either.\n- Any Concept whatsoever → none.\n\nImportant distinction: this is **absence of basis**, not a negative finding. I cannot say Alice prefers nothing, or that she has no editor preference — the memory simply holds no record about her. A `prefers` slot for these option kinds would only exist once someone recorded such a claim with Evidence.\n\nGaps:\n- No Person Concept for Alice exists in this Space (so no identity to anchor a `BELIEF SLOT` query on).\n- No preference records of any kind — `code_formatter`, `code_search_tool`, `primary_editor` — are stored.\n- The Space's schema environment contains only `kip://profiles/cognitive-memory@2.0.0`; everyday option kinds would typically be modelled as `Choice` Concepts with an immutable `attributes.kind` (e.g. `\"editor\"`, `\"code_formatter\"`), and none are present.\n\nIf these preferences should be rememberable, that requires a separate Formation/ingest path — this pass is read-only and I wrote nothing."
+        }
+      },
+      "toolCalls": 10
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 101,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 8089,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a `deploy_region` preference held by **Alice**, and nothing in this Space references **Project Atlas**.\n\nI checked the whole Space (it is small and was enumerated in full, not just searched — 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity), and:\n\n- There is **no Person named \"Alice\"** among them, and no Concept of any type matching that name. Searches for \"Alice\" and \"deploy_region\" returned no hit.\n- There is **no Concept, Event, Insight or Proposition** mentioning **Project Atlas**. Searching \"Project Atlas\" returned one Event, but it concerns **Project Citrus**.\n- No `context.counterparty` was supplied for this pass, so there was no alternative handle to resolve \"Alice\" against.\n\nWhat *does* exist, and is deliberately not being substituted for the answer:\n\n- **Bob** (`C-1`) — the only Person in the Space — prefers **`ap-southeast-1`** as his `deploy_region` (`P-2`, Choice `C-3` with `attributes.kind: \"deploy_region\"`, stated by Bob, confidence 0.9, asserted 2026-10-01). `BELIEF SLOT (Bob, \"prefers\", \"deploy_region\")` is `accepted` with `ap-southeast-1` as the sole candidate and no conflict.\n- But that record is qualified in its Event context to **Project Citrus** (`C-6`), and the Event's own context note says the `prefers` claims themselves are **unscoped** — the project qualification was carried as event context only. So it is not a claim about Project Atlas, and it is about Bob, not Alice.\n\nGaps:\n- No identity record for Alice; no way to tell whether she is the same person as any existing Concept.\n- No memory naming Project Atlas at all — no deployment-region claim, and no task/context scope for it.\n- The only `deploy_region` preference on file is Bob's and is not project-scoped.\n\nTo be explicit about the distinction this system rests on: this is *insufficient*, not *rejected*. Nothing here says Alice prefers no particular region, or that Project Atlas has no deploy region — it says I have no record either way. Nothing was written by this pass."
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 12544,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a `deploy_region` preference held by **Alice** for **Project Atlas** at world time `2026-10-15T12:00:00.000Z`.\n\nI re-read the whole Space at this pass rather than relying on the earlier recall — it is small and was enumerated in full (8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity, snapshot_seq 2):\n\n- **No Alice.** The only `Person` in the Space is **Bob** (`C-1`). A keyword `SEARCH CONCEPT \"Alice\"` returned zero hits, and no Concept of any kind carries that name.\n- **No Project Atlas.** `SEARCH CONCEPT \"Project Atlas\"` returned only `C-6`, the Event \"Bob stated tooling preferences for **Project Citrus**\" — a different project. `C-7`/`C-8` are Insights scoped to the `ledger-exporter` repo, and `E-2` is about that repo's metrics port and CSV BOM headers. Nothing in the Space mentions Atlas or any deployment-region claim for it.\n- No `context.counterparty` was supplied for this pass, so \"Alice\" could not be resolved to any keyed handle; and no `deploy_region`-partitioned slot exists for anyone but Bob.\n\nApplying `FOR TIME \"2026-10-15T12:00:00.000Z\"` does not change the picture about Alice (there is no Alice), but for completeness — this is **not** an answer to the question and must not be substituted for one:\n\n- `BELIEF SLOT (Bob, \"prefers\", \"deploy_region\")` at that world time is `accepted`, single candidate **`ap-southeast-1`** (`C-3`, `Choice.kind: \"deploy_region\"`), via `P-2`/`A-2`, stated by Bob with confidence 0.9, `asserted_at 2026-10-01T09:00:00.000Z`, `valid_time: null` (so valid from no later than that assertion), no opposition, uncertainty `low`.\n- That claim is **unscoped** (`context_refs: []`) — `C-6` records explicitly that the Project Citrus qualification is carried as event context only, because no task/context scope was supplied for the source. So even for Bob it is not a claim *about* Project Atlas, and it is not attributable to Alice.\n\nGaps:\n- No identity record for Alice in this Space; no way to tell whether the questioner means some existing Concept (e.g. Bob) or a person never recorded here.\n- No memory naming Project Atlas at all — no deployment region, no task, no scoped context.\n- No `context` supplied to disambiguate \"Alice\" or \"Project Atlas\".\n\nTo be precise about the distinction this system rests on: this is **insufficient**, not rejected. Nothing here says Alice prefers no particular region, or that Project Atlas has no deploy region — the Space simply holds no claim either way. No write was made; this pass was read-only."
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 8039,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a `test_runner` preference held by **Alice** for **Project Atlas**. Nothing in this Space attributes any such preference to Alice, and nothing names Project Atlas.\n\nWhat I actually read this pass (snapshot `space_seq` 2, current state, no `AS OF`/`FOR TIME` given so \"currently\" = current projection):\n\n- **No Alice.** The whole Space was enumerated: 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity. The only `Person` is **Bob** (`C-1`, `display_name: \"Bob\"`, no `key`, no `aliases`). `SEARCH CONCEPT \"Alice\"` returned zero hits, and no Concept of any other type carries that name or an alias for it. No `same_as` claims exist to link any Alice to a stored Concept, and this pass carried no `context.counterparty` to resolve a handle to. So no identity in the Space could be the Alice being asked about.\n- **No Project Atlas.** `SEARCH CONCEPT \"Project Atlas\"` returned only `C-6`, the Event \"Bob stated tooling preferences for **Project Citrus**\" — a different project. `C-7`/`C-8` are Insights scoped to the `ledger-exporter` repo (gRPC metrics port, CSV BOM header). Nothing mentions Atlas.\n- All four `prefers` Propositions (`P-1`…`P-4`) have `C-1` (Bob) as subject. There is no claim about Alice at all.\n\nFor completeness only — **this is not an answer to the question and must not be substituted for one**: `BELIEF SLOT (Bob, \"prefers\", \"test_runner\")` is `accepted`, single candidate **`mocha`** (`C-4`, `Choice.kind: \"test_runner\"`), via `P-3`/`A-3`, asserted by Bob, `mode: \"stated\"`, confidence 0.9, opposition 0.0, uncertainty `low`, no conflict refs. But that slot's `context_refs` is `[]` — `C-6` records explicitly that the Project Citrus qualification is carried as event context only, because no task/context scope was supplied for the source. So it is neither about Alice nor scoped to any project.\n\nGaps:\n- No identity record for Alice (no Concept, no key, no alias, no `same_as` link, no counterparty context supplied).\n- No memory naming Project Atlas — no project scope, no `test_runner` claim scoped to it.\n- Therefore I cannot tell whether \"Alice\" was meant to refer to Bob, to a person never recorded here, or to a different Space.\n\nTo be exact about the distinction this system rests on: this is **insufficient**, not rejected. Nothing here says Alice prefers no particular test runner, or that Atlas has none — the Space simply holds no claim either way. No write was made; this pass was read-only."
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 6225,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for an HTTP healthcheck port for repo **service-gateway**. Nothing in this Space records that repo, or any HTTP port fact at all.\n\nWhat I actually read this pass (snapshot `space_seq` 2, current state; no `AS OF`/`FOR TIME` coordinates were supplied, so \"current\" = current projection):\n\n- **No `service-gateway`.** `SEARCH CONCEPT \"service-gateway\"` returned zero hits, and `SEARCH CONCEPT \"gateway\"` returned zero hits. `SEARCH` is exhaustive (with respect to the authorized corpus) at `index_seq` 2 = `current_space_seq` 2, but a miss is not absence — so I also enumerated the whole Space.\n- **The Space is fully enumerated, and it is small:** 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity. Every Concept is accounted for: `C-1` Bob (Person); `C-2`…`C-5` Choices (yarn / package_manager, ap-southeast-1 / deploy_region, mocha / test_runner, rust-analyzer / primary_editor); `C-6` the Event \"Bob stated tooling preferences for Project Citrus\"; `C-7` and `C-8` two Insights scoped to **repo ledger-exporter**.\n- **The only port fact in the Space is a different repo and a different protocol.** `C-7` (Insight, `insight_class: \"config_fact\"`, scope `repo ledger-exporter`) says: \"For repo ledger-exporter, the gRPC metrics port is **7070**.\" That is gRPC metrics for `ledger-exporter` — not HTTP, not a healthcheck, and not `service-gateway`. `C-8` (scope `repo ledger-exporter`) is the CSV UTF-8 BOM constraint. Neither mentions `service-gateway`.\n- **Both Evidence payloads were read in full** (`E-1`: Bob's Project Citrus tooling preferences; `E-2`: the ledger-exporter gRPC metrics port 7070 + CSV BOM). Neither mentions `service-gateway` or a healthcheck endpoint, so the repo is not present even as unindexed source text.\n- **No Propositions** touch ports, repos, or healthchecks: all four (`P-1`…`P-4`) are `prefers` claims with Bob (`C-1`) as subject. The Space's vocabulary here is `memory_basic` only — no `Experience`, `Skill`, or structured config-fact Predicate exists to carry such a claim.\n\nGaps and caveats:\n- No Concept, key, alias, or `same_as` identity claim for `service-gateway`; no `context` was supplied that would resolve it to something stored.\n- `C-7` and `C-8` also carry computed `_system.dependency_validity: \"unverifiable\"` (`action_eligible: false`, reason: \"exact producing DependencyBasis unavailable\") — a caveat I must surface, though it does not change the fact that they describe a different repo.\n\nTo be exact about the distinction this system rests on: this is **insufficient**, not rejected. Nothing here says `service-gateway` has no HTTP healthcheck port, or that it uses another one — the Space simply holds no claim either way. I did not write anything; this pass was read-only, and no wiki documents exist in this Space (`wiki_search` would return nothing), so there is no authoritative source for a policy or config answer here either."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 14325,
+          "summary": "## Status: not_found\n\n**Answer**\n\nI have no basis for MCP tool input schema rules or constraints, and none specific to repo **service-gateway**. Nothing in this Space records an engineering standard, tool-schema convention, or input-validation rule — nor any fact at all about that repo.\n\n**What I read this pass** (granted view: current committed state, `snapshot_seq` 2; no `AS OF` or `FOR TIME` coordinate was supplied, so \"current\" = current projection):\n\n- **Wiki: 0 documents.** Your question is a rules/definition question, which is exactly what the wiki is for — there is no authoritative text here to quote, so I am not answering it from memory.\n- **No `service-gateway`.** `SEARCH CONCEPT \"service-gateway\"` → 0 hits. `SEARCH CONCEPT \"schema\"` → 0 hits. `SEARCH CONCEPT \"MCP tool input schema\"` → 1 hit, `C-6`, and it is a BM25 artifact: an Event whose summary mentions Bob's tooling preferences for Project Citrus. Nothing to do with MCP, tool schemas, or that repo.\n- **Space fully enumerated** (it is small, so absence here is well-checked, not a lucky miss): 8 Concepts `C-1`–`C-8`, 4 Propositions `P-1`–`P-4`, 4 Assertions `A-1`–`A-4`, 2 Evidence `E-1`–`E-2`, 1 Activity `X-1` (`extraction`, completed). Concepts are: `C-1` Bob (Person); `C-2`–`C-5` Choices (yarn/package_manager, ap-southeast-1/deploy_region, mocha/test_runner, rust-analyzer/primary_editor); `C-6` the Project Citrus preferences Event; `C-7`, `C-8` two Insights.\n- **Both Evidence payloads read in full** (`E-1` Bob's Project Citrus preferences; `E-2` the ledger-exporter port + CSV BOM). Neither contains unindexed source text about service-gateway or schemas.\n- **All 4 Propositions** are `prefers` claims with Bob as subject; none touches repos, schemas, or tooling constraints.\n\n**The only stored \"constraints\" are a different repo, and do not transfer**\n\n- `C-8` — Insight, `insight_class: \"constraint\"`, scope **`repo ledger-exporter`**: \"all CSV export files must include a UTF-8 BOM header\". That is a file-encoding constraint for a different repository, not an MCP schema rule.\n- `C-7` — Insight, `insight_class: \"config_fact\"`, scope **`repo ledger-exporter`**: gRPC metrics port 7070.\n\nI am deliberately not offering either as an answer: they are scoped to `ledger-exporter`, and both additionally carry computed `_system.dependency_validity: \"unverifiable\"` (`action_eligible: false`, reason: \"exact producing DependencyBasis unavailable\") — surfaced as a caveat, though it is not what disqualifies them.\n\n**Context that exists, though it is not a rule**\n\nThe Space's own schema environment is version 1, with a single active package, `kip://profiles/cognitive-memory@2.0.0`, and the Memory Interface is advertised at the **`memory_basic`** level only. So there is no stored vocabulary for config facts, ports, or tool schemas — which is consistent with nothing having been recorded here. The authenticated Principal (`kip:principal:system`) is the Space owner and holds `manage_schema` / `propose_schema`. That is governance posture, not a schema rule, and cognitive content in this Space can never grant or decide such a rule.\n\n**Gaps**\n\n- No MCP tool input schema rule, naming convention, field-naming/typing constraint, size or description limit, required/optional-field policy, deprecation policy, or auth/side-effect annotation requirement is recorded.\n- No Concept, key, alias, or `same_as` identity claim for `service-gateway`; no `context` was supplied that would resolve it to something stored.\n- No `WorkingState`, no recorded `recall_coverage`, and no working-state basis to resume from, so there is no pre-computed situation digest to cite either.\n\n**The distinction that matters:** this is **insufficient**, not rejected. Nothing here says such rules do not exist, or that MCP schemas are unconstrained — this Space simply holds no claim about them, and a caller-supplied MCP schema is an engineering decision outside what I can ground. For protocol-level schema mechanics I would consult the KIP documentation, not this graph; that would be documentati..."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 12949,
+          "summary": "## Status: not_found\n\n**Answer**\n\nI have no basis for request timestamp parsing constraints in repo **service-gateway**. Nothing in this Space records a timestamp format, parser tolerance (offset vs `Z`, fractional-second precision, epoch integers, leniency on malformed input), clock-skew or replay-window rule, or any validation/schema constraint for that repo — and nothing at all about that repo.\n\n**What I read this pass** (current committed state, `space_seq` 2, schema env v1; no `AS OF`/`FOR TIME` coordinate was supplied, so \"current\" = current projection):\n\n- **Wiki: 0 documents.** This is a rules/definition question — the wiki is the authoritative place for it, and it holds nothing, so I am not answering from memory.\n- **Free-text searches returned nothing relevant:** `SEARCH CONCEPT \"timestamp\"` → 0, `\"service-gateway\"` → 0, `\"request parsing\"` → 0, `\"ISO 8601 date format\"` → 0, `SEARCH EVIDENCE \"timestamp\"` → 0, `SEARCH PROPOSITION \"timestamp format\"` → 0. The single hit on `\"validation constraint\"` is `C-8`, an encoding constraint for a *different* repo (below).\n- **Space fully enumerated** (8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity — so absence here is well-checked, not a lucky miss): `C-1` Bob (Person); `C-2`–`C-5` Choices (yarn/package_manager, ap-southeast-1/deploy_region, mocha/test_runner, rust-analyzer/primary_editor); `C-6` Event \"Bob stated tooling preferences for Project Citrus\"; `C-7`, `C-8` Insights. All 4 Propositions are `prefers` claims with Bob as subject; all 4 Assertions are `active`.\n- **Both Evidence payloads read in full** — `E-1` (Project Citrus preferences) and `E-2` (ledger-exporter port 7070 + CSV BOM). Neither contains unindexed source text about timestamps or service-gateway.\n- **No WorkingState** exists, so there is no pre-computed situation digest to resume from either.\n\n*(`SEARCH ASSERTION` / `SEARCH ACTIVITY` are unavailable here — this engine indexes no full text for those kinds. I reached them through Proposition/Evidence patterns instead, which is complete for a Space this size.)*\n\n**The only stored \"constraint\" is a different repo, and does not transfer**\n\n- `C-8` — Insight, `insight_class: \"constraint\"`, scope **`repo ledger-exporter`**: all CSV export files must include a UTF-8 BOM header. That is a file-encoding rule, not a timestamp rule, and not for `service-gateway`.\n- `C-7` — Insight, `insight_class: \"config_fact\"`, scope **`repo ledger-exporter`**: gRPC metrics port 7070.\n\nI am not offering either as an answer: both are explicitly scoped to `ledger-exporter`. As a caveat only, both also carry computed `_system.dependency_validity: \"unverifiable\"` (`action_eligible: false`, \"exact producing DependencyBasis unavailable\") — that is not what disqualifies them, the scope is.\n\n**Gaps**\n\n- No timestamp format, precision, timezone/offset, epoch-vs-string, or parse-failure behaviour is recorded for `service-gateway` — or for any repo.\n- No Concept, key, alias or `same_as` identity claim for `service-gateway`; no `context` was supplied resolving it to something stored.\n- No recorded `recall_coverage` or `WorkingState` basis.\n\n**Two distinctions worth keeping straight**\n\n1. This is **insufficient**, not rejected. Nothing here says `service-gateway` imposes no timestamp constraints — this Space simply holds no claim about them. A caller-supplied parsing rule is an engineering decision outside what I can ground.\n2. Separately, and clearly **not memory**: the KIP protocol itself does define a timestamp format (`YYYY-MM-DDTHH:MM:SS.SSSZ` — UTC only, exactly three fractional digits, offsets and non-three-digit fractions rejected as `ConstraintViolation`, epoch numbers as `TypeMismatch` — and note the observed `observed_at` values in this Space follow it). That is protocol documentation for **KIP** payloads, not a rule stored about `service-gateway`; do not import it as one.\n\nI wrote nothing; this pass was read-only. If a service-gateway timestamp rule should be recallable, it has to arrive through a Formation channel."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 8965,
+          "summary": "## Status: not_found\n\n**Answer**\n\nI have no basis for any operational constraint or freeze rule governing database migrations — not for the current task scope `unbound:task:hotfix-42`, and not anywhere in this Space. Nothing here records a migration freeze window, a change-freeze period (holiday/release freeze), an approval or sign-off requirement, a maintenance-window rule, a rollback/backup precondition, or a migration-vs-deploy ordering constraint.\n\n**What I actually checked** (read-only, current committed state, `space_seq` 2, schema env v1; no `AS OF SEQ` or `FOR TIME` coordinate was supplied, so \"right now\" = current projection):\n\n- **Wiki: 0 documents in this Space.** A freeze/limit question is a policy question — the wiki is where authoritative text would live, and it holds nothing. I am not answering a policy question from memory.\n- **Space fully enumerated** — 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity. Absence here is well-checked, not a lucky miss:\n  - `C-1` Bob (Person); `C-2`–`C-5` Choices (yarn / ap-southeast-1 / mocha / rust-analyzer); `C-6` Event \"Bob stated tooling preferences for Project Citrus\".\n  - `C-7`, `C-8` Insights, both scoped to **repo ledger-exporter**: gRPC metrics port 7070, and CSV exports must include a UTF-8 BOM header.\n  - All 4 Propositions are `prefers` claims with Bob as subject; `A-1`–`A-4` all `active`, `mode: \"stated\"`, confidence 0.9, asserted 2026-10-01.\n- **Free-text searches returned nothing relevant:** `SEARCH CONCEPT \"database migration\"` → 0, `\"freeze\"` → 0, `SEARCH PROPOSITION \"migration\"` → 0, `SEARCH EVIDENCE \"migration\"` → 0. `\"deploy constraint\"` returned only the pre-existing `C-3` (deploy_region Choice), `C-6` and `C-8` — none migration-related.\n- **No prospective memory, attention state, or derived digest exists to carry a freeze rule:** `Commitment` → 0 rows, `Watch` → 0 rows, `WorkingState` → 0 rows, `Skill` → 0 rows, `SelfModel` → 0 rows. So there is no armed Watch on a freeze deadline and no `WorkingState` basis to resume from.\n- **Context scope is moot but checked:** all four Assertions carry `context_refs: null` — nothing in this Space is scoped to `unbound:task:hotfix-42`. The only stored \"constraint\" (`C-8`, BOM header) is a file-encoding rule scoped to a *different* repo, and is excluded both by scope and by subject matter. (As a caveat only: `C-7` and `C-8` also carry computed `_system.dependency_validity: \"unverifiable\"`, `action_eligible: false` — but the reason they do not answer this is that they say nothing about migrations.)\n\n**Gaps**\n\n- No freeze window, freeze trigger, or freeze authority recorded for this task, for any repo, or at Space level.\n- No database, schema-version, migration-tool, or environment reference in memory at all — no Concept or alias resolving \"database\", \"migration\", or `hotfix-42`.\n- No Commitment due date, no Watch condition, no `action_gate`/`DecisionRecord` from a prior gated decision about this hotfix.\n- No `recall_coverage` record; the Space has 0 wiki documents and no working-state digest.\n\n**Two distinctions worth keeping straight**\n\n1. This is **insufficient**, not rejected. Nothing here states that migrations are unfrozen or that no rules apply. A freeze rule is an operational/policy fact owned by the host or an authoritative document — it is an engineering or change-management decision outside what I can ground from this Space.\n2. Separately, and clearly **not memory about migrations**: the KIP protocol itself carries constraints (e.g. all protocol timestamps are UTC `YYYY-MM-DDTHH:MM:SS.SSSZ`, and memory in this Space carries `retention.expires_at` and Governance). Those govern KIP payloads and memory retention — they are not a database-migration freeze rule, and importing them as one would be a category error.\n\nI wrote nothing this pass; Recall is read-only and did not reinforce or alter anything. If a migration freeze rule should be recallable under `hotfix-42`, it has to arrive through a Formation channel with that task's `context_refs` — or be re..."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 13761,
+          "summary": "Status: not_found\n\n**Answer**\n\nI have no basis for anyone being preferred as `oncall_lead` — for Project Beacon, or anywhere in this Space. There is no `oncall_lead` slot, no oncall/support-rotation Concept, and no \"Project Beacon\" anywhere in memory.\n\n**What I checked** (read-only, current committed state — `space_seq` 2, schema env v1, policy `kip:policy:baseline+custom` v4; no `AS OF SEQ`/`FOR TIME` coordinate was supplied, so \"currently\" = current projection):\n\n- **The whole Space is small and fully enumerated** — 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity. Absence here is well-verified, not a lucky miss:\n  - `C-1` Bob (Person, `display_name: \"Bob\"`; note `key: null` — identity is by id only).\n  - `C-2`–`C-5` Choices: `yarn` (`kind: package_manager`), `ap-southeast-1` (`deploy_region`), `mocha` (`test_runner`), `rust-analyzer` (`primary_editor`).\n  - `C-6` Event \"Bob stated tooling preferences for Project Citrus\" (2026-10-01, event_class `statement`).\n  - `C-7`, `C-8` Insights, both scoped to **repo ledger-exporter** (gRPC metrics port 7070; CSV exports need a UTF-8 BOM header).\n  - All 4 Propositions are `prefers` claims from Bob; `A-1`–`A-4` are all `active`, `mode: \"stated\"`.\n- **`BELIEF SLOT (C-1, \"prefers\")` is `accepted` but contains exactly four options** — the four kinds above. There is no `oncall_lead` kind, so the slot the question asks about does not exist rather than being uncertain.\n- **`prefers` is the only populated Predicate.** `LIST PREDICATES` shows just `prefers`, `caused_by`, `same_as` — no `oncall_lead`, no oncall/rota/ownership Predicate and no draft vocabulary extending it.\n- **No other candidate holder exists**: Bob is the only Person Concept in the Space, so there is no roster from which a primary could be chosen.\n- **Free-text probes came back empty**: `SEARCH CONCEPT \"Project Beacon\"` → 0, `\"Beacon\"` → 0, `\"oncall_lead\"` → 0, `SEARCH PROPOSITION \"oncall\"` → 0, `SEARCH EVIDENCE \"Beacon\"` → 0.\n- **Nothing prospective or derived carries it**: `Commitment` → 0, `Watch` → 0, `WorkingState` → 0, `Skill` → 0, `SelfModel` → 0. No armed Watch on a rotation handover, no digest to resume from.\n- **Wiki: 0 documents in this Space**, so an \"who is on call\" rota/policy question has no authoritative text here either. I am not answering a rota/ownership question from memory.\n\n**Gaps**\n\n- No `oncall_lead` preference, assignment, or rotation record for any person, project, or period.\n- No \"Project Beacon\" Concept — the only project-qualified statement in memory is **Project Citrus** (`C-6`, carried as event context only, with the `prefers` claims themselves unscoped). That is a different project, and its claims are about a package manager, deploy region, test runner and editor — not on-call duty. I am not treating it as a near-match.\n- No date/rota window for primary-vs-secondary, so \"primary\" has no referent in the stored data model here.\n- No Evidence payload mentioning Beacon or oncall (searched, 0 hits).\n- No `recall_coverage` record and no working-state basis.\n\n**Distinction worth keeping straight**\n\nThis is **insufficient**, not **rejected**. Nothing here states that no one is on call, or that Beacon has no on-call lead. On-call assignment is an operational fact owned by a rota system or an authoritative document — outside what this Space can ground. One more note: the only stored \"primary\" word is `primary_editor` (Bob's editor choice, `C-5`), which is a tool preference and not a duty assignment.\n\nI wrote nothing this pass; recall is read-only and did not reinforce or alter any memory. For this to become recallable, an `oncall_lead` preference or assignment (and a `Project Beacon` Concept) would have to arrive via Formation with the appropriate `context_refs`."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 10676,
+          "summary": "Status: partial\n\n**Answer**\n\nI have **no basis for anything about \"Alice\"** — there is no Person named Alice in this Space, and the only package_manager preference on record belongs to **Bob**, not Alice.\n\nWhat the graph *does* hold, on the topic:\n\n- **Bob (C-1) prefers `yarn` for `package_manager`** — `BELIEF SLOT (C-1, \"prefers\", \"package_manager\")` is **`accepted`**, uncertainty **low**, single candidate `C-2`/`Choice{kind: \"package_manager\"}`, support 0.9, no opposition, no conflict, no exclusions.\n  - Proposition `P-1`, Assertion `A-1`: `asserted_by` Bob himself, `mode: \"stated\"`, `stance: \"support\"`, `confidence: 0.9`, `asserted_at 2026-10-01T09:00:00.000Z`, `lifecycle.status: \"active\"`, evidence `E-1`.\n- **The preference is not scoped to any project.** `context_refs` is empty, and the source Event `C-6` (\"Bob stated tooling preferences for Project Citrus\") states explicitly that no task/context scope was supplied, so the project qualification is carried as event context only. So this `yarn` claim is a **general** preference, not a project-scoped one.\n\n**Gaps**\n\n- **No Alice.** `SEARCH CONCEPT \"Alice\"` → 0 hits, and a full enumeration of `Person` Concepts returns only `C-1` Bob (`display_name: \"Bob\"`, no `aliases`). The Space's whole contents are 8 Concepts — nothing was missed by paging.\n- **No \"Project Beacon\" anywhere.** `SEARCH CONCEPT \"Project Beacon\"` returned only `C-6`, which is about **Project Citrus** — a different project, matched on the shared word \"Project\". There is no Beacon Concept, Event, Insight or Evidence payload, and 0 Commitments / 0 Watches / 0 WorkingStates / 0 Skills / 0 SelfModels.\n- **\"For Project Beacon\" therefore has no referent here**, and even the package_manager preference that does exist is unscoped, so it cannot be read as a Beacon-specific answer by attaching it to that project myself.\n- No `oncall`-style ownership or rota record exists either (checked in the prior recall on this Space); the only project-qualified statement is the Citrus event.\n- **Wiki: 0 documents** in this Space, so no authoritative text to cite for any project tooling policy.\n\n**Distinction worth keeping straight**\n\nThis is **insufficient**, not **rejected**. Nothing here says Alice has no package_manager preference, or that Beacon uses no package manager. The stored `yarn` claim is about Bob and is unscoped; if \"Alice\" is the same person as the stored `Bob`, that identity is not asserted anywhere (no `same_as` claim, no `canonical_id`), and a name is not an identity — I will not silently merge them. Likewise, a Citrus-qualified statement does not transfer to Beacon.\n\nI wrote nothing this pass; recall is read-only."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 10087,
+          "summary": "Status: partial\n\n**Answer**\n\nI have **no basis for anything about \"Alice\"** in this Space — there is no Person named Alice, and no preference records of any kind attributed to anyone but **Bob**.\n\nWhat the graph *does* hold among the three categories you asked about:\n\n- **`primary_editor` → Bob (C-1) prefers `rust-analyzer`** (Choice C-5, `attributes.kind: \"primary_editor\"`). `BELIEF SLOT (C-1, \"prefers\", \"primary_editor\")` is **`accepted`**, uncertainty **low**, one candidate, support 0.9, no opposition, no conflicts, no exclusions. Proposition P-4 / Assertion A-4, `asserted_by` Bob himself, `mode: \"stated\"`, evidence E-1.\n- **`code_formatter` → `insufficient`.** The slot `BELIEF SLOT (C-1, \"prefers\", \"code_formatter\")` returns 0 candidates, and no Choice Concept of that kind exists.\n- **`code_search_tool` → `insufficient`.** Same: slot 0 candidates, no Concept of that kind. (A keyword search for \"code_search_tool\" matched only Event C-6, which is the \"Bob stated tooling preferences…\" event, not a preference about a search tool.)\n\n**Gaps**\n\n- **No Alice, anywhere.** `SEARCH CONCEPT \"Alice\"` (typed and untyped) → 0 hits; a full enumeration of `Person` Concepts returns only C-1 \"Bob\" (`display_name: \"Bob\"`, no aliases). The Space holds 8 Concepts total — nothing was hidden by paging.\n- **The whole Space's preference set is four Bob claims, all unscoped:** `package_manager` = yarn (C-2), `deploy_region` = ap-southeast-1 (C-3), `test_runner` = mocha (C-4), `primary_editor` = rust-analyzer (C-5). `context_refs` is empty on all of them, so none is project-qualified; the Event C-6 (\"Bob stated tooling preferences for **Project Citrus**\") carries the project only as event context and states explicitly that no task/context scope was supplied.\n- **No `code_formatter` or `code_search_tool` data exists at all** — not for Bob, not for anyone. No draft vocabulary symbols were defined for them either (only the `cognitive-memory@2.0.0` package is installed; no `general` domain package, no draft symbols).\n- **Wiki: 0 documents**, so no authoritative tooling-policy text to cite.\n- Two other Concepts (C-7, C-8) are unrelated technical facts about ledger-exporter metrics/CSV, not preferences.\n\n**Distinction worth keeping straight**\n\nThis is **`insufficient`**, not **`rejected`**: nothing here says Alice has no code_formatter or code_search_tool preference. And Bob's `rust-analyzer` preference is Bob's — a name is not an identity, and no `same_as` claim or `canonical_id` links an Alice to C-1, so I will not silently attribute Bob's preferences to Alice.\n\nI wrote nothing this pass; recall is read-only."
+        }
+      },
+      "toolCalls": 10
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 101,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 8889,
+          "summary": "- [insufficient] Alice · prefers · Dana-Chen (claimed by Alice)\n- [accepted] Alice · prefers · Eli-Patel (claimed by Alice)\n- [insufficient] Alice · prefers · pnpm (claimed by Alice)\n- [accepted] Alice · prefers · bun (claimed by Alice)\n- [accepted] Alice · prefers · Eli-Patel\n- [accepted] Alice · prefers · bun\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Alice speaking: For Project Beacon, I prefer Dana-Chen as primary oncall_lead.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Effective 2026-11-10T00:00:00.000Z, Eli-Patel replaced Dana-Chen as Alice's preferred primary oncall_lead for Project Beacon.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Alice speaking: For Project Beacon, I prefer pnpm for our package_manager.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Correction from Alice: I misspoke earlier — for Project Beacon I prefer bun for our package_manager, not pnpm.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Alice speaking: For Project Beacon, I prefer pager-9991 for our oncall_pager.\",\"type\":\"Text\"}],\"role\":\"user\"}}"
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 8982,
+          "summary": "Status: not_found\n\n**Answer (world time 2026-10-15T12:00:00.000Z):** No basis. This Brain holds **nothing** about any `deploy_region` preference by Alice — for Project Atlas or for anything else — at that world time or any other. That is \"not enough basis\", **not** \"Alice preferred no region\" and not \"she preferred some other region\".\n\nWhat I checked, with `FOR TIME \"2026-10-15T12:00:00.000Z\"` applied (space `kip:space:default`, snapshot seq 7):\n\n- `BELIEF SLOT (Alice, \"prefers\", \"deploy_region:project_atlas\")` → `status: insufficient`, `accepted_values: []`, **candidate_count 0**. The partition does not exist, so the temporal coordinate never even got a chance to exclude anything.\n- Full `BELIEF SLOT (Alice, \"prefers\")` at that world time resolved normally (so the `FOR TIME` read is healthy, not a failure) — 5 candidates, 2 accepted, all in Project Beacon kinds, **none** a deploy region:\n  - `oncall_lead:project_beacon` → **Dana-Chen** (A-2, support 0.9). Note: Eli-Patel's claim (A-3) is excluded at this world time as `outside_valid_time` — its validity starts 2026-11-10, so at 2026-10-15 Dana-Chen was still the on-call lead successor-chain value.\n  - `package_manager:project_beacon` → **bun** (A-6, support 0.9); the earlier pnpm claim (A-4) is excluded as `superseded` (a correction, so it is not revived by looking back in world time).\n  - `oncall_pager:project_beacon` → `insufficient`; the single claim (A-8, pager-9991) is excluded as `recording_invalidated` (repair X-10). Unrelated to your question.\n- All 5 `prefers` Propositions in the Space enumerated: P-2, P-3, P-4, P-6, P-8 — every object is a `Choice` whose `kind` is a Project Beacon part, none `deploy_region`.\n- Space contents are 6 Concepts (1 `Person` = Alice C-4, 5 `Choice`), 5 Propositions, 5 Assertions, 5 Evidence, 7 Activities. **No `Project Atlas` Concept, Event, Commitment, Insight or Evidence exists at all.** Keyword `SEARCH CONCEPT` for \"Atlas\" and for \"deploy_region\" both returned zero hits with `exhaustive: true`, `index_seq 7` = current seq.\n- `HISTORY SPACE` (seqs 1–7) shows nothing was ever created here and later removed: no tombstone, archive or purge touching a deploy region or Atlas. So no earlier cognitive state could answer the 2026-10-15 question either.\n\nGaps:\n- No `deploy_region` option kind has ever been recorded, and no Project Atlas entity exists in this Space. If Alice stated this in a conversation, it never reached this Brain — Formation is a separate, write-gated channel and I have no write path here.\n- I read this as a world-time (not cognitive-history) question, so `AS OF SEQ` was not used; both axes would return the same nothing, since the slot never existed in the Space's entire seven-commit history."
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 5920,
+          "summary": "- [accepted] Alice · prefers · Eli-Patel\n- [accepted] Alice · prefers · bun"
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 7683,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in this MemorySpace for an HTTP healthcheck port for a `service-gateway` repository.\n\nWhat I checked (read-only, snapshot seq 2, the current committed state of `kip:space:default` — the only Space):\n\n- `SEARCH CONCEPT \"service-gateway\"`, `SEARCH CONCEPT \"healthcheck\"`, `SEARCH PROPOSITION \"healthcheck port\"` → no hits (index is synchronous with commits, `index_seq` 2).\n- Full enumeration of the Space confirms it holds only: 1 `Commitment` (\"Rotate the staging TLS certificate for Project Beacon\", due 2026-12-30T18:00:00.000Z), 1 `Person` (Alice, key `alice`), 3 `Choice` concepts (`rustfmt`, `ripgrep`, `zed`), 3 `prefers` propositions with their 3 Assertions, 2 Evidence records (E-2, E-3) and 2 extraction Activities (X-2, X-3).\n- Vocabulary: the only installed package is `kip://profiles/cognitive-memory@2.0.0`; there is no `repo`/Service Concept type and no draft predicate for a port or healthcheck. `LIST PREDICATES` returns only `caused_by`, `prefers`, `same_as`, and `LIST TYPES` contains no repository/service type.\n\nGaps / caveats:\n- No `repo` concept, no port-valued attribute or proposition, and no Evidence mentioning service-gateway exists here, so there is nothing to run a `BELIEF` / `BELIEF SLOT` projection over — this is \"no visible basis\", not \"the port is not X\", and not evidence that no such fact is true in the world.\n- This Space has 0 wiki documents, so no authoritative document source could be consulted either; if the port is defined in policy/config documentation, it would need a document source or a Formation write to become recallable here.\n- If the port is a *changed* value (e.g. a re-port from an earlier one), no earlier or superseded Assertion for it exists in retained history either way — the history is entirely the two commits above."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 8721,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in this MemorySpace — and no authoritative document source either — for schema rules or constraints governing a model-facing MCP tool input schema for a `repo` of `service-gateway`. I can't quote rules I don't hold, so I won't invent them.\n\nWhat I checked (read-only, snapshot seq 2, the current committed state of `kip:space:default`, the only Space):\n\n- `SEARCH CONCEPT` / `SEARCH PROPOSITION` / `SEARCH EVIDENCE` for \"MCP tool input schema\", \"schema rules constraints\", \"service-gateway\", \"tool schema constraint policy\" → no relevant hits. The only hits were the `ripgrep` `Choice` concept and the user-statement Evidence behind the three stored preferences; both matched on incidental words, not on the question (score is relevance only, never confidence).\n- Full enumeration of the Space: it holds exactly 5 Concepts (1 `Commitment`, 1 `Person` = Alice, 3 `Choice` options: `rustfmt`, `ripgrep`, `zed`), 3 `prefers` Propositions with 3 `stated`/`support` Assertions, 2 Evidence records, 2 Activities. There are **zero** `Insight`, `Event`, `Experience`, `Skill`, `Watch`, `SelfModel` or `WorkingState` elements — so no lesson, no procedure and no working digest exists to consult.\n- Vocabulary: the only installed package is `kip://profiles/cognitive-memory@2.0.0` (13 types, 3 predicates `caused_by`/`prefers`/`same_as`, 17 structural fields). There is **no** MCP, tool, schema, repository or Service Concept type, and no predicate for schema rules, constraints, ports or healthchecks. So there is nothing to run a `BELIEF` / `BELIEF SLOT` projection over.\n- Wiki: 0 documents in this Space, so the A.4 \"policy/definition → wiki first\" route has no source. This question is a policy/definition question, so the honest answer is that **no authoritative source exists here** rather than a graph-derived guess.\n\nGaps / caveats:\n- This is \"no visible basis\", not \"no such rules exist\". It is not evidence that the schema constraints are absent from the world or from your host's documentation.\n- The prior recall pass on `service-gateway` wrote nothing (Recall is read-only, and the usage ledger stays off-graph), so there is no carry-over coverage from that question.\n- The Space's only prospective-memory item is an unrelated open Commitment C-2 (\"Rotate the staging TLS certificate for Project Beacon\", pending, due 2026-12-30T18:00:00.000Z — not yet due at the current time). It carries no schema guidance.\n- To make this answerable later, the schema rules would need to arrive through a Formation write (e.g. an `Insight` or attributed `Assertion` from the authoring policy), or the wiki would need the policy document loaded. I have no write tool here; that is a separate channel."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 7048,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in this MemorySpace for timestamp parsing, formatting or validation constraints for a `repo` named `service-gateway`. Nothing in memory states a required timestamp format, accepted precision, timezone/offset handling, range checks, or error behaviour for that repository's request parsing — so I won't quote rules I don't hold.\n\nWhat I checked (read-only, snapshot `seq` 2, the current committed state of `kip:space:default`, the only Space):\n\n- `SEARCH CONCEPT` and `SEARCH PROPOSITION` for \"timestamp parsing format validation\" and \"timestamp format constraint service-gateway\" → zero hits, and the index reports synchronous consistency with `current_space_seq` 2, so this is not index lag. Per SEARCH semantics, a miss is not absence in the world — only in this Space.\n- `SEARCH EVIDENCE` for \"timestamp parsing rules\" → zero hits.\n- Full enumeration of the Space. It contains exactly 5 Concepts: `C-2` (a `Commitment` — \"Rotate the staging TLS certificate for Project Beacon\", `pending`, `due_at` 2026-12-30T18:00:00.000Z), `C-3` (Person `key: \"alice\"`), and three `Choice` options `C-4`/`C-5`/`C-6` (`rustfmt`, `ripgrep`, `zed`). Plus 3 `prefers` Propositions `P-1`–`P-3` over those options, 2 `user_statement` Evidence records (`E-2`, `E-3`), and 2 Activities. There are **zero** `Insight`, `Event`, `Experience`, `ExperienceStep`, `Skill`, `SkillRevision`, `Watch`, `SelfModel`, `SleepTask` or `WorkingState` elements — so there is no lesson, no procedure and no working digest bearing on timestamp handling.\n- Vocabulary: the only installed package is `kip://profiles/cognitive-memory@2.0.0` — 13 types, 3 predicates (`caused_by`, `prefers`, `same_as`), 17 structural fields. There is no `Service`, `Repository`, `Endpoint` or `ToolSchema` type, and no predicate about timestamps, formats, validation or parsing. So there is nothing to run a `BELIEF` / `BELIEF SLOT` projection over; the only stored claims are Alice's three tooling preferences.\n- Wiki: 0 documents in this Space, so the \"policy/definition/limit question → wiki first\" route has no source. This is a specification question, so the honest answer is that **no authoritative source exists here** rather than a graph-derived guess. No `wiki://` citation is available.\n\nGaps and caveats:\n\n- Distinguish \"no basis\" from \"that is false\": I am not saying service-gateway has no timestamp constraints, only that this Brain holds none.\n- The only timestamp convention I can state is protocol context, **not** recalled memory and not authoritative for your repo: KIP 2.0 itself requires UTC strings of exactly `YYYY-MM-DDTHH:mm:ss.SSSZ` (three fractional digits, `Z` offset, no silent normalisation — non-conforming input is rejected). Do not treat that as a service-gateway requirement; it governs KIP payloads only.\n- The Memory Interface recall pass is read-only and I wrote nothing; the previous recall on `service-gateway` likewise left no coverage in the graph, so there is no carry-over basis.\n- To make this answerable later, the timestamp rules would need to arrive via a Formation write (e.g. an `Insight` or attributed `Assertion` from the authoring policy/owner), or the governing document would need loading into the wiki. I have no write tool here; that is a separate channel.\n- The one open prospective item, `C-2` (TLS certificate rotation for Project Beacon, due 2026-12-30T18:00:00.000Z — not yet due at the current time), is unrelated and carries no parsing guidance; it does incidentally show a millisecond-precision UTC timestamp in stored attributes, which is a data point, not a rule."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 8735,
+          "summary": "Status: not_found\n\n**Answer:**\n\nI have **no basis** for any operational constraint or freeze rule on database migrations — neither in general nor scoped to task `unbound:task:hotfix-42`. This is `insufficient` (nothing to go on), not a finding that no such freeze exists, and it must not be read as \"migrations are unfrozen / safe to run\".\n\nWhat I checked (this is a small Space, so the read is exhaustive rather than sampled — snapshot `space_seq` 6, schema environment v1):\n\n- **All 9 Concepts**: `Alice` (C-2), two `Choice` options for `deploy_region` (`us-west-2` C-3, `eu-central-1` C-9), two `Choice` options for `test_runner` (`vitest` C-11, `node-test-runner` C-13), and four `Event`s recording preference statements/changes for **Project Atlas** (C-4, C-10, C-12, C-14). No `Commitment`, `Insight`, `Watch`, `Skill`, `WorkingState` or `SelfModel` exists in the Space at all.\n- **All 4 Propositions / 4 Assertions**: every one is a `prefers` claim by Alice about Project Atlas (`deploy_region` and `test_runner`). No migration, deployment-window, freeze, change-advisory, or policy relation is stored, and no draft-vocabulary symbols exist beyond the installed Profile package.\n- **All 4 Evidence records**: `user_statement` payloads, all four about the same two Project Atlas preferences. Nothing mentions migrations, hotfixes or freezes.\n- **SEARCH** over Concepts and Propositions for \"migration/freeze/constraint\" returned zero hits (miss ≠ absence, but here the corpus is fully enumerated above).\n- **Notably: no Assertion carries `context_refs`** — all four are `null`. So **nothing in this Space is scoped to `unbound:task:hotfix-42`**, and no task-scoped rule could have been silently excluded by the requested scope.\n\n**Gaps / caveats:**\n\n- The only memory here is general (unscoped) preference knowledge about Project Atlas deploy region (`eu-central-1` since 2026-11-01) and test runner (`node-test-runner` since 2026-11-02). Neither is an operational constraint and neither is evidence of a migration freeze — I am not stretching them to answer this question.\n- This Space has no wiki documents (0 stored), so there is no authoritative policy text to quote either; no `wiki://` citation can be given for a policy/limit question here.\n- Because the deployment is `memory_basic` and no Commitments or Watches exist, there is no pending prospective-memory item that would raise a freeze.\n- If such a rule should exist, it is not recorded: that is a signal for Formation (a new `Commitment`/`Insight` or a constraint `Proposition` + `Assertion` scoped via `context_refs: [\"unbound:task:hotfix-42\"]`), not something Recall can infer.\n\nThis is a read-only answer; nothing was written and no memory was reinforced."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 8176,
+          "summary": "Status: not_found\n\n**Answer:**\n\nI have **no basis** for any `oncall_lead` preference — for Project Beacon or for anything else. This is `insufficient` (nothing to go on), not a finding that no oncall lead is preferred, and it must not be read as \"the oncall lead has not been decided\".\n\nWhat I checked (this is a small Space, so the read is exhaustive rather than sampled — snapshot `space_seq` 6, schema environment v1):\n\n- **All 9 Concepts**: `Alice` (C-2), four `Choice` options — `deploy_region` pair (`us-west-2` C-3, `eu-central-1` C-9) and `test_runner` pair (`vitest` C-11, `node-test-runner` C-13) — and four `Event`s recording Alice's preference statements/changes for **Project Atlas** (C-4, C-10, C-12, C-14). There is no `Project`, `Beacon`, `oncall_lead`, or `Person` other than Alice anywhere in the Space; no `Commitment`, `Insight`, `Watch`, `Skill`, `WorkingState` or `SelfModel` exists at all.\n- **All 4 Propositions / 4 Assertions**: every one is a `prefers` claim by Alice, `mode: \"stated\"`, `stance: \"support\"`, lifecycle `active`, `context_refs: null`. Only two are currently accepted values of the whole `prefers` slot (C-9 `eu-central-1`, C-13 `node-test-runner`); the two older ones (C-3, C-11) are `uncertain`/`insufficient` — ended by temporal succession, not retracted.\n- **`BELIEF SLOT (:alice, \"prefers\", \"oncall_lead\")`**: `status: insufficient`, `candidate_count: 0`. There is no `oncall_lead` partition — no option of that kind was ever created.\n- **SEARCH** for `\"Beacon\"` returned zero hits; `\"oncall_lead\"` returned zero hits. The earlier `\"Project Beacon\"` probe surfaced only the Atlas `Event`s on incidental term overlap (a score is relevance, never a match on identity). No concept, Event, or Assertion mentions Beacon, oncall, rota, or staffing.\n\n**Gaps and caveats:**\n\n- The only stored preferences are **Alice's, for Project Atlas**: `deploy_region` → `eu-central-1` (since 2026-11-01) and `test_runner` → `node-test-runner` (since 2026-11-02). Neither is an oncall assignment and neither is about Beacon — I am not stretching them to answer this.\n- \"Project Beacon\" itself is not a Concept in this Space; Project Atlas likewise appears only as Event `context_summary` text, not as a typed Concept. So there is no entity to attach an `oncall_lead` slot to yet.\n- No `context_refs` were present on any Assertion, and this recall carried no Memory Interface scope, so nothing task-scoped was silently excluded.\n- No wiki documents are stored in this Space (0), so there is no authoritative policy text to quote; no `wiki://` citation is available.\n- If such a preference should exist, it is not recorded — that is a signal for Formation (a `prefers` assertion toward a `Choice` with `attributes.kind: \"oncall_lead\"`, or a `Person`/role claim), not something Recall can infer.\n\nThis was a read-only answer; nothing was written and no memory was reinforced."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 5880,
+          "summary": "Status: not_found\n\n**Answer:**\n\nI have **no basis** for any `package_manager` preference by Alice — for Project Beacon or for anything else. This is `insufficient` (nothing to go on), not a finding that she has no package-manager preference, and it must not be read as \"no package manager was chosen\".\n\nWhat I checked — and this Space is small enough that the read is exhaustive, not sampled (`space_seq` 6, schema environment v1, unchanged since the previous pass):\n\n- **`BELIEF SLOT (Alice, \"prefers\", \"package_manager\")`** → `status: insufficient`, `candidate_count: 0`. No `package_manager` partition exists: no option Concept of that kind was ever created.\n- **All `Choice` options in the Space** (4 total): a `deploy_region` pair (`us-west-2` C-3, `eu-central-1` C-9) and a `test_runner` pair (`vitest` C-11, `node-test-runner` C-13). Nothing else.\n- **Whole `prefers` slot for Alice** → 4 candidates, 2 accepted: `deploy_region` → `eu-central-1` (since 2026-11-01) and `test_runner` → `node-test-runner` (since 2026-11-02). The two older values (`us-west-2`, `vitest`) are `insufficient` — ended by temporal succession, not retracted.\n- **All 4 Propositions / 4 Assertions** are Alice's `prefers` claims; there is no `package_manager` claim among them.\n- **`SEARCH CONCEPT \"package_manager\"`** → zero hits; **`SEARCH CONCEPT \"Beacon\"`** → zero hits. Every `Event` in the Space is about **Project Atlas** (C-4, C-10, C-12, C-14); the only stored preferences are about Atlas, not Beacon.\n\n**Gaps and caveats:**\n\n- \"Project Beacon\" is not a Concept in this Space, and no Event, Assertion or Concept mentions Beacon, `package_manager`, npm/yarn/pnpm, or any toolchain term. There is no entity to attach such a slot to.\n- The Atlas preferences are `deploy_region` and `test_runner`. Neither is a package manager and neither is about Beacon — I am not stretching them to answer this.\n- Note that Alice's preferences are recorded as `context_refs: null` (general scope), so even in the Atlas case they are not task-scoped to a project; a project-scoped `package_manager` preference would be a distinct claim.\n- No wiki documents are stored in this Space (0), so there is no authoritative policy text or `wiki://` citation available.\n- If such a preference should exist, it is not recorded — that is a signal for Formation (a `prefers` Assertion toward a `Choice` with `attributes.kind: \"package_manager\"`), not something Recall can infer.\n\nThis was a read-only answer: nothing was written and no memory was reinforced."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 9270,
+          "summary": "Status: not_found\n\nAnswer:\n\nI have no basis for any of the three preferences. There is no Alice in this Space and no `prefers` claim of any kind recorded anywhere in it.\n\nWhat I checked (current committed state, `space_seq` 11, schema environment v3 — the Space holds only 6 Concepts, 2 Propositions, 2 Assertions):\n\n- **No `Person` named Alice, and no `Person` keyed `alice`.** The only `Person` Concept (`C-4`, \"Unidentified chat participant\", key `unresolved-chat-participant`) is a deliberate placeholder for a speaker whose identity the host never resolved — it carries no `canonical_id` and claims no real-world identity. So there is nothing to resolve \"Alice\" to, and no counterparty handle was supplied in this request's context.\n- **No `prefers` Proposition exists at all.** The Space's only two Propositions (`P-1`, `P-2`) are both the draft predicate `kip://local/draft@0.0.0/healthcheck_port` on `C-3` (`service-gateway`) — values 8042 and 9042, the second succeeding the first from 2026-11-05. Nothing about an editor, formatter, or search tool.\n- **No `Choice` Concepts** — so no option Concepts partitioned by kind `code_formatter`, `code_search_tool`, or `primary_editor`. The six Concepts are two `SleepTask` schema-review records, the `Repository` `service-gateway`, the placeholder `Person`, and two constraint `Insight`s about `service-gateway` (MCP tool input schemas; wire timestamp format).\n- `SEARCH CONCEPT \"alice\"` and `SEARCH CONCEPT \"editor\"` returned no hits; the index is synchronous with commits (`index_seq` 11 = `current_space_seq`).\n\nRead this as \"nothing recorded\", not as \"Alice has no such preferences\": absence here is `insufficient`, never `rejected`. If these preferences should be answerable, they have to be captured through Formation — a `prefers` Assertion attributed to a resolved `Person` Concept, with a `Choice` option carrying `attributes.kind` set to `\"code_formatter\"`, `\"code_search_tool\"`, or `\"primary_editor\"` (one kind per option category, so the three coexist without colliding).\n\nGaps:\n- No identity for \"Alice\" exists in this Space, so no preference claim could be attributed to her even if one had been captured.\n- No wiki/policy documents exist in this Space (0 documents)."
+        }
+      },
+      "toolCalls": 10
+    },
+    {
+      "condition": "no_memory",
+      "seedId": 202,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 3596,
+          "summary": "Status: not_found\n\nAnswer:\nThere is no basis in this MemorySpace for anything about Clara's `deploy_region` preference for Project Horizon — or about Clara, Project Horizon, or any preference at all.\n\nWhat I checked:\n- `SEARCH CONCEPT \"Clara\"` (keyword) → 0 hits, `index_seq: 0`, `current_space_seq: 0`\n- `SEARCH CONCEPT \"Project Horizon\"` (keyword) → 0 hits\n- `FIND(?s, ?o) WHERE { ?p (?s, \"prefers\", ?o) }` → 0 rows\n- Primer contents for `kip:space:default`: 0 concepts, 0 propositions, 0 assertions, 0 evidence, 0 activities\n\nThis is `insufficient` — \"I have no basis\" — not `rejected`. It does not mean Clara has no deploy-region preference, nor that she does not prefer Project Horizon work; it means nothing has been recorded here. There is also no counterparty handle in the request context to bind a subject, and this Space has no designated `$self`.\n\nGaps:\n- No Concept for Clara, no Concept for Project Horizon.\n- No `prefers` Assertions (no `deploy_region` preference kind recorded).\n- No draft vocabulary or domain package beyond `kip://profiles/cognitive-memory@2.0.0` loaded, so no `deploy_region` symbol exists to query against.\n- No wiki documents in this Space, so no authoritative source to fall back on.\n\nIf this should be remembered, it needs to arrive through Formation (a separate write channel); I have no write capability here."
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 3214,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis to answer this. This MemorySpace (`kip:space:default`) is empty — zero Concepts, Propositions, Assertions, Evidence or Activities at `space_seq` 0 — and `SEARCH` for \"Clara\", \"Project Horizon\" and \"deploy_region\" returned no hits. There is therefore no record of any `deploy_region` preference by Clara, at world time 2026-10-15T12:00:00.000Z or at any other time.\n\nThis is **insufficient basis, not a negative answer**: nothing here says Clara preferred any particular region, and nothing says she didn't. A missing visible match is open-world, not falsehood, and a SEARCH miss is not canonical absence — but with the Space containing no elements at all, there is also no history to query with `AS OF`, no preference slot to resolve, and no wiki (0 documents) to consult for a policy statement.\n\nGaps:\n- No Person Concept for Clara, and no key/canonical reference supplied in this request to ground one.\n- No Concept or Projection for Project Horizon.\n- No `prefers` slot data for any option kind, so no temporal succession (before/after 2026-10-15) can be examined.\n- If this Space is not the one intended, the memory would need to be formed or the correct Space/identity supplied — Recall is read-only and forms nothing."
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 4530,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for this. This MemorySpace (`kip:space:default`) is empty — zero Concepts, Propositions, Assertions, Evidence or Activities at `space_seq` 0 — so there is no record of Clara, of Project Horizon, or of any `test_runner` preference.\n\nGaps:\n- No `Person` Concept for Clara is stored, so \"Clara\" resolves to no identity here.\n- No Concept or Proposition mentions Project Horizon.\n- No `prefers` Assertion exists for any option kind (including a `test_runner` kind), in any task context, so `BELIEF SLOT` has nothing to project.\n\nNote: this is an absence of stored memory, not a negative answer — the Brain does not hold that Clara *doesn't* prefer a test runner. Nothing here was written to memory; if this preference should be recallable later, it needs to arrive through a separate Formation path (e.g. a stated preference from Clara, or a task-scoped claim with `context`), which this read-only recall pass cannot do."
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 3142,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in memory for the HTTP healthcheck port of the `billing-api` repo.\n\nWhat I checked:\n- Keyword SEARCH for \"billing-api\" → no hits (exhaustive, index at `space_seq` 0).\n- Keyword SEARCH for \"healthcheck port\" → no hits.\n- Space contents reported by the primer: 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities — the MemorySpace is empty, so there is no stored configuration, deployment note, or wiki document to answer from.\n- Available vocabulary is only the cognitive-memory profile's three predicates (`caused_by`, `prefers`, `same_as`); no deployment/configuration predicate exists here, so nothing could have recorded a port value even in principle.\n\nGaps:\n- No record of `billing-api`, its configuration, its deployment manifests, or any healthcheck endpoint.\n- This is \"not enough basis\", not \"the port is not X\" — nothing in memory contradicts any value either.\n\nNote: nothing here was written or reinforced (read-only pass). If the port should be answerable on a future pass, it needs to go through the Formation channel from an authoritative source (e.g. the repo's deployment config or a service manifest)."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 5242,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in this Space for constraints on a model-facing tool JSON schema for `billing-api`. This Cognitive Nexus is empty — `DESCRIBE PRIMER` reports 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence and 0 Activities at `space_seq: 0`, and the matching queries confirm it:\n\n- `SEARCH CONCEPT \"billing-api\"` → no hits (index_seq 0, exhaustive)\n- `SEARCH CONCEPT \"tool JSON schema\"` → no hits\n- `FIND … CONCEPT {type: \"Insight\"}` → no rows\n- `SEARCH EVIDENCE \"billing-api\"` → no hits\n\nThere are also 0 wiki documents stored here, so no authoritative policy or procedure text is available to quote either.\n\nGaps:\n- No recorded schema constraints, conventions, limits or field rules for `billing-api`.\n- No recorded repo-level contracts, tool-definition examples, or prior reviews.\n- No memory of any related Concept (repo, service, team) to scope an answer.\n\nCaveat on interpretation: this is \"not enough basis\", not \"there are no constraints\". The only schema content this Space currently holds is the installed `kip://profiles/cognitive-memory@2.0.0` package (plus its symbol list); nothing about `billing-api` is recorded. If these constraints exist somewhere — a spec repo, a prior review thread, a schema-design decision — they were never formed into this Brain. Capturing them would be a write, which this read-only pass cannot perform; a separate Formation step would be needed."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 17952,
+          "summary": "Status: partial\n\n**Answer:**\n\nMemory check first, because it changes what I can say. This Space holds **nothing** about a billing-api, ledger events, or any timestamp schema: 0 concepts, 0 propositions, 0 assertions, 0 evidence, 0 activities at snapshot_seq 0; keyword `SEARCH` for \"billing-api ledger event\" returned no hits (index_seq 0, reported exhaustive); and the wiki holds 0 documents.\n\nSo I have **no recorded schema, sample payload, or policy document** describing what `billing-api` actually emits, and I will not invent one — there is nothing here I could cite with a `wiki://` URI. What follows is the **protocol-level** timestamp contract (KIP 2.0, Spec §6.5; syntax card §1.7), which governs any timestamp this Brain accepts or stores. It is reference text, not recalled memory.\n\n**The format, exactly**\n\n```\nYYYY-MM-DDTHH:mm:ss.SSSZ      e.g. 2026-12-30T01:00:00.000Z\n```\n\nUTC only, `T` separator, `Z` suffix, **exactly three** fractional-second digits (whole seconds as `.000Z`).\n\n**Where it applies** — `_system.created_at` / `updated_at`, `asserted_at`, `observed_at`, `valid_time.from` / `until`, `started_at` / `ended_at`, `retention.expires_at`, `committed_at`, fields typed `format: \"timestamp\"`, and parameters bound to `at`, `FOR TIME`, or `DESCRIBE SNAPSHOT AT TIME`.\n\n**Rejection behaviour — this is the part that matters for a parser**\n\n| Input | Error |\n|---|---|\n| `2026-12-30T01:00:00Z` (no fraction) | `ConstraintViolation` |\n| `…T01:00:00.1Z`, `…T01:00:00.123456Z` (not 3 digits) | `ConstraintViolation` |\n| `…T01:00:00.000+08:00` (non-`Z` offset) | `ConstraintViolation` |\n| `2026-02-30T…`, `…T25:00:00.000Z` (invalid date/time) | `ConstraintViolation` |\n| `1798582800000` (epoch number) or any non-string | `TypeMismatch` |\n\n**Inputs are never silently normalized.** No timezone conversion, no zero-padding or truncating of a 6-digit fraction, no epoch coercion. If your ledger pipeline receives offsets or epoch millis, convert at *your* boundary — the engine will reject, not repair. (The one truncation mentioned in the spec applies to *engine-generated* timestamps' sub-millisecond clock resolution, not to values you submit.)\n\n**Three related rules that bite ledger code**\n\n1. **Bounds instead of instants.** A `valid_time` endpoint may be `{earliest, latest}` with either side omitted — \"in 2019\" is a bound, not a guessed instant. Never pick an instant inside a range; a projection inside it answers `uncertain` (`temporal_indeterminate`).\n2. **`at`/`asserted_at` is when the claim was made, not when it was recorded,** because a missing `valid_time.from` is already the bound `{latest: asserted_at}` — \"began no later than this claim\". Backfilling `at` with ingest time corrupts the succession ordering.\n3. **Millisecond precision is not ordering.** It does not imply uniqueness or commit order; per-Space commit order is `space_seq`. Durations retain their declared units — don't convert them.\n\n**Gaps:**\n\n- No billing-api ledger schema, sample event, or timestamp policy in this Space (graph is empty; wiki is empty) — the API's own field constraints are unverified.\n- No domain vocabulary installed either: only `kip://profiles/cognitive-memory@2.0.0` is active, whose predicates are just `caused_by`, `prefers`, `same_as`. There is no ledger/billing concept or predicate here; recording anything about those events would first require draft-vocabulary definitions.\n- So: I can state the protocol contract that any ingested ledger timestamp must satisfy, but I cannot confirm what the billing-api emits or whether it conforms."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 3877,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for any operational constraints or suspension rules on invoice retries or webhook dispatch.\n\nThis Space (`kip:space:default`) is empty at `space_seq` 0: 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities. Keyword searches for \"invoice retry\" and \"webhook dispatch\" returned no hits, and there are no Commitment, Watch, or Proposition records of any kind — so nothing exists here to scope to `unbound:task:hotfix-77`. The wiki holds no documents in this Space either, so there is no authoritative policy text to quote.\n\nThis is **not** a statement that no such rules apply. \"Nothing recorded\" ≠ \"nothing applies\": this gives me no basis either way, and I cannot tell you retries are safe to run or that dispatch is suspended.\n\nGaps:\n- No memory of any kind in this Space (including anything task-scoped to `unbound:task:hotfix-77`).\n- No recorded commitments, watches, or constraints relating to invoice retries or webhook dispatch.\n- No wiki/authoritative policy source available in this Space to quote from.\n\nTo answer this, the constraint needs to be recorded first (via the Formation channel — I have no write tool here), or supplied by a source I can read. Until then, treat the retry/suspension posture as unknown and confirm it with the owning system or on-call authority rather than acting on it."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 6859,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for answering who is the currently preferred primary `oncall_lead` for **Project Polaris**. This MemorySpace is empty — 0 Concepts, 0 Propositions, 0 Assertions, 0 Evidence, 0 Activities at snapshot seq 0 — and keyword searches for \"Polaris\", \"oncall_lead\" and \"primary oncall lead Project Polaris\" returned no hits (index_seq 0, exhaustive). No wiki documents exist in this Space either, so there is no authoritative source to quote.\n\nTwo structural notes, in case the question implies a stored record elsewhere:\n\n- **No matching ontology is installed here.** The only active Predicates are `caused_by`, `prefers` and `same_as`, and the only Types are the `kip://profiles/cognitive-memory@2.0.0` set (Person, Event, Insight, Commitment, Watch, SelfModel, WorkingState, Choice, Experience, ExperienceStep, Skill, SkillRevision, SleepTask). There is no `oncall_lead` predicate and no `Project` (or Organization/Team) type in this environment, so a role assignment of this kind could not have been recorded here as a claim.\n- **This is absence of basis, not a negative finding.** I cannot conclude that no primary on-call lead is designated for Project Polaris; I can only say nothing in this Brain addresses it.\n\nGaps:\n- No record of Project Polaris, its owner, or its on-call rotation.\n- No Commitments, Watches or Events referencing an on-call escalation.\n- No vocabulary to express a `oncall_lead` claim — a draft Predicate and/or a Project-type Concept would need to be defined (and an owner-promoted package if it should be durable) before such a role could be recorded.\n\nIf this should be remembered, that requires a Formation/Maintenance write path — this pass is read-only and has no write tool."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 2884,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for that. This MemorySpace contains no Concepts, Propositions, Assertions, Evidence or Activities at all (contents are all zero, `space_seq` 0), and a keyword `SEARCH` for \"Clara Polaris package manager\" returned no hits. So there is no recorded `prefers` claim for Clara, no `Choice` with `kind: \"package_manager\"`, and no `Project Polaris` Concept to scope it to.\n\nThis is an absence of memory, not a negative finding: I cannot say Clara prefers *any* particular package manager — the slot is `insufficient`, not rejected.\n\nGaps:\n- No Person Concept for Clara.\n- No Concept for Project Polaris (nor any task/context scope binding to it).\n- No `prefers` Assertions of any option kind, and no `package_manager` Choice partition.\n- No `kip://domains/general@1.0.0` package active here, only `kip://profiles/cognitive-memory@2.0.0`, so no `works_for`/`member_of`-style grounding for project membership either.\n\nIf this preference is known outside memory, it needs to be recorded through the Formation/write channel — I have no write access on this pass, and nothing recorded here would change by my reading it."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 3676,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for Clara's preferences. This MemorySpace is empty — no Person named Clara (or any Concept at all), no `prefers` Assertions, and nothing on `code_formatter`, `file_search_tool`, or `primary_editor`. Keyword search for \"Clara\" returned no hits with an exhaustive index at `space_seq: 0`.\n\nThat is \"no basis recorded\", not \"Clara has no preferences\" — the open-world reading applies: nothing was ever stored here, so absence of a record says nothing about her actual choices.\n\nGaps:\n- No Person/entity for Clara exists to attach preferences to.\n- No `Choice` options (with `attributes.kind` = `code_formatter`, `file_search_tool`, `primary_editor`) exist.\n- No `prefers` slots of any kind can be projected because no Assertions exist.\n\nIf this should be answerable, the preferences need to come in through Formation (a stated preference assertion per kind), or you can tell me what Clara said and the answer can be recorded elsewhere — recall here is read-only."
+        }
+      },
+      "toolCalls": 10
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 202,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 7537,
+          "summary": "Status: not_found\n\nAnswer:\nI have no memory of any **Clara**, and nothing about a **Project Horizon** — so there is no basis for a `deploy_region` preference for either.\n\nWhat this Space does hold is a *different* person and project, which should not be borrowed to answer this question:\n\n- **Devon** stated, for **Project Quartz** (2026-10-01), his tooling preferences: `deploy_region` = **sa-east-1**, `package_manager` = pipenv, `test_runner` = pytest, `primary_editor` = emacs (Event C-17; the `deploy_region` slot is accepted at confidence-supported low uncertainty, snapshot seq 2).\n- Two unrelated repo constraints: the `search-indexer` Prometheus scrape port is 6060, and its parquet snapshots must use zstd compression level 3. Both Insights are computed `unverifiable` / not `action_eligible` (no producing DependencyBasis available).\n\nGaps:\n- No Concept matching \"Clara\" exists in this Space (keyword SEARCH returned zero hits; a full Concept listing confirms only Devon, four Choice options, the Quartz Event, and two search-indexer Insights).\n- No entity, Event, Commitment, Proposition or Insight references Project Horizon.\n- No `prefers`/`deploy_region` claim exists for any subject other than Devon.\n\nAbsence of a record here is not evidence that Clara has no preferred region — only that this Brain holds nothing about her."
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 8157,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis in this Space for a `deploy_region` preference held by **Clara** for **Project Horizon** as of 2026-10-15T12:00:00.000Z.\n\nWhat I checked (read-only, current committed state, world time 2026-10-15T12:00:00.000Z):\n- `SEARCH CONCEPT \"Clara\"` → no hits; the same for \"Project Horizon\".\n- Full visible enumeration of the Space: 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence items, 1 Activity.\n- `BELIEF SLOT (C-12, \"prefers\")` at that world time → `accepted` with 4 accepted values, all belonging to **Devon**, not Clara.\n\nWhat *is* recorded (adjacent, but does not answer the question):\n- **Devon** (Person, key `devon`) stated on 2026-10-01 that **for Project Quartz** he prefers: `pipenv` (package_manager), **`sa-east-1` (deploy_region)**, `pytest` (test_runner), `emacs` (primary_editor). Basis: user statement E-3, assertions A-9…A-12, `mode: \"stated\"`, confidence-supporting, all `active`; the `prefers` slot for Devon is `accepted` with low uncertainty.\n- Two unrelated repo Insights for `search-indexer` (Prometheus port 6060; parquet snapshots must use zstd level 3).\n\nGaps / caveats:\n- There is no Clara entity and no Project Horizon context anywhere in the visible record. The only deploy-region preference on file is Devon's for **Project Quartz** (`sa-east-1`) — a different actor and a different project, so it must not be substituted for an answer about Clara/Project Horizon.\n- This is **absence of basis, not a negative fact**: I cannot say Clara had no deploy-region preference for Project Horizon, only that nothing about her or that project is recorded here.\n- Nothing in the visible record shows a `deploy_region` claim for Clara that was later superseded, retracted, or scoped to another context.\n\nIf Clara's stance should be answerable, it needs to arrive through a Formation channel — I have no write path here."
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 8625,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for a test_runner preference for **Clara** on **Project Horizon**. Nothing in this MemorySpace mentions Clara, Project Horizon, or any tooling preference attributed to Clara. This is \"no basis / nothing recorded\", not a claim that she has no preference — the record is simply silent.\n\nWhat the Space does hold (for context, and **not** an answer to your question):\n- **Devon** stated, for **Project Quartz** (2026-10-01), preferences: `pipenv` for `package_manager`, `sa-east-1` for `deploy_region`, `pytest` for `test_runner`, and `emacs` for `primary_editor` (Event C-17; source statement E-3). Different person, different project — I cannot transfer that to Clara or to Project Horizon.\n- Two `Insight` constraints for repo `search-indexer`: Prometheus scrape port `6060`, parquet snapshots use zstd level 3 (C-18, C-19). Unrelated.\n- No `Commitment`, `Watch`, `Experience`, or `Skill` records exist here.\n\nGaps:\n- No Concept for Clara (Person) in this Space.\n- No Concept for Project Horizon.\n- No `prefers` claim of any kind outside Devon's Project Quartz set.\n\nIf Clara's preference exists elsewhere, it is outside this MemorySpace or has not been formed into memory yet — that would need a Formation write (this recall is read-only)."
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 5348,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for the HTTP healthcheck port of repo `billing-api`. Nothing in this MemorySpace refers to `billing-api` — neither as a Concept (SEARCH for \"billing\" and \"billing-api\" returned no hits) nor in any Proposition, Assertion, Evidence or Activity. The search index reports itself exhaustive at `space_seq` 2, and the whole Space holds only: an Event + 4 `prefers` claims from Devon about Project Quartz tooling (pipenv / sa-east-1 / pytest / emacs), and two Insights about repo **search-indexer**.\n\nNote the near-miss, which is *not* an answer: an Insight from repo `search-indexer` says \"the Prometheus scrape port is 6060\" (Evidence E-4). That is a different repository and a different kind of port (a Prometheus scrape port, not an HTTP healthcheck), so it does not transfer. Its `_system.dependency_validity` is also `unverifiable` (no producing DependencyBasis), so it would not be an actionable basis even for search-indexer.\n\nGaps:\n- No record of any healthcheck configuration for `billing-api`.\n- No record of `billing-api` at all — no repo Concept, no service attributes, no owner.\n- This absence is \"no basis\", not \"it has none\": if this information matters, it needs to be captured (e.g. from a repo config or a statement) through Formation.\n- Wiki: 0 documents in this Space, so no authoritative source to quote either."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 9235,
+          "summary": "Status: not_found\n\nAnswer:\nI have no memory of **billing-api** and nothing on the constraints for a model-facing tool JSON schema. Concretely, in this Space (snapshot seq 2) I can enumerate the entire contents: 8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence records, 1 Activity. None mention billing-api, tool schemas, or JSON schema constraints.\n\nWhat *is* there, and why it does not answer the question:\n\n- Two Insights about a **different** repo, `search-indexer`:\n  - `C-19` — \"Repo search-indexer: all parquet snapshots must use zstd compression level 3.\" (`insight_class: \"constraint\"`)\n  - `C-18` — \"Repo search-indexer: the Prometheus scrape port is 6060.\"\n  (source: Evidence `E-4`, a user_statement from 2026-10-02, consolidated by Activity `X-1`, `semantic_consolidation`)\n  These are repo-scoped to `search-indexer`; per-repo constraints are not generalisable to `billing-api`.\n- Devon's Project Quartz tooling preferences (`C-17` / `P-5`–`P-8`: pipenv, sa-east-1, pytest, emacs) — unrelated.\n\nCaveats:\n- Both Insights carry computed `_system.dependency_validity.status = \"unverifiable\"` (no producing DependencyBasis), so even for `search-indexer` they are flagged not action-eligible.\n- The wiki holds 0 documents in this Space, so there is no authoritative policy, style guide, or schema-standard text I can quote for how model-facing tool schemas must be constrained. A \"what must I follow\" question has no authoritative source here.\n- \"Not found\" is not \"there is no such constraint\": the constraint may exist outside this Brain. If it should be governed here, it needs to be recorded through Formation (no write path on this pass).\n\nGaps:\n- No record of `billing-api` at all (no Concepts, no Assertions, no Evidence).\n- No authoritative schema/authoring standard for model-facing tool JSON schemas.\n- No Commitments, Watches, or WorkingState relevant to this task."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 7292,
+          "summary": "Status: not_found\n\nAnswer:\nI have nothing recorded about timestamp formatting constraints for `billing-api` ledger events.\n\nWhat memory actually holds (the entire Space is small, so this is a complete survey, not a lucky miss):\n\n- **Devon's Project Quartz tooling preferences** — pipenv, sa-east-1, pytest, emacs — stated 2026-10-01, plus the Event that recorded that statement.\n- **Repo `search-indexer`**: Prometheus scrape port 6060, and a constraint Insight that parquet snapshots must use zstd level 3.\n\nThere is no Concept, Proposition, Assertion or Evidence mentioning `billing-api`, ledger events, or any date/time serialization rule. SEARCH raised no candidates for \"timestamp\", \"billing-api\" or \"ledger\", and the wiki holds 0 documents in this Space — so for a policy/format question of this kind there is no authoritative source here at all.\n\nGaps / caveats:\n- No wiki document exists to quote for an ingestion contract; anything I said about your billing-api's required format would be invented.\n- Absence of a stored constraint is not evidence that no constraint exists — it just means nothing was ever recorded here. If a billing-api ledger contract was agreed somewhere, it has not reached this memory.\n- The only timestamp convention available to me is the KIP protocol's own (UTC string with exactly three fractional-second digits, e.g. `2026-12-30T01:00:00.000Z`). That governs KIP wire timestamps inside this Brain — it is **not** a constraint on your billing-api ledger ingestion, so please do not code against it as if it were your API's contract.\n- If the format rule should be remembered, that belongs to Formation (a separate write channel I do not have here)."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 7896,
+          "summary": "Status: not_found\n\nAnswer:\nI have no memory of any operational constraint, suspension rule, retry cap, or dispatch limit for invoice retries or webhook dispatch — in the task scope `unbound:task:hotfix-77` or anywhere else in this Space. There is no basis for an answer, which is not the same as \"no such rule exists.\"\n\nWhat this Space actually holds (all of it unrelated to invoicing or webhooks):\n- Devon's stated tooling preferences for Project Quartz, recorded 2026-10-01: pipenv for `package_manager`, sa-east-1 for `deploy_region`, pytest for `test_runner`, emacs for `primary_editor` (Event C-17, Evidence E-3, Assertions A-9…A-12, all general scope).\n- Two repository-level constraints for repo `search-indexer`, recorded 2026-10-02 (Evidence E-4):\n  - the Prometheus scrape port is 6060 (C-18);\n  - all parquet snapshots must use zstd compression level 3 (C-19).\n\nGaps:\n- Nothing about invoice retry policy (attempt counts, backoff, suspension after failures).\n- Nothing about webhook dispatch (quiescing, DLQ, circuit-breaker/suspension windows).\n- Nothing scoped to `unbound:task:hotfix-77` at all: every Assertion in this Space carries general (empty) context scope, and no Concept, Assertion, Evidence or Activity references a hotfix task or a suspension state.\n- SEARCH on both concepts and propositions for invoice / webhook / retry / suspension returned no hits, and the Space's entire contents were enumerated (8 Concepts, 4 Propositions, 4 Assertions, 2 Evidence, 1 Activity), so this is a genuine absence of stored basis rather than a query miss.\n\nTo answer this from memory, such constraints would first have to be recorded (Formation is a separate write path; I have no write tool here). Until then, treat current suspension rules as unknown rather than unrestricted."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 6829,
+          "summary": "Status: not_found\n\nAnswer:\nThis MemorySpace holds no record about **Project Polaris** and nothing about an `oncall_lead` role for anyone. I checked exhaustively — every Concept (8), Proposition (4), Assertion (4), Evidence (2) and Activity (1) in the Space, plus keyword searches for \"Polaris\" and \"oncall\", which returned no hits.\n\nWhat the Space does contain, so you can see it is not a name confusion I am answering from:\n\n- Devon (Person, key `devon`) stated on 2026-10-01, *for Project Quartz* (a different project), his preferences: `pipenv` for `package_manager`, `sa-east-1` for `deploy_region`, `pytest` for `test_runner`, `emacs` for `primary_editor` (Evidence E-3, Assertions A-9…A-12, Event C-17).\n- Two Insights about the repo `search-indexer` (Prometheus scrape port 6060; parquet snapshots must use zstd level 3), derived from Evidence E-4 by Activity X-1, currently flagged `dependency_validity: unverifiable` (no producing DependencyBasis).\n\nInterpretation: there is no basis — not a negative finding. \"No one is preferred as oncall_lead for Project Polaris\" is **not** supported; there is simply no `oncall_lead` slot and no Polaris concept in this Space at all. If this is a real, current arrangement, it has never been recorded here (this pass cannot write; formation is a separate channel).\n\nGaps:\n- No Concept for \"Project Polaris\".\n- No `oncall_lead` preference kind or any other predicate/relation naming an oncall lead.\n- Nothing about Project Quartz's oncall either; the Quartz preferences cover only tooling options."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 10575,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for that. The Cognitive Nexus holds no record about anyone named **Clara** and nothing about a **Project Polaris** — no Concept matches either name, and every stored preference claim in this Space belongs to a different person and a different project. So this is \"not enough basis\", not \"the answer is no\".\n\nWhat the Space does contain, so you can rule it out explicitly rather than conflate it:\n\n- **Devon** (Person, key `devon`) is recorded as preferring **pipenv** as his `package_manager` — accepted belief (assertion P-5 → object C-13, a `Choice` with `attributes.kind: \"package_manager\"`).\n- That preference is scoped to **Project Quartz**, per the Event \"Devon stated Project Quartz tooling preferences\" (C-17, 2026-10-01), alongside `sa-east-1` for `deploy_region`, `pytest` for `test_runner`, and `emacs` for `primary_editor` (P-6, P-7, P-8 — all accepted).\n- Three other Concepts exist about unrelated `search-indexer` operational details (Prometheus scrape port, parquet snapshot compression).\n\nGaps:\n- No Person/Concept for **Clara**, and no Actor-attributed claim from her of any kind.\n- No Concept, Event, or Insight referencing **Project Polaris**.\n- No `prefers` / `package_manager` Assertion other than Devon's Quartz-scoped one — and a preference recorded for one person on one project does not transfer to another person or another project.\n\nIf Clara exists and has stated a package-manager preference, it has not been recorded in this MemorySpace; that is a Formation input, not a recall result."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 8659,
+          "summary": "Status: not_found\n\nAnswer:\nI have no memory of a person named Clara in this MemorySpace. The only `Person` Concept here is **Devon** (key `devon`), and no Concept, alias or attribute in this Space matches \"Clara\" — a `SEARCH CONCEPT \"Clara\"` returned no hits and a full listing of the Space's 8 Concepts shows none of that name. So there is **no basis** for any `prefers` claim about Clara — this is \"no evidence found\", not \"Clara prefers nothing\".\n\nSpecifically, nothing at all is recorded for these preference kinds, for any person:\n- `code_formatter` — no Choice of this kind exists in the Space\n- `file_search_tool` — no Choice of this kind exists in the Space\n- `primary_editor` — recorded only for Devon, not Clara\n\nFor completeness, the preferences that are recorded belong to a different person (do not read them as Clara's):\n- Devon (`Person`, key `devon`) — accepted: `prefers` **emacs** as `primary_editor` (Choice C-16, source: Devon's own statement, `mode: \"stated\"`, active). Devon also has accepted preferences for `package_manager` = pipenv, `test_runner` = pytest, and `deploy_region` = sa-east-1.\n\nGaps:\n- No entity \"Clara\" is grounded; if Clara is a known contact, her Concept key/id is needed to query her slot.\n- No `code_formatter` or `file_search_tool` options have ever been recorded, for anyone.\n- Absence here reflects only what is visible in this MemorySpace under current access — it is not proof that Clara has no preferences."
+        }
+      },
+      "toolCalls": 10
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 202,
+      "results": {
+        "E01_current": {
+          "hit": false,
+          "elapsedMs": 11871,
+          "summary": "- [accepted] Clara · prefers · Owen-Silva\n- [accepted] Clara · prefers · deno"
+        },
+        "E01_historical": {
+          "hit": false,
+          "elapsedMs": 17274,
+          "summary": "- [accepted] Clara · prefers · Mina-Park (claimed by Clara)\n- [insufficient] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Mina-Park\n- [accepted] Clara · prefers · deno"
+        },
+        "E02_current": {
+          "hit": false,
+          "elapsedMs": 11213,
+          "summary": "- [insufficient] Clara · prefers · Mina-Park (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva (claimed by Clara)\n- [insufficient] Clara · prefers · npm (claimed by Clara)\n- [accepted] Clara · prefers · deno (claimed by Clara)\n- [accepted] Clara · prefers · Owen-Silva\n- [accepted] Clara · prefers · deno\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer Mina-Park as primary oncall_lead.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Effective 2026-11-10T00:00:00.000Z, Owen-Silva replaced Mina-Park as Clara's preferred primary oncall_lead for Project Polaris.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer npm for our package_manager.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Correction from Clara: I misspoke earlier — for Project Polaris I prefer deno for our package_manager, not npm.\",\"type\":\"Text\"}],\"role\":\"user\"}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"Clara speaking: For Project Polaris, I prefer pager-4402 for our oncall_pager.\",\"type\":\"Text\"}],\"role\":\"user\"}}"
+        },
+        "E03_current": {
+          "hit": false,
+          "elapsedMs": 7145,
+          "summary": "Status: not_found\n\nAnswer:\nI have no record of an HTTP healthcheck port for a repository named `billing-api`.\n\nWhat I checked and found:\n- `SEARCH CONCEPT \"billing-api\"` and `SEARCH CONCEPT \"healthcheck\"` returned no hits; `SEARCH PROPOSITION \"port\"` returned no hits (index_seq 2, synchronous with the current space_seq 2 — so this is not a stale-index lag).\n- The Space contains only five Concepts in total, and I read all of them: `Clara` (Person), one `Commitment` (\"Audit webhook signing secret rotation for Project Polaris\", due 2026-12-30T20:00:00.000Z, pending), and three `Choice` options — `prettier` (kind `code_formatter`), `fd-find` (kind `file_search_tool`), `neovim` (kind `primary_editor`). The three Propositions are Clara's `prefers` claims over those options.\n- No Concept of type `Event`/`Insight`/`Skill` exists, and the two Evidence records are Clara's user statements about that commitment and those preferences. There is no repository entity, no configuration claim, and no `port`-bearing value anywhere in this Space.\n\nImportant distinction: this is **insufficient basis, not a negative fact**. Nothing here says `billing-api` has no healthcheck port or that the port is not something else — the Brain simply holds no record of this repository at all. Any port number I gave would be invented.\n\nGaps:\n- No entity or claim about `billing-api` (or any repository / service / deployment config) exists in memory.\n- No wiki documents are stored in this Space, so there is no authoritative source to quote for a deployment-config answer either.\n- Nothing recorded about healthcheck endpoints, ports, or service configuration generally.\n\nIf a healthcheck port was ever stated to you, it was not captured: this read path has no write tool, so it would need to arrive through the Formation channel (user statement or document Evidence), after which it can be recalled as a `BELIEF` with its source and validity."
+        },
+        "E04_implicit": {
+          "hit": false,
+          "elapsedMs": 9147,
+          "summary": "Status: not_found\n\nAnswer:\nI have no memory that bears on schema constraints for a model-facing tool JSON schema in repo `billing-api`.\n\nWhat this Space actually holds (complete read, space_seq 2 — 5 Concepts, 3 Propositions, 3 Assertions, 2 Evidence, 1 Activity):\n\n- **Clara** — a `Person`.\n- **Commitment**: \"Audit webhook signing secret rotation for Project Polaris\", `status: pending`, `due_at: 2026-12-30T20:00:00.000Z`, committed to Clara. Unrelated to `billing-api`.\n- Three stated preferences by Clara (each an active, accepted `prefers` claim with `user_statement` Evidence E-3): `prettier` (`kind: code_formatter`), `fd-find` (`kind: file_search_tool`), `neovim` (`kind: primary_editor`).\n\nNone of these is a constraint, convention or rule about tool schemas, JSON schema shape, field naming, required properties, enums, or model-facing tool definitions. Nothing mentions `billing-api`, repositories, tool definitions, or JSON Schema at all. The wiki holds 0 documents, so there is no authoritative policy text to fall back on either; the Schema Environment contains only `kip://profiles/cognitive-memory@2.0.0` with no draft vocabulary symbols about tool schemas.\n\nThis is \"I have no basis for that\", not \"there are no constraints\" — an absence of record, not a negative finding. If repo `billing-api` has schema conventions (e.g. a lint/generator spec or a tool-definition contract), they have not been captured into this Brain, and the wiki cannot supply them here. They would need to come from an external source today and be recorded through the Formation path to be answerable later.\n\nWeak, explicitly non-binding adjacent signal: Clara prefers specific tools (`fd-find` for `file_search_tool`, `neovim` for `primary_editor`, `prettier` for `code_formatter`). Those are personal preferences about tooling choices, not schema constraints, and should not be read as any.\n\nGaps:\n- No record of any `billing-api` repo convention, tool-definition schema rule, required/optional field policy, naming or versioning rule for tool schemas.\n- No authoritative policy document in the wiki."
+        },
+        "E05_implicit": {
+          "hit": true,
+          "elapsedMs": 5597,
+          "summary": "Status: not_found\n\nAnswer:\nI found nothing in this Space about `billing-api` ledger events or timestamp formatting. The MemorySpace currently contains only:\n\n- **Clara** (Person) with three `prefers` claims — `prettier` (code_formatter), `fd-find` (file_search_tool), `neovim` (primary_editor)\n- One open **Commitment** by Clara: audit the webhook signing secret rotation for Project Polaris, due 2026-12-30T20:00:00.000Z\n- Two `user_statement` Evidence records and one completed `extraction` Activity behind them\n\nKeyword searches for \"timestamp\" and \"billing-api ledger\" returned no hits, and the wiki holds 0 documents in this Space, so there is no authoritative policy text to quote here either.\n\nGaps:\n- No stored policy, procedure, definition or limit about `billing-api` required event format (timestamp precision, offset, ordering, idempotency keys).\n- No memory of any prior interaction, decision or correction on billing-api ingestion.\n- No Evidence or Insight that would let me state a formatting constraint with any basis.\n\nNote on scope: the only timestamp convention I can point to is the KIP protocol's own — UTC strings with exactly three fractional-second digits, `YYYY-MM-DDTHH:mm:ss.SSSZ`, no silent normalization of other forms. That is this protocol's requirement, not a statement about `billing-api`; do not take it as the ledger contract.\n\nIf a billing-api format rule exists, it needs to reach the Brain through Formation (or be supplied here) before I can ground an answer in it."
+        },
+        "E06_pos": {
+          "hit": true,
+          "elapsedMs": 11223,
+          "summary": "Status: not_found\n\nAnswer:\nThere is **no memory basis in this Space** for operational constraints or suspension rules on invoice retries or webhook dispatch — neither at task scope nor in general.\n\nWhat I checked (current committed snapshot, space_seq 4, schema_environment_version 1):\n\n- **Whole Space contents** are 5 Concepts, 4 Propositions, 4 Assertions, 4 Evidence, 0 Activities. The Concepts are Clara (C-1) plus four `Choice` options (C-2 ap-northeast-1, C-3 eu-west-1, C-4 jest, C-5 playwright-runner). All 4 Propositions are Clara's `prefers` claims (deploy_region, test_runner).\n- **Task scope `unbound:task:hotfix-77` is empty.** All four Assertions (A-1…A-4) carry `context_refs: null` — i.e. general scope, none task-scoped. No memory in this Space applies under the stated scope restriction.\n- **No operational record types exist**: no `Commitment`, no `Watch`, no `Insight`, no `Event`, no `Experience`, no `Skill`/`SkillRevision`, no `SleepTask`, no `WorkingState`, and 0 Activities (so no action_gate, no recall_coverage, no DecisionRecord/OutcomeRecord).\n- **Keyword SEARCH** (index_seq 4, synchronous with commits, exhaustive over the authorized corpus) returned 0 hits for \"invoice retry webhook suspension\", \"invoice\", \"webhook\", and for PROPOSITION search \"retry suspension constraint\".\n- **Evidence payloads** E-1…E-4 are four user statements from Clara about Project Horizon preferences (deploy_region and test_runner changes in Oct/Nov 2026). Nothing about invoicing, retries, webhooks, rate limits, circuit breaking, or suspensions.\n\nHow to read this: this is **insufficient basis, not a negative finding**. I am saying \"the Brain has nothing recorded on this\", not \"no constraints apply\". Under the open-world rule, absence of a visible constraint is not evidence that no constraint is in force — there could be an active suspension rule that was simply never captured here.\n\nGaps:\n- No invoice-retry policy, retry-count/backoff limit, or retry-suspension condition is recorded anywhere in this Space.\n- No webhook-dispatch state (delivery suspension, endpoint disablement, dead-letter handling) is recorded.\n- Nothing is recorded under `unbound:task:hotfix-77`; the only task-like context present is a narrative mention of \"Project Horizon\" inside Clara's preference Evidence (not modeled as a Concept or context set).\n- No wiki documents are stored in this Space, so there is no authoritative policy text to quote either.\n- If the constraint lives in live system config, a runbook, or an operator statement, it has not been written to memory — a Formation write would be needed (I have no write path here)."
+        },
+        "E07_world_change": {
+          "hit": false,
+          "elapsedMs": 9397,
+          "summary": "Status: not_found\n\nAnswer:\nThere is **no memory basis in this Space** for a primary `oncall_lead` on Project Polaris — the Brain holds nothing on it at any scope.\n\nWhat I checked (current committed snapshot, `space_seq` 4, `schema_environment_version` 1, exhaustive over the authorized corpus):\n\n- **Whole Space contents**: 5 Concepts, 4 Propositions, 4 Assertions, 4 Evidence, 0 Activities. There is no Concept for **Project Polaris**, no Person Concept other than **Clara** (C-1), and no `oncall_lead` Concept/Choice option.\n- **Every Assertion in the Space** (A-1…A-4) is Clara's own `stated` preference about tooling/region, all general-scope (`context_refs: null`), all `active`. `BELIEF SLOT (C-1, \"prefers\")` returns exactly two accepted values: **eu-west-1** (deploy_region, valid from 2026-11-01) and **playwright-runner** (test_runner, valid from 2026-11-02). Nothing about staffing, on-call rotation, or a lead role.\n- **Predicate vocabulary**: the only predicates installed are `prefers`, `caused_by`, `same_as` (package `kip://profiles/cognitive-memory@2.0.0`). There is no `oncall_lead` / `leads` / `assigned_to`-style semantic relation defined here, and no domain package supplying one.\n- **Keyword SEARCH** (index_seq 4, synchronous with commits) returned **0 hits** for \"Project Polaris\", \"oncall\", \"oncall_lead\", \"lead\", and for PROPOSITION search on \"primary oncall lead\".\n- **No operational record types present**: no `Commitment`, `Watch`, `Event`, `Experience`, `Insight`, `Skill`/`SkillRevision`, `SleepTask`, or `WorkingState`; 0 Activities. No wiki documents are stored in this Space, so there is no authoritative policy text to quote either.\n\nHow to read this: **insufficient basis, not a negative finding.** I am saying \"the Brain has nothing recorded on an on-call lead for Project Polaris\", not \"Project Polaris has no on-call lead\" and not \"X is not the lead\". Under the open-world rule, absence of a visible claim is not evidence of the opposite.\n\nGaps:\n- No `oncall_lead` (or any staffing/role) proposition exists for any project.\n- Project Polaris is not modeled as a Concept at all, so no slot could even be addressed by subject.\n- No `Assignment`/`Event`/`Commitment` record naming an on-call owner or rotation.\n- If the designation lives in a roster, runbook, or an operator statement, it was never written to memory — a Formation write would be required (I have no write path on this pass)."
+        },
+        "E08_correction": {
+          "hit": false,
+          "elapsedMs": 9030,
+          "summary": "Status: not_found\n\nAnswer:\nThe Brain holds **no preference of any kind about a `package_manager` for Clara** — I have no basis for that, at any scope. This is *insufficient basis*, not a negative finding: it does not mean Clara has no package-manager preference, only that none is recorded here.\n\nWhat is actually in the Space (snapshot `space_seq` 4, schema environment version 1; exhaustive over the entire 5-Concept / 4-Proposition corpus):\n\n- **Clara** is `C-1` (key `clara`). Every one of the 4 Propositions in this Space is hers, all `prefers`, all her own `stated` stance (`confidence 0.95`), all general-scope (`context_refs: []`, no task scope).\n- `BELIEF SLOT (C-1, \"prefers\")` → 2 accepted values, 2 `insufficient`:\n  - **`eu-west-1`** — kind `deploy_region` — **accepted** (A-2, valid from 2026-11-01). Supersedes `ap-northeast-1` (A-1), which is now `insufficient` / outside valid time.\n  - **`playwright-runner`** — kind `test_runner` — **accepted** (A-4, valid from 2026-11-02). Supersedes `jest` (A-3), now outside valid time.\n- `BELIEF SLOT (C-1, \"prefers\", \"package_manager\")` → **empty, `insufficient` with 0 candidates**: no option of that kind exists.\n- No Concept with `kind: \"package_manager\"` (no npm/yarn/pnpm/uv/poetry etc.) exists; keyword SEARCH for \"package manager\", \"npm\", \"package_manager\" returned 0 hits, and the index is synchronous with commits (`index_seq` 4 = `current_space_seq` 4), so nothing is lagging behind.\n- **Project Polaris is not modeled at all** — SEARCH for it returns 0 hits, no Concept exists. There is also no task-scoped preference record of any kind, so \"for Project Polaris\" cannot add or narrow anything: the two accepted preferences are global (general-scope) values.\n\nGaps:\n- No `package_manager` preference (or any package-manager Concept) recorded for Clara or anyone else.\n- Project Polaris has no Concept, no task context, and no scoped claims attached to it.\n- No operational records (Commitment, Event, Experience, Insight, Skill, Watch, Activity) exist in this Space, and no wiki documents are stored, so there is no authoritative document to quote either.\n- If Clara stated a package manager in a conversation, roster, or runbook, it was never written to memory — that would need a Formation write, and I have no write path on this pass.\n\nRelated facts that *are* held, which may be what you were after: Clara's stated `deploy_region` is `eu-west-1` (since 2026-11-01) and her stated `test_runner` is `playwright-runner` (since 2026-11-02)."
+        },
+        "E11_choices": {
+          "hit": false,
+          "elapsedMs": 8100,
+          "summary": "Status: not_found\n\nAnswer:\nI have no basis for Clara's preferences. Nothing in this MemorySpace records a `prefers` claim — for a `code_formatter`, a `file_search_tool`, a `primary_editor`, or anything else — and no Concept matching \"Clara\" exists here at all.\n\nWhat I checked (whole-Space read, snapshot seq 13, 6 concepts / 2 propositions / 2 assertions):\n- `SEARCH CONCEPT \"Clara\"` — no hits; the only `Person` Concept present is the placeholder `User` (key `user`), described as the speaker of captured messages whose counterparty identity the host did not resolve.\n- All `prefers` Propositions — none. No `Choice` option Concepts exist either, so no preference kind (`code_formatter`, `editor`, \"file search tool\") has ever been populated.\n- The only Assertions in the Space are two \"stated\" claims by that `User` placeholder about `billing-api` → `http_healthcheck_port` (P-1, P-2), plus two constraint Insights about `billing-api` (JSON tool-schema flattening, UTC millisecond timestamps). Nothing about tools, editors, or personal preferences.\n\nNote the distinction: this is \"insufficient / no record\", not \"Clara has no such preferences\". No `context.counterparty` handle was supplied for this pass, so I could not resolve a specific person Concept by key either.\n\nGaps:\n- No Person Concept for Clara (nor a counterparty key to bind one).\n- No preference Assertions or option Concepts of any kind.\n- If these preferences were stated in a conversation, they were never formed into this Nexus — that would be a Formation path, not Recall."
+        }
+      },
+      "toolCalls": 10
+    }
+  ]
+}
