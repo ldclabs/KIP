@@ -1,0 +1,18 @@
+{
+  "name": "kip-memory",
+  "displayName": "KIP 2.0 Persistent Memory",
+  "description": "Native KIP 2.0 cognitive persistent memory for Antigravity backed by Anda Brain and @ldclabs/kip-mcp.",
+  "version": "0.3.0",
+  "author": {
+    "name": "LDC Labs",
+    "url": "https://github.com/ldclabs/KIP"
+  },
+  "homepage": "https://github.com/ldclabs/KIP",
+  "repository": "https://github.com/ldclabs/KIP",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Recall active project constraints, preferences, and open commitments from KIP memory",
+    "Record our architectural decision and coding constraints in persistent KIP memory",
+    "Revise the outdated deployment configuration in KIP memory as a world_change"
+  ]
+}

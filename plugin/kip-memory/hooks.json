@@ -1,0 +1,18 @@
+{
+  "kip-memory-lifecycle": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/session-start.mjs",
+        "timeout": 30
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/stop-observe.mjs",
+        "timeout": 15
+      }
+    ]
+  }
+}

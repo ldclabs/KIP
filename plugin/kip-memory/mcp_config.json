@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kip-memory": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/hooks/mcp-entry.mjs"]
+    }
+  }
+}
