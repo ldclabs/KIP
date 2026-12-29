@@ -4,7 +4,7 @@ Four kinds of evidence live here, and none stands in for another:
 
 | Evidence | What it is | Where |
 | --- | --- | --- |
-| Engine suite | 494 cases in 31 fixtures (1 fixture / 3 cases `pending_engine`). At anda-db `9e5a067` (491-case baseline), Rust passed all 491 and kip-do in workerd passed 489 with two capability skips. | `engine-suite/`, `--suite engine` |
+| Engine suite | 495 cases in 31 fixtures (no pending fixtures). Rust passes all 495 and kip-do in workerd passes 493 with two capability skips (`capsule_import`). | `engine-suite/`, `--suite engine` |
 | Vectors | 344 parent-suite vectors in prose, 31 cognitive vectors, 21 Memory Interface scenarios and 17 reliability scenarios; the last three sets ship as JSON harness vectors | `KIP-2.0-*-Tests.md`, `vectors/` |
 | Contract oracles and models | Small executable models of projection, succession, time bounds, dependency validity, learning, processing barriers and attention; bounded formal models | `reference/`, `vectors/cognitive-contracts.json`, `../formal/` |
 | Behavioral evaluation | Held-out, budgeted Brain experiments | `../brain/BrainEvaluation.md` (report status `not_run` until measured) |

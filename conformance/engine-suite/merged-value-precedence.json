@@ -1,7 +1,6 @@
 {
   "name": "merged-value-precedence",
-  "status": "pending_engine",
-  "description": "Value-grouped kip:memory-default precedence (§21.13): merged Propositions resolving to the same canonical object pool eligible support so a losing rival never marks an older same-value Proposition outranked, and prevailed_over records only rivals eliminated at the deciding rule.",
+  "description": "Value-grouped kip:memory-default precedence (§21.13): merged Propositions resolving to the same canonical object pool eligible support so a losing rival never marks an older same-value Proposition outranked, BELIEF SLOT accepted_values deduplicates merged Propositions to their canonical surviving Concept (§47.3), and prevailed_over records only rivals eliminated at the deciding rule.",
   "packages": [
     {
       "format": "KIP-Schema-Package",
@@ -90,6 +89,16 @@
         ]
       },
       "vectors": ["CORE-020", "EPI-033", "MEM-029"]
+    },
+    {
+      "name": "BELIEF SLOT accepted_values deduplicates merged Propositions to their canonical surviving Concept",
+      "command": "FIND(?slot.status, ?slot.accepted_values, ?v.id) WHERE { ?slot BELIEF SLOT (:alice, \"prefers\", \"editor\") ?v CONCEPT {type: \"Choice\", key: \"editor:vim\"} } FOR TIME \"2026-09-20T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\", context_refs: [:ctx_work]}",
+      "expect": {
+        "result": [
+          ["accepted", [{"id": "C:<1>"}], "C:<1>"]
+        ]
+      },
+      "vectors": ["CORE-020", "MEM-028", "MEM-029"]
     },
     {
       "name": "multi-rule frontier winner records only rivals eliminated at its deciding rule in prevailed_over",

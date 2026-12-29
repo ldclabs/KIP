@@ -6,8 +6,14 @@ Explicit user instructions take precedence over this guidance.
 
 ## Agent Workflow
 
-- Work independently as the current agent. Do not spawn or delegate work to
-  subagents.
+- For routine, self-contained edits, work directly as the current agent without
+  unnecessary delegation. Multi-agent workflows and subagents (`/boost`,
+  `/teamwork`, `/swarm`, `run_workflow`, or explicit user authorization) are
+  encouraged for complex architecture reviews, cross-layer workstreams,
+  independent read-only invariant/conformance verification, and iterative
+  evaluation loops. Prevent concurrent overlapping edits to shared files, and
+  serialize digest or generated-artifact updates (`update-digests.mjs`,
+  `vocabulary-card.mjs`) in a single coordinating agent.
 - Before editing, run `git status --short`, confirm the current branch, and
   inspect existing diffs in the files you intend to change. Preserve the user's
   existing work; do not overwrite or revert unrelated files or changes.
@@ -24,15 +30,19 @@ Explicit user instructions take precedence over this guidance.
 KIP is the Knowledge Interaction Protocol: a cognitive state protocol for Agent
 memory. The repository contains the KIP 2.0 normative draft, reference Brain
 policies, grammars, schemas, conformance artifacts, bounded models, a TypeScript
-language toolkit and a VS Code extension.
+language toolkit, a native KIP 2.0 MCP server, an Agent Skill, and a VS Code
+extension.
 
 This repository does not implement a production Cognitive Nexus or the complete
 Brain service. Those live in the sibling projects
 [anda-db](https://github.com/ldclabs/anda-db) and
 [anda-brain](https://github.com/ldclabs/anda-brain). Use their actual code when a
 task needs implementation evidence; do not infer their capabilities from this
-repository's specification or model tests. Change downstream repositories only
-when they are included in the requested scope.
+repository's specification or model tests. By default, edit only this
+repository; when a task, multi-repository workspace, or iterative dogfooding
+loop explicitly includes sibling checkouts (`../anda-db`, `../anda-brain`),
+coordinate changes across the stack, keep pinned KIP commit/package digests
+synchronized, and run each affected repository's real test and adapter suites.
 
 ## Sources of truth and layout
 
@@ -58,6 +68,9 @@ when they are included in the requested scope.
 - `packages/kip-lang/`: lexer, parser, syntax AST, formatter, diagnostics,
   executable AST lowering, canonical JSON and host helpers. It does not execute
   KIP or supply an authorization boundary.
+- `packages/kip-mcp/` and `skill/kip-memory/`: native KIP 2.0 Memory Interface
+  MCP server (`@ldclabs/kip-mcp`, built on `kip-lang`'s `MemorySession`) and the
+  reusable Agent Skill (`skill/kip-memory/SKILL.md`).
 - `packages/vscode-kip/`: editor integration consuming `kip-lang`.
 - `conformance/`: the executable engine suite, fixtures, portable vectors,
   reference models, adapter runners and digest tooling. See
@@ -117,7 +130,7 @@ Never use `oneOf`, `anyOf` or `allOf` in a model-facing schema: function
 definitions such as `v1/FunctionDefinition*.json` and
 `v1/brain/RecallFunctionDefinition.json`, MCP tool input schemas such as the
 zod schemas of `v1/mcp/kip-mcp-server`, and their 2.0 counterparts in
-`anda-db/rs/anda_kip`. Anthropic rejects them at the top level of a tool's
+`packages/kip-mcp` and `anda-db/rs/anda_kip`. Anthropic rejects them at the top level of a tool's
 `input_schema` and fails the whole request with a 400 (a top-level `oneOf` on
 `execute_kip` once broke every Brain pass on Claude); strict modes reject them
 anywhere. Use a type list (`"type": ["string", "object"]`, `["string", "null"]`)
@@ -149,8 +162,10 @@ node conformance/update-digests.mjs
 node conformance/vocabulary-card.mjs --write
 ```
 
-`brain/KIPVocabulary.md` is generated from the two Schema packages and is English
-only; regenerate it rather than editing it.
+`brain/KIPVocabulary.md`, `brain/KIPVocabulary-basic.md` and
+`packages/vscode-kip/src/vocabulary.generated.ts` are generated from the two
+Schema packages and `profiles/memory-bundles.json` (English only); regenerate
+them rather than editing them by hand.
 
 Do not regenerate digests merely to hide an unexplained integrity failure. Do not
 hand-edit `dist/`, packaged VSIX files or other build output.
@@ -166,6 +181,33 @@ correction is not blocked until an engine has implemented the uncorrected
 behavior; the release requires every fixture verified by a real engine.
 Corrections, simplifications, clarifications and new evidence do not need that
 gate. When in doubt, prefer removing or merging a contract over adding one.
+
+## Iterative optimization and dogfooding loops
+
+When running autonomous or multi-round loops (`/goal`, `Orchestrator`, `/boost`,
+`/teamwork`) to improve KIP as live Agent memory:
+
+- **No self-grading (`Outcome Evidence` over `agent_statement`).** Never declare
+  an iteration or completion criterion satisfied by prose inspection or
+  synthetic mocks alone. Anchor every claim to replayable external evidence:
+  conformance suites (`engine`, `memory`, `interface`, `reliability`), real
+  `BrainEvaluation.md` measurements (recall precision, `correction` /
+  `world_change` / `misrecorded` separation, vocabulary hygiene, token budget
+  and p50/p95 latency), or end-to-end host-memory traces against a live engine
+  and Brain.
+- **Attribute bottom-up before touching the protocol.** Diagnose and fix
+  failures at the lowest responsible layer first:
+  1. Host integration, lifecycle hooks, session barriers, `@ldclabs/kip-mcp`
+     tool ergonomics and `skill/kip-memory/`;
+  2. Brain policies, prompts, role cards (`brain/*.md`) and Brain query/intake
+     planning (`anda-brain`);
+  3. Engine indexing, query execution and storage (`anda-db`);
+  4. Normative KIP 2.0 protocol/schema contracts **last** — preferring
+     simplification, clarification, or merging over new surface area, and
+     strictly obeying the **Scope gate**.
+- **Keep iterations atomic and observable.** Record a clear failure hypothesis,
+  minimal targeted fix, and before/after verification per round so an observer
+  can audit progress cleanly without untangling mixed speculative edits.
 
 ## Documentation and translations
 
@@ -191,8 +233,13 @@ pnpm --filter @ldclabs/kip-lang test
 # Only for an explicitly English-only task; skips mirror comparison.
 KIP_DOC_LANG=en pnpm --filter @ldclabs/kip-lang test
 
-# Current schema lock and artifact integrity.
+# MCP server tests (pretest builds kip-lang and kip-mcp).
+pnpm --filter @ldclabs/kip-mcp test
+
+# Current schema lock, generated vocabulary cards and documentation integrity.
 node conformance/update-digests.mjs
+node conformance/vocabulary-card.mjs
+node conformance/check-docs.mjs
 
 # Bounded formal models and contract checks.
 bash formal/run.sh

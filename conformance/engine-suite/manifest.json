@@ -12,11 +12,11 @@
       "ts/kip-do test/conformance.test.ts",
       "KIP conformance/engine-runner.mjs"
     ],
-    "verified_against": "The suite of KIP 2c6f42d, 491 cases in 30 fixtures, in each engine's own harness at the recorded anda-db revision. The Rust Nexus passed all 491. kip-do in workerd passed 489 and skipped the two cases requiring capsule_import. The portable runner last ran at anda-db e9c4959.",
-    "verified_head": "9e5a06786faa4c6cabc21640c902915494e31ee2"
+    "verified_against": "The suite of KIP 1120547, 495 cases in 31 fixtures, in each engine's own harness at the recorded anda-db revision. The Rust Nexus passed all 495. kip-do in workerd passed 493 and skipped the two cases requiring capsule_import. The portable runner last ran at anda-db e9c4959.",
+    "verified_head": "01c8e47f59f2e53fe4abb0e9acac07f6f5a98b32"
   },
   "fixtures": 31,
-  "cases": 494,
+  "cases": 495,
   "revised_on_import": [
     {
       "fixture": "core-truth-neutrality.json",
@@ -159,11 +159,9 @@
     },
     {
       "fixture": "merged-value-precedence.json",
-      "change": "Added three pending_engine cases for §21.13 value-grouped kip:memory-default precedence across merged Concepts and deciding-rule prevailed_over attribution."
+      "change": "Added four cases for §21.13 value-grouped kip:memory-default precedence across merged Concepts, §47.3 canonical deduplicated BELIEF SLOT accepted_values, and deciding-rule prevailed_over attribution; verified by both engines at anda-db 01c8e47 and cleared pending_engine."
     }
   ],
   "not_yet_covered": "The portable engine suite still lacks cases for a Principal holding only propose_schema, exposure erasure across Principals, and a space_seq check around Capsule export. Attention recall belongs to the separate Memory Interface suite.",
-  "pending_engine": [
-    "merged-value-precedence"
-  ]
+  "pending_engine": []
 }

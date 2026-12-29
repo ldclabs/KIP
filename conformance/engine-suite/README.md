@@ -40,9 +40,12 @@ anda-db `e9c4959`, including the original 15 cases in `preview-and-search.json`.
 At anda-db `9e5a067` both engines ran the suite of KIP `2c6f42d` (491 cases in 30
 fixtures) in their own harnesses: the Rust Nexus passed all 491 cases, and kip-do
 in workerd passed 489 and skipped the two cases requiring Capsule import.
-`merged-value-precedence.json` adds 3 `pending_engine` cases for §21.13
-value-grouped `kip:memory-default` precedence across merged Concepts and
-deciding-rule `prevailed_over` attribution (494 cases in 31 fixtures total).
+`merged-value-precedence.json` adds 4 cases for §21.13 value-grouped
+`kip:memory-default` precedence across merged Concepts, §47.3 canonical
+deduplicated `BELIEF SLOT` `accepted_values`, and deciding-rule `prevailed_over`
+attribution (495 cases in 31 fixtures total, all verified by both engines at
+anda-db `01c8e47`: the Rust Nexus passes all 495, and kip-do in workerd passes
+493 and skips the two cases requiring Capsule import).
 
 ## Case shape
 
