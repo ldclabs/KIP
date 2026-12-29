@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -56,7 +57,7 @@ function freePort() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function startBrain(tmpDir, llmEnv) {
+async function startBrain(tmpDir, llmEnv, extraEnv = {}) {
   if (!existsSync(ANDA_BRAIN_BIN)) {
     throw new Error(`Missing anda_brain binary at ${ANDA_BRAIN_BIN}`)
   }
@@ -79,7 +80,8 @@ async function startBrain(tmpDir, llmEnv) {
       MODEL_FAMILY: llmEnv.MODEL_FAMILY,
       MODEL_API_BASE: llmEnv.MODEL_API_BASE,
       MODEL_NAME: llmEnv.MODEL_NAME,
-      MODEL_API_KEY: llmEnv.MODEL_API_KEY
+      MODEL_API_KEY: llmEnv.MODEL_API_KEY,
+      ...extraEnv
     },
     stdio: ['ignore', 'ignore', 'pipe']
   })
@@ -138,6 +140,48 @@ function runHook(pluginDir, scriptName, payload, envExtra, timeout = 45000) {
     stderr: res.stderr,
     elapsedMs: Date.now() - started
   }
+}
+
+function runHookAsync(pluginDir, scriptName, payload, envExtra, timeout = 45000) {
+  const started = Date.now()
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [`./hooks/${scriptName}`], {
+      cwd: pluginDir,
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        PLUGIN_ROOT: pluginDir,
+        ...envExtra
+      },
+      stdio: ['pipe', 'pipe', 'pipe']
+    })
+    let stdout = ''
+    let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      reject(new Error(`runHookAsync timeout (${timeout}ms) for ${scriptName}: ${stderr}`))
+    }, timeout)
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString()
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString()
+    })
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      reject(err)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve({
+        status: code,
+        stdout,
+        stderr,
+        elapsedMs: Date.now() - started
+      })
+    })
+    child.stdin.end(JSON.stringify(payload))
+  })
 }
 
 class StdioMcpClient {
@@ -1159,6 +1203,436 @@ async function main() {
       assert.equal(stopDaemon.status, 0, stopDaemon.stderr)
       const stoppedObj = JSON.parse(stopDaemon.stdout)
       assert.equal(stoppedObj.healthy, false, 'Daemon should be stopped after brain-daemon.mjs stop')
+    }
+
+    // 8. Phase-3 production realism checks:
+    //    (a) Stop hook defers `fullyIdle: false` mid-turn background-task pauses (0 cursor advance,
+    //        0 wasted Formation passes) and collapses mid-turn progress blurbs on final completion;
+    //    (b) SessionStart & Stop skip child subagent conversations (`ConversationService/GetConversation`
+    //        `parentConversationId` + offline `.system_generated/messages` / transcript fallback)
+    //        without polluting `routing.json` or workspace memory;
+    //    (c) Unnamed workspace user turns bind canonical `workspace_user`, produce structured
+    //        `propositions > 0`, leak zero `:msg1`/`:msg2` handles, and return `status: "succeeded"`
+    //        + `action_eligible: true` on `recall(mode: "action")` over first-hand `Insight`s;
+    //    (d) `anda_brain local` autonomously runs background sleep Maintenance after idle window
+    //        (refreshing `WorkingState` and closing fulfilled `Commitment`s without manual POST).
+    const sleepTmpDir = mkdtempSync(path.join(os.tmpdir(), 'kip-memory-autosleep-'))
+    const sleepDataDir = path.join(sleepTmpDir, 'plugin-data')
+    const sleepWsPath = path.join(sleepTmpDir, 'workspaces', 'nebula-service')
+    mkdirSync(sleepWsPath, { recursive: true })
+    const sleepSpaceId = 'agy_nebula_service'
+    const sleepBrain = await startBrain(sleepTmpDir, llmEnv, {
+      BRAIN_AUTO_SLEEP_IDLE_MS: '1200',
+      BRAIN_AUTO_SLEEP_TICK_MS: '250'
+    })
+
+    // Mock Antigravity language_server ConversationService/GetConversation
+    const lsLookupIds = []
+    const lsServer = http.createServer((req, res) => {
+      let raw = ''
+      req.on('data', (c) => (raw += c))
+      req.on('end', () => {
+        if (req.url === '/product.v1.ConversationService/GetConversation') {
+          const parsed = JSON.parse(raw || '{}')
+          const cid = String(parsed.conversationId || '')
+          lsLookupIds.push(cid)
+          const isChild = cid.startsWith('subagent-')
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(
+            JSON.stringify({
+              id: cid,
+              metadata: {
+                rootConversationId: 'root-nebula-1',
+                ...(isChild ? { parentConversationId: 'root-nebula-1' } : {})
+              }
+            })
+          )
+          return
+        }
+        res.writeHead(404).end()
+      })
+    })
+    await new Promise((resolve) => lsServer.listen(0, '127.0.0.1', resolve))
+    const lsAddr = `127.0.0.1:${lsServer.address().port}`
+
+    let sleepMcp = null
+    try {
+      const sleepHookEnv = {
+        PLUGIN_DATA: sleepDataDir,
+        KIP_BRAIN_BASE_URL: sleepBrain.baseUrl,
+        ANTIGRAVITY_LS_ADDRESS: lsAddr,
+        KIP_HOOK_DEBUG: '1'
+      }
+
+      // 8a. Root SessionStart establishes routing.json (`activeConversationId = root-nebula-1`)
+      const rootStart = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'session-start.mjs',
+        { conversationId: 'root-nebula-1', workspacePaths: [sleepWsPath] },
+        sleepHookEnv
+      )
+      assert.equal(rootStart.status, 0, rootStart.stderr)
+      const routingBeforeSub = JSON.parse(readFileSync(path.join(sleepDataDir, 'routing.json'), 'utf8'))
+      assert.equal(routingBeforeSub.activeConversationId, 'root-nebula-1')
+      assert.equal(routingBeforeSub.activeSpaceId, sleepSpaceId)
+
+      // 8b. Child subagent SessionStart + Stop (via ConversationService/GetConversation AND offline fallback)
+      const subBrainDir = path.join(sleepTmpDir, 'brain', 'subagent-offline-audit')
+      const subLogsDir = path.join(subBrainDir, '.system_generated', 'logs')
+      const subMsgDir = path.join(subBrainDir, '.system_generated', 'messages')
+      mkdirSync(subLogsDir, { recursive: true })
+      mkdirSync(subMsgDir, { recursive: true })
+      writeFileSync(
+        path.join(subMsgDir, 'msg-parent-1.json'),
+        JSON.stringify({
+          id: 'msg-parent-1',
+          recipient: 'subagent-offline-audit',
+          sender: 'root-nebula-1',
+          renderDetails: { messageTitle: 'Message from Parent Agent' },
+          content: 'Audit repository read-only.'
+        })
+      )
+      const subTxPath = path.join(subLogsDir, 'transcript.jsonl')
+      writeFileSync(
+        subTxPath,
+        [
+          {
+            step_index: 0,
+            source: 'SYSTEM',
+            type: 'SYSTEM_MESSAGE',
+            status: 'DONE',
+            created_at: '2026-12-29T15:00:00Z',
+            content: '[Message] timestamp=2026-12-29T15:00:00Z sender=root-nebula-1 Audit request'
+          },
+          {
+            step_index: 1,
+            source: 'MODEL',
+            type: 'PLANNER_RESPONSE',
+            status: 'DONE',
+            created_at: '2026-12-29T15:00:05Z',
+            content: 'INTERNAL_SUBAGENT_AUDIT_CANARY_9912: PASS - 0 DEFECTS'
+          }
+        ]
+          .map((l) => JSON.stringify(l))
+          .join('\n') + '\n'
+      )
+
+      // Online LS detection (`subagent-online-1`)
+      const subStartOnline = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'session-start.mjs',
+        { conversationId: 'subagent-online-1', workspacePaths: [sleepWsPath] },
+        sleepHookEnv
+      )
+      assert.deepEqual(JSON.parse(subStartOnline.stdout), {})
+      const subStopOnline = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'subagent-online-1',
+          workspacePaths: [sleepWsPath],
+          transcriptPath: subTxPath,
+          terminationReason: 'NO_TOOL_CALL',
+          fullyIdle: true
+        },
+        sleepHookEnv
+      )
+      assert.deepEqual(JSON.parse(subStopOnline.stdout), { decision: 'allow' })
+      assert.ok(
+        lsLookupIds.includes('root-nebula-1') && lsLookupIds.includes('subagent-online-1'),
+        `Expected online ConversationService/GetConversation lookups, got: ${JSON.stringify(lsLookupIds)}`
+      )
+
+      // Offline LS fallback detection (`ANTIGRAVITY_LS_ADDRESS` unreachable)
+      const offlineLsEnv = {
+        ...sleepHookEnv,
+        ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:1',
+        ANTIGRAVITY_APP_DATA_DIR: sleepTmpDir
+      }
+      const subStartOffline = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'session-start.mjs',
+        { conversationId: 'subagent-offline-audit', workspacePaths: [sleepWsPath] },
+        offlineLsEnv
+      )
+      assert.deepEqual(JSON.parse(subStartOffline.stdout), {})
+      const subStopOffline = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'subagent-offline-audit',
+          workspacePaths: [sleepWsPath],
+          transcriptPath: subTxPath,
+          terminationReason: 'NO_TOOL_CALL',
+          fullyIdle: true
+        },
+        offlineLsEnv
+      )
+      assert.deepEqual(JSON.parse(subStopOffline.stdout), { decision: 'allow' })
+
+      const routingAfterSub = JSON.parse(readFileSync(path.join(sleepDataDir, 'routing.json'), 'utf8'))
+      assert.equal(
+        routingAfterSub.activeConversationId,
+        'root-nebula-1',
+        'Child subagents must never overwrite activeConversationId in routing.json'
+      )
+      assert.equal(
+        existsSync(path.join(sleepDataDir, 'cursors', 'subagent-online-1.json')),
+        false,
+        'Online subagent must not create a cursor file'
+      )
+      assert.equal(
+        existsSync(path.join(sleepDataDir, 'cursors', 'subagent-offline-audit.json')),
+        false,
+        'Offline-detected subagent must not create a cursor file'
+      )
+
+      // 8c. `fullyIdle: false` mid-turn deferral + final turn capture with unnamed workspace_user
+      const rootTxPath = path.join(sleepTmpDir, 'root-nebula.jsonl')
+      const rootBaseLines = [
+        {
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          status: 'DONE',
+          created_at: '2026-12-29T16:00:00Z',
+          content:
+            '<USER_REQUEST>\n在 nebula-service 项目里：我平时跑 Rust 测试偏好用 cargo-nextest；架构铁律：RPC handler 严禁直接拼接裸 SQL 字符串，必须统一走 sqlx 参数化绑定；另外记个待办：在 2026-12-31T12:00:00.000Z 之前完成 nebula-tls-rotation 证书切换验收。\n</USER_REQUEST>'
+        },
+        {
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          status: 'DONE',
+          created_at: '2026-12-29T16:00:10Z',
+          content: 'PROGRESS_BLURB_CANARY_1: cargo test 仍在后台运行，结果未出，继续等待唤醒。'
+        },
+        {
+          step_index: 2,
+          source: 'SYSTEM',
+          type: 'SYSTEM_MESSAGE',
+          status: 'DONE',
+          created_at: '2026-12-29T16:00:20Z',
+          content: 'Background task still running notification'
+        },
+        {
+          step_index: 3,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          status: 'DONE',
+          created_at: '2026-12-29T16:00:22Z',
+          content: 'PROGRESS_BLURB_CANARY_2: 全量编译仍在运行，结果未出。'
+        }
+      ]
+      writeFileSync(rootTxPath, rootBaseLines.map((l) => JSON.stringify(l)).join('\n') + '\n')
+
+      for (const step of [1, 2]) {
+        const pausedStop = await runHookAsync(
+          INSTALLED_PLUGIN,
+          'stop-observe.mjs',
+          {
+            conversationId: 'root-nebula-1',
+            workspacePaths: [sleepWsPath],
+            transcriptPath: rootTxPath,
+            terminationReason: 'NO_TOOL_CALL',
+            continuationActive: false,
+            fullyIdle: false
+          },
+          sleepHookEnv
+        )
+        assert.equal(pausedStop.status, 0, `pausedStop ${step} failed: ${pausedStop.stderr}`)
+        assert.deepEqual(JSON.parse(pausedStop.stdout), { decision: 'allow' })
+      }
+      const rootCursorPath = path.join(sleepDataDir, 'cursors', 'root-nebula-1.json')
+      assert.equal(
+        existsSync(rootCursorPath),
+        false,
+        'fullyIdle:false pauses must NOT write or advance cursor'
+      )
+
+      // Final completed response arrives with fullyIdle: true
+      const rootTurn1Complete = [
+        ...rootBaseLines,
+        {
+          step_index: 4,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          status: 'DONE',
+          created_at: '2026-12-29T16:01:00Z',
+          content:
+            '已对齐 nebula-service 规范：Rust 测试偏好 cargo-nextest，RPC handler 强制使用 sqlx 参数化绑定（禁绝裸 SQL 拼接），并已登记 2026-12-31T12:00:00.000Z 前完成 nebula-tls-rotation 证书切换验收的待办。'
+        }
+      ]
+      writeFileSync(rootTxPath, rootTurn1Complete.map((l) => JSON.stringify(l)).join('\n') + '\n')
+      const finalStop1 = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'root-nebula-1',
+          workspacePaths: [sleepWsPath],
+          transcriptPath: rootTxPath,
+          terminationReason: 'NO_TOOL_CALL',
+          continuationActive: false,
+          fullyIdle: true
+        },
+        sleepHookEnv
+      )
+      assert.equal(finalStop1.status, 0, finalStop1.stderr)
+      const rootCursor1 = JSON.parse(readFileSync(rootCursorPath, 'utf8'))
+      assert.equal(rootCursor1.ordinal, 1)
+      assert.equal(rootCursor1.lastStepIndex, 4)
+      await waitReceiptSettled(sleepBrain.baseUrl, sleepSpaceId, rootCursor1.lastReceipt, 'nebula-turn-1')
+
+      // Verify staged source collapsed intermediate progress blurbs & bound workspace_user
+      const nebulaEvidences1 = await kipQuery(
+        sleepBrain.baseUrl,
+        sleepSpaceId,
+        'FIND(?e) WHERE { ?e EVIDENCE {} } LIMIT 50'
+      )
+      const evBlob1 = JSON.stringify(nebulaEvidences1)
+      assert.ok(
+        !/PROGRESS_BLURB_CANARY_|INTERNAL_SUBAGENT_AUDIT_CANARY_/.test(evBlob1),
+        `Mid-turn progress blurb or subagent canary leaked into Evidence: ${evBlob1}`
+      )
+
+      // Verify propositions > 0, zero :msg1/:msg2 leaks, and recall(mode: "action") -> succeeded + action_eligible: true
+      const nebulaProps1 = await kipQuery(
+        sleepBrain.baseUrl,
+        sleepSpaceId,
+        'FIND(?p) WHERE { ?p PROPOSITION (?s, ?pred, ?o) } LIMIT 50'
+      )
+      assert.ok(
+        nebulaProps1.length > 0,
+        `Expected structured Propositions > 0 from unnamed workspace_user turn, got 0`
+      )
+
+      sleepMcp = new StdioMcpClient(INSTALLED_PLUGIN, {
+        PLUGIN_DATA: sleepDataDir,
+        KIP_BRAIN_BASE_URL: sleepBrain.baseUrl,
+        KIP_NO_AUTOSTART: '1'
+      })
+      await sleepMcp.request('initialize', {})
+      const nebulaActionRecall = await sleepMcp.callTool('recall', {
+        mode: 'action',
+        detail: 'evidence',
+        query: '给 nebula-service 写新的 RPC 数据库查询 handler 时有哪些安全约束和测试工具约定？',
+        deadline_ms: 45000
+      })
+      assert.equal(nebulaActionRecall.isError, false, JSON.stringify(nebulaActionRecall))
+      assert.equal(
+        nebulaActionRecall.response.status,
+        'succeeded',
+        `Expected recall(mode:"action") status="succeeded", got: ${JSON.stringify(nebulaActionRecall.response)}`
+      )
+      assert.equal(
+        nebulaActionRecall.response.result?.coverage?.action_eligible,
+        true,
+        `Expected recall(mode:"action") coverage.action_eligible=true, got: ${JSON.stringify(nebulaActionRecall.response.result?.coverage)}`
+      )
+      assert.match(recallText(nebulaActionRecall.response), /sqlx|SQL/i)
+
+      // 8d. Append Turn 2 completing the `nebula-tls-rotation` Commitment, then wait for
+      //     `anda_brain local`'s autonomous idle-window sleep Maintenance (NO manual POST /maintenance!)
+      const rootTurn2Complete = [
+        ...rootTurn1Complete,
+        {
+          step_index: 5,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          status: 'DONE',
+          created_at: '2026-12-29T16:20:00Z',
+          content:
+            '<USER_REQUEST>\nnebula-tls-rotation 证书切换验收已经全部完成并通过线上双端握手校验，请把这项待办记为已完成收口。\n</USER_REQUEST>'
+        },
+        {
+          step_index: 6,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          status: 'DONE',
+          created_at: '2026-12-29T16:20:08Z',
+          content: '收到，nebula-tls-rotation 证书切换验收已确认全部完成收口。'
+        }
+      ]
+      writeFileSync(rootTxPath, rootTurn2Complete.map((l) => JSON.stringify(l)).join('\n') + '\n')
+      const finalStop2 = await runHookAsync(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'root-nebula-1',
+          workspacePaths: [sleepWsPath],
+          transcriptPath: rootTxPath,
+          terminationReason: 'NO_TOOL_CALL',
+          continuationActive: false,
+          fullyIdle: true
+        },
+        sleepHookEnv
+      )
+      assert.equal(finalStop2.status, 0, finalStop2.stderr)
+      const rootCursor2 = JSON.parse(readFileSync(rootCursorPath, 'utf8'))
+      assert.equal(rootCursor2.ordinal, 2)
+      await waitReceiptSettled(sleepBrain.baseUrl, sleepSpaceId, rootCursor2.lastReceipt, 'nebula-turn-2')
+
+      // Wait for autonomous background sleep Maintenance to trigger and finish
+      const autoMaintStart = Date.now()
+      let fStat = null
+      while (Date.now() - autoMaintStart < 180000) {
+        const res = await fetch(`${sleepBrain.baseUrl}/v1/${encodeURIComponent(sleepSpaceId)}/formation_status`)
+        const body = await res.json()
+        fStat = body?.result ?? null
+        const maxMaint = Math.max(
+          Number(fStat?.maintenance_at?.full ?? 0),
+          Number(fStat?.maintenance_at?.quick ?? 0),
+          Number(fStat?.maintenance_at?.daydream ?? 0)
+        )
+        if (
+          fStat &&
+          fStat.maintenance_processed_id >= 1 &&
+          maxMaint >= 2 &&
+          !fStat.maintenance_processing &&
+          !fStat.formation_processing
+        ) {
+          break
+        }
+        await sleep(500)
+      }
+      assert.ok(
+        fStat && fStat.maintenance_processed_id >= 1 && !fStat.maintenance_processing,
+        `Autonomous background sleep Maintenance did not complete: ${JSON.stringify(fStat)}`
+      )
+
+      const postSleepConcepts = await kipQuery(
+        sleepBrain.baseUrl,
+        sleepSpaceId,
+        'FIND(?c) WHERE { ?c CONCEPT {} } LIMIT 200'
+      )
+      for (const c of postSleepConcepts) {
+        const proseBlob = JSON.stringify({ name: c.name, attributes: c.attributes })
+        assert.ok(
+          !/:msg\d+\b/.test(proseBlob),
+          `Concept ${c.id} leaked internal :msgN placeholder: ${proseBlob}`
+        )
+      }
+      const hasWorkingState = postSleepConcepts.some((c) =>
+        String(c?.schema_ref ?? '').endsWith('/WorkingState')
+      )
+      assert.ok(hasWorkingState, 'Autonomous sleep Maintenance must materialize WorkingState')
+      const pendingTlsCommitments = postSleepConcepts.filter(
+        (c) =>
+          String(c?.schema_ref ?? '').endsWith('/Commitment') &&
+          /nebula-tls-rotation/i.test(JSON.stringify(c)) &&
+          (c?.attributes?.status === 'pending' || c?.attributes?.status === 'blocked')
+      )
+      assert.equal(
+        pendingTlsCommitments.length,
+        0,
+        `Completed nebula-tls-rotation Commitment remained pending after sleep Maintenance: ${JSON.stringify(pendingTlsCommitments)}`
+      )
+      metrics.phase3_autosleep_ms = Date.now() - autoMaintStart
+    } finally {
+      if (sleepMcp) await sleepMcp.close().catch(() => {})
+      await new Promise((resolve) => lsServer.close(resolve))
+      await sleepBrain.stop().catch(() => {})
+      rmSync(sleepTmpDir, { recursive: true, force: true })
     }
 
     console.log(

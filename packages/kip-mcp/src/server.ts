@@ -560,6 +560,12 @@ export class KipMcpServer {
         (response.status === 'succeeded' && progress.phase !== 'available')) {
       throw new Error('Invalid Memory Interface processing receipt for ' + toolName)
     }
+    // A partial synchronous `forget` reports incomplete erasure coverage (not
+    // queued intake awaiting Formation) and never transitions to `available`
+    // without an explicit retry, so it must not stall future `recall` barriers.
+    if (toolName === 'forget' && response.status === 'partial') {
+      return
+    }
     // Even an immediately available write sets a lower bound on the next recall snapshot.
     this.session.recordReceipt(receipt.space_id, receipt.receipt_ref)
   }

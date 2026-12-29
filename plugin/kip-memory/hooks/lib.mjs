@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -870,9 +871,186 @@ function cleanAssistantText(entry) {
     .trim()
 }
 
+const EXPLICIT_PERSONA_SPEAKER_RE =
+  /(?:^|\n)\s*(?:(?:I am|I'm|My name is)\s+[A-Z][A-Za-z0-9_-]{1,31}\b|[A-Z][A-Za-z0-9_-]{1,31}\s+speaking\s*:)/m
+
+const INTER_AGENT_SYSTEM_MSG_RE = /\[Message\]\s+timestamp=[^\s]+\s+sender=[A-Za-z0-9_-]+/
+
+/**
+ * Resolves the default semantic actor handle for a host-captured `role: "user"` turn.
+ * Leaves `undefined` when the message text explicitly introduces a named persona
+ * (e.g. `"I am Alice"` / `"Alice speaking:"`) so Formation resolves that person
+ * without minting a second `workspace_user` Person; otherwise binds `"workspace_user"`.
+ */
+export function inferStagedUserActor(text, env = process.env) {
+  const override = env?.KIP_USER_HANDLE?.trim()
+  if (override) return override
+  const sample = String(text ?? '').trim()
+  if (!sample) return 'workspace_user'
+  if (EXPLICIT_PERSONA_SPEAKER_RE.test(sample)) return undefined
+  return 'workspace_user'
+}
+
+function resolveConversationBrainDir(payload = {}, convId = '', env = process.env) {
+  if (typeof payload?.transcriptPath === 'string' && payload.transcriptPath.trim()) {
+    const logsDir = path.dirname(path.resolve(payload.transcriptPath.trim()))
+    const sysDir = path.dirname(logsDir)
+    if (path.basename(logsDir) === 'logs' && path.basename(sysDir) === '.system_generated') {
+      return path.dirname(sysDir)
+    }
+  }
+  if (convId && /^[A-Za-z0-9._-]+$/.test(convId)) {
+    const appDataDir =
+      env?.ANTIGRAVITY_APP_DATA_DIR?.trim() ||
+      path.join(os.homedir(), '.gemini', 'antigravity')
+    return path.join(appDataDir, 'brain', convId)
+  }
+  return null
+}
+
+function hasParentAgentMessageArtifact(brainDir, convId = '') {
+  if (!brainDir) return false
+  const msgDir = path.join(brainDir, '.system_generated', 'messages')
+  if (!existsSync(msgDir)) return false
+  try {
+    for (const entry of readdirSync(msgDir)) {
+      if (!entry.endsWith('.json') || entry === 'read.json') continue
+      const parsed = readJsonSafe(path.join(msgDir, entry))
+      if (!parsed || typeof parsed !== 'object') continue
+      if (convId && typeof parsed.recipient === 'string' && parsed.recipient !== convId) {
+        continue
+      }
+      const title = String(parsed?.renderDetails?.messageTitle ?? '')
+      if (/^Message from Parent Agent$/i.test(title)) {
+        return true
+      }
+    }
+  } catch {}
+  return false
+}
+
+function hasSubagentOnlyTranscript(transcriptPath) {
+  if (!transcriptPath || !existsSync(transcriptPath)) return false
+  try {
+    const raw = readFileSync(transcriptPath, 'utf8')
+    let sawInterAgentPrompt = false
+    let sawStep = false
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim()
+      if (!trimmed) continue
+      let entry
+      try {
+        entry = JSON.parse(trimmed)
+      } catch {
+        continue
+      }
+      if (!entry || typeof entry !== 'object') continue
+      sawStep = true
+      if (entry.type === 'USER_INPUT') {
+        return false
+      }
+      if (
+        entry.type === 'SYSTEM_MESSAGE' &&
+        typeof entry.content === 'string' &&
+        INTER_AGENT_SYSTEM_MSG_RE.test(entry.content)
+      ) {
+        sawInterAgentPrompt = true
+      }
+    }
+    return sawStep && sawInterAgentPrompt
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Detects derived child subagent conversations so SessionStart and Stop hooks
+ * neither overwrite `PLUGIN_DATA/routing.json` nor ingest internal subagent
+ * audit outputs into the user's persistent workspace memory.
+ *
+ * Checks explicit payload/env lineage first, queries Antigravity's local
+ * `ConversationService/GetConversation` when `ANTIGRAVITY_LS_ADDRESS` is set,
+ * and degrades safely to `.system_generated/messages` / transcript inspection
+ * when offline.
+ */
+export async function isChildSubagentSession(
+  payload = {},
+  { env = process.env, timeoutMs = 400 } = {}
+) {
+  if (payload?.isSubagent === true) return true
+  const convId =
+    typeof payload?.conversationId === 'string' ? payload.conversationId.trim() : ''
+  if (typeof payload?.parentConversationId === 'string' && payload.parentConversationId.trim()) {
+    return true
+  }
+  if (
+    typeof payload?.rootConversationId === 'string' &&
+    payload.rootConversationId.trim() &&
+    convId &&
+    payload.rootConversationId.trim() !== convId
+  ) {
+    return true
+  }
+
+  const envConvId = String(env?.ANTIGRAVITY_CONVERSATION_ID ?? '').trim()
+  const envParentId = String(env?.ANTIGRAVITY_PARENT_CONVERSATION_ID ?? '').trim()
+  const envRootId = String(env?.ANTIGRAVITY_ROOT_CONVERSATION_ID ?? '').trim()
+  if (!convId || !envConvId || convId === envConvId) {
+    if (envParentId) return true
+    if (envConvId && envRootId && envConvId !== envRootId) return true
+  }
+
+  const lsAddr = String(env?.ANTIGRAVITY_LS_ADDRESS ?? '').trim()
+  if (convId && lsAddr) {
+    const origin = /^https?:\/\//i.test(lsAddr) ? lsAddr.replace(/\/+$/, '') : `http://${lsAddr}`
+    const headers = {
+      'Content-Type': 'application/json',
+      'Connect-Protocol-Version': '1'
+    }
+    const csrf = String(env?.ANTIGRAVITY_CSRF_TOKEN ?? '').trim()
+    if (csrf) headers['x-antigravity-csrf-token'] = csrf
+    try {
+      const res = await fetch(`${origin}/product.v1.ConversationService/GetConversation`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ conversationId: convId }),
+        signal: AbortSignal.timeout(timeoutMs)
+      })
+      if (res.ok) {
+        const body = await res.json().catch(() => null)
+        const meta = body?.metadata ?? body?.conversation?.metadata
+        if (meta && typeof meta === 'object') {
+          if (typeof meta.parentConversationId === 'string' && meta.parentConversationId.trim()) {
+            return true
+          }
+          if (
+            typeof meta.rootConversationId === 'string' &&
+            meta.rootConversationId.trim() &&
+            meta.rootConversationId.trim() !== convId
+          ) {
+            return true
+          }
+          return false
+        }
+      }
+    } catch {
+      // Safe degradation when language_server is unreachable or timed out.
+    }
+  }
+
+  const brainDir = resolveConversationBrainDir(payload, convId, env)
+  if (hasParentAgentMessageArtifact(brainDir, convId)) return true
+  if (hasSubagentOnlyTranscript(payload?.transcriptPath)) return true
+  return false
+}
+
 /**
  * Incrementally extracts completed USER_INPUT and final text PLANNER_RESPONSE
  * turns from an Antigravity `transcript.jsonl` file.
+ *
+ * Consecutive `assistant` text responses without an intervening `USER_INPUT`
+ * (e.g. mid-turn progress updates emitted while waiting on background tasks)
+ * collapse to the final completed `assistant` response of that turn.
  */
 export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMessages = 6) {
   if (!transcriptPath || !existsSync(transcriptPath)) {
@@ -953,12 +1131,17 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
     } else if (entry.type === 'PLANNER_RESPONSE') {
       const text = cleanAssistantText(entry)
       if (!text) continue
-      entries.push({
+      const next = {
         stepIndex: entry.step_index,
         role: 'assistant',
         text,
         observedAt: normalizeTimestamp(entry.created_at)
-      })
+      }
+      if (entries.length > 0 && entries[entries.length - 1].role === 'assistant') {
+        entries[entries.length - 1] = next
+      } else {
+        entries.push(next)
+      }
     }
   }
 

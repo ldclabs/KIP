@@ -4,6 +4,8 @@ import {
   deriveSpaceId,
   ensureSpaceAvailable,
   extractTranscriptTurns,
+  inferStagedUserActor,
+  isChildSubagentSession,
   loadKipModules,
   loadSession,
   postMemory,
@@ -24,9 +26,15 @@ const ALLOWED_TERMINATION = new Set(['NO_TOOL_CALL', 'TERMINAL_STEP_TYPE', ''])
 async function main() {
   if (process.env.KIP_HOOK_DISABLED === '1') return
   const payload = await readStdinJson()
+  if (await isChildSubagentSession(payload)) return
+
   const dataDir = resolvePluginDataDir()
   recordWorkspaceRoute(dataDir, payload)
 
+  // Defer capture while background tasks/subagents are still in flight so
+  // mid-turn "still running..." progress blurbs never burn Formation passes
+  // or advance the transcript cursor prematurely.
+  if (payload.fullyIdle === false) return
   if (payload.continuationActive === true) return
   if (
     typeof payload.terminationReason === 'string' &&
@@ -74,11 +82,15 @@ async function main() {
   const staged = await stageMemorySource(
     sourcesUrl,
     {
-      messages: entries.map((entry) => ({
-        role: entry.role,
-        content: [{ type: 'Text', text: entry.text }],
-        timestamp: Date.parse(entry.observedAt)
-      })),
+      messages: entries.map((entry) => {
+        const actor = entry.role === 'user' ? inferStagedUserActor(entry.text) : undefined
+        return {
+          role: entry.role,
+          ...(actor ? { name: actor } : {}),
+          content: [{ type: 'Text', text: entry.text }],
+          timestamp: Date.parse(entry.observedAt)
+        }
+      }),
       observed_at: entries[entries.length - 1].observedAt,
       kind: 'message',
       order: {

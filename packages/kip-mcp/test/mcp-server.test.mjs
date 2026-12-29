@@ -386,6 +386,55 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.deepEqual(server.sessionSnapshot().outstanding, ['rcpt-slow'])
   })
 
+  test('partial forget reports incomplete erasure coverage without stalling future recall barriers', async () => {
+    const server = new KipMcpServer({
+      session: {
+        space_id: 'personal://alice',
+        scope: {},
+        outstanding: []
+      },
+      transport: async (req) => {
+        assert.ok(validateMemoryRequest(req), JSON.stringify(validateMemoryRequest.errors))
+        if (req.operation === 'forget') {
+          return {
+            kip_memory: '2.0',
+            operation: 'forget',
+            status: 'partial',
+            receipt: {
+              receipt_ref: 'rcpt-forget-partial',
+              operation: 'forget',
+              space_id: 'personal://alice',
+              accepted_seq: 32
+            },
+            progress: {
+              receipt_ref: 'rcpt-forget-partial',
+              phase: 'recorded',
+              reason: 'sources were not enumerated'
+            },
+            result: {
+              status: 'partial',
+              plan_ref: 'plan-1',
+              summary: 'C-34 was purged, but sources were not enumerated',
+              coverage_ref: 'plan-1'
+            },
+            warnings: ['partial: sources were not enumerated']
+          }
+        }
+        throw new Error('unexpected operation: ' + req.operation)
+      }
+    })
+
+    const reply = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'forget', arguments: { target_ref: 'C-34', mode: 'semantic' } }
+    })
+    assert.equal(reply.result.isError, undefined)
+    assert.ok(validateMemoryResponse(reply.result.structuredContent))
+    assert.deepEqual(server.sessionSnapshot().outstanding, [])
+  })
+
   test('the CLI restores receipts and attention cursors before calling the HTTP endpoint', async t => {
     const dir = await mkdtemp(join(tmpdir(), 'kip-mcp-session-'))
     t.after(() => rm(dir, { recursive: true, force: true }))

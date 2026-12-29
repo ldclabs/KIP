@@ -5,6 +5,7 @@ import {
   ensureSpaceAvailable,
   fetchFormationStatus,
   formatBriefing,
+  isChildSubagentSession,
   loadKipModules,
   loadSession,
   postMemory,
@@ -147,6 +148,10 @@ async function main() {
     return
   }
   const payload = await readStdinJson()
+  if (await isChildSubagentSession(payload)) {
+    process.stdout.write('{}\n')
+    return
+  }
   const dataDir = resolvePluginDataDir()
   recordWorkspaceRoute(dataDir, payload)
 
