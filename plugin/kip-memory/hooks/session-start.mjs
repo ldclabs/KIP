@@ -8,15 +8,31 @@ import {
   loadKipModules,
   loadSession,
   postMemory,
-  queryReadonlyKip,
+  queryReadonlyKipBatch,
   readScopeFromEnv,
   readStdinJson,
   reconcileRecallResponse,
+  recordWorkspaceRoute,
   resolveEndpoints,
   resolvePluginDataDir,
   saveSessionDelta,
   sessionFilePath
 } from './lib.mjs'
+
+const SKIP_ANCHOR_TYPES = new Set([
+  'Choice',
+  'Event',
+  'Experience',
+  'ExperienceStep',
+  'Insight',
+  'Commitment',
+  'WorkingState',
+  'SleepTask',
+  'Watch',
+  'Skill',
+  'SkillRevision',
+  'SelfModel'
+])
 
 function localType(schemaRef) {
   const s = String(schemaRef ?? '')
@@ -30,27 +46,99 @@ function conceptToBriefingItem(row) {
   const summary = String(attrs.summary || attrs.goal || row?.name || '').trim()
   if (!summary) return null
 
+  if (type === 'WorkingState') {
+    return {
+      ref: row.id,
+      category: 'working_state',
+      role: 'fact',
+      status: 'accepted',
+      text: `Working state: ${summary}`
+    }
+  }
   if (type === 'Insight' && attrs.insight_class === 'constraint') {
-    return { ref: row.id, role: 'constraint', status: 'accepted', text: `Constraint: ${summary}` }
+    return {
+      ref: row.id,
+      category: 'constraint',
+      role: 'constraint',
+      status: 'accepted',
+      text: `Constraint: ${summary}`
+    }
   }
   if (type === 'Commitment') {
     const status = String(attrs.status || 'pending')
     if (status !== 'pending' && status !== 'blocked') return null
     return {
       ref: row.id,
+      category: 'commitment',
       role: 'constraint',
       status: 'accepted',
       due_at: attrs.due_at || undefined,
       text: `Open commitment (${status}): ${summary}`
     }
   }
-  if (type === 'WorkingState') {
-    return { ref: row.id, role: 'fact', status: 'accepted', text: `Working state: ${summary}` }
+  if (type === 'Skill') {
+    const status = String(attrs.status || 'proposed')
+    if (status === 'revoked') return null
+    return {
+      ref: row.id,
+      category: 'skill',
+      role: 'procedure',
+      status,
+      text: `Skill (${status}): ${summary}`
+    }
+  }
+  if (type === 'SelfModel') {
+    return {
+      ref: row.id,
+      category: 'self_model',
+      role: 'fact',
+      status: 'accepted',
+      text: `Self model: ${summary}`
+    }
   }
   if (type === 'Insight') {
-    return { ref: row.id, role: 'fact', status: 'accepted', text: `Insight: ${summary}` }
+    return {
+      ref: row.id,
+      category: 'insight',
+      role: 'fact',
+      status: 'accepted',
+      text: `Insight: ${summary}`
+    }
   }
   return null
+}
+
+function collectScopeHandles(scope) {
+  const handles = []
+  if (typeof scope?.task_ref === 'string' && scope.task_ref && !/^C-\d+$/.test(scope.task_ref)) {
+    handles.push(scope.task_ref)
+  }
+  for (const ref of Array.isArray(scope?.context_refs) ? scope.context_refs : []) {
+    if (typeof ref === 'string' && ref && !/^C-\d+$/.test(ref) && !handles.includes(ref)) {
+      handles.push(ref)
+    }
+  }
+  return handles.slice(0, 8)
+}
+
+function buildTargetedHighValueBatch(scopeHandles) {
+  const operations = [
+    'FIND(?c) WHERE { ?c CONCEPT {type: "WorkingState"} } ORDER BY ?c._system.space_seq DESC LIMIT 4',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "Insight"} FILTER(?c.attributes.insight_class == "constraint") } ORDER BY ?c._system.space_seq DESC LIMIT 10',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "Commitment"} FILTER(IN(?c.attributes.status, ["pending", "blocked"])) } ORDER BY ?c._system.space_seq DESC LIMIT 10',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "Skill"} FILTER(?c.attributes.status != "revoked") } ORDER BY ?c._system.space_seq DESC LIMIT 6',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "SelfModel"} } ORDER BY ?c._system.space_seq DESC LIMIT 3',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "Insight"} FILTER(IS_NULL(?c.attributes.insight_class) || ?c.attributes.insight_class != "constraint") } ORDER BY ?c._system.space_seq DESC LIMIT 8',
+    'FIND(?c) WHERE { ?c CONCEPT {type: "Person"} } ORDER BY ?c._system.space_seq DESC LIMIT 8',
+    'LIST TYPES LIMIT 100'
+  ]
+  for (const handle of scopeHandles) {
+    operations.push({
+      command: 'FIND(?c) WHERE { ?c CONCEPT {type: "Event", key: :scope_key} } LIMIT 1',
+      parameters: { scope_key: `memory_scope:${handle}` }
+    })
+  }
+  return operations
 }
 
 async function main() {
@@ -59,7 +147,10 @@ async function main() {
     return
   }
   const payload = await readStdinJson()
-  const spaceId = deriveSpaceId(payload)
+  const dataDir = resolvePluginDataDir()
+  recordWorkspaceRoute(dataDir, payload)
+
+  const spaceId = deriveSpaceId({ ...payload, dataDir })
   const { baseUrl, memoryUrl, apiKey } = resolveEndpoints(spaceId)
 
   const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
@@ -70,7 +161,6 @@ async function main() {
 
   const { kipLang } = await loadKipModules()
   const { MemorySession } = kipLang
-  const dataDir = resolvePluginDataDir()
   const scope = readScopeFromEnv()
   const sessPath = sessionFilePath(dataDir, spaceId)
   const session = loadSession(MemorySession, sessPath, spaceId, scope)
@@ -90,91 +180,113 @@ async function main() {
     }
   }
 
-  // 1. Deterministic, model-free attention poll via MemorySession (handles after barrier & cursor).
-  let attentionRes = null
-  try {
-    const attnReq = session.recall(
-      { mode: 'attention', detail: 'brief' },
-      { budget: { max_output_tokens: 2048, deadline_ms: 3000 } }
-    )
-    attentionRes = await postMemory(memoryUrl, attnReq, apiKey, 5000)
-    reconcileRecallResponse(session, attnReq.input, attentionRes)
-  } catch {
-    attentionRes = null
-  }
+  const scopeHandles = collectScopeHandles(scope)
+  const batchOps = buildTargetedHighValueBatch(scopeHandles)
 
-  // 2. Deterministic read-only Concept scan + model-free entity briefings via Memory Interface.
-  // Avoids invoking an open-query LLM pass on SessionStart (cuts startup p95 from ~25s to <500ms).
-  const resumeItems = []
-  const rawConcepts = await queryReadonlyKip(
-    baseUrl,
-    spaceId,
-    'FIND(?c) WHERE { ?c CONCEPT {} } LIMIT 100',
-    apiKey,
-    2500
-  )
-
-  const scopeHandleById = new Map()
-  for (const row of rawConcepts) {
-    if (
-      row?.attributes?.event_class === 'memory_scope' &&
-      typeof row?.id === 'string' &&
-      typeof row?.key === 'string' &&
-      row.key.startsWith('memory_scope:')
-    ) {
-      scopeHandleById.set(row.id, row.key.slice('memory_scope:'.length))
+  const pollAttention = async () => {
+    try {
+      const attnReq = session.recall(
+        { mode: 'attention', detail: 'brief' },
+        { budget: { max_output_tokens: 2048, deadline_ms: 3000 } }
+      )
+      const res = await postMemory(memoryUrl, attnReq, apiKey, 5000)
+      reconcileRecallResponse(session, attnReq.input, res)
+      return res
+    } catch {
+      return null
     }
   }
 
-  const activeConcepts = rawConcepts.filter((row) => {
-    if (!row || typeof row !== 'object') return false
-    if (row?._system?.state !== 'active') return false
-    if (row?.attributes?.event_class === 'memory_scope') return false
-    const type = localType(row?.schema_ref)
-    if (type === 'SleepTask') return false
-    return conceptAdmittedInScope(row, scope, scopeHandleById)
-  })
+  // If outstanding receipts exist, settle the attention `after` barrier first so
+  // pending Formation writes commit before our read-only Concept batch runs;
+  // otherwise run attention and indexed Concept queries concurrently for <200ms startup.
+  let attentionRes = null
+  let batchResults = []
+  if (beforeSnap.outstanding.length > 0) {
+    attentionRes = await pollAttention()
+    batchResults = await queryReadonlyKipBatch(baseUrl, spaceId, batchOps, apiKey, 2500)
+  } else {
+    ;[attentionRes, batchResults] = await Promise.all([
+      pollAttention(),
+      queryReadonlyKipBatch(baseUrl, spaceId, batchOps, apiKey, 2500)
+    ])
+  }
 
-  // Direct high-signal workspace items: constraints, pending commitments, working state, insights.
-  const directItems = activeConcepts
-    .map(conceptToBriefingItem)
-    .filter(Boolean)
-    .sort((a, b) => (a.role === 'constraint' ? 0 : 1) - (b.role === 'constraint' ? 0 : 1))
-  resumeItems.push(...directItems)
+  const [
+    workingStates = [],
+    constraints = [],
+    commitments = [],
+    skills = [],
+    selfModels = [],
+    generalInsights = [],
+    persons = [],
+    typeEntries = [],
+    ...scopeRows
+  ] = batchResults
 
-  // Pick up to 3 primary subject anchor Concepts (Person first, then domain entities) for
-  // deterministic model-free entity briefings (full BELIEF slot projection + scope + erasure filtering).
-  const SKIP_ANCHOR_TYPES = new Set([
-    'Choice',
-    'Event',
-    'Experience',
-    'ExperienceStep',
-    'Insight',
-    'Commitment',
-    'WorkingState',
-    'SleepTask',
-    'Watch',
-    'Skill',
-    'SkillRevision',
-    'SelfModel'
-  ])
-  const anchors = [
-    ...activeConcepts.filter((c) => localType(c.schema_ref) === 'Person'),
-    ...activeConcepts.filter((c) => {
-      const t = localType(c.schema_ref)
-      return t !== 'Person' && !SKIP_ANCHOR_TYPES.has(t)
-    })
-  ].slice(0, 3)
+  const scopeHandleById = new Map()
+  for (const rows of scopeRows) {
+    for (const row of rows) {
+      if (
+        typeof row?.id === 'string' &&
+        typeof row?.key === 'string' &&
+        row.key.startsWith('memory_scope:')
+      ) {
+        scopeHandleById.set(row.id, row.key.slice('memory_scope:'.length))
+      }
+    }
+  }
 
+  // Discover any Space-local or domain entity Concept Types (e.g. Project, Service, Organization)
+  // via LIST TYPES without scanning noisy Event/Choice/ExperienceStep rows.
+  const domainTypeRefs = []
+  for (const entry of typeEntries) {
+    const local = String(entry?.local_name ?? localType(entry?.ref))
+    const ref = String(entry?.ref ?? local)
+    if (local && !SKIP_ANCHOR_TYPES.has(local) && local !== 'Person' && !domainTypeRefs.includes(ref)) {
+      domainTypeRefs.push(ref)
+    }
+  }
+
+  const admitRows = (rows) =>
+    rows.filter(
+      (row) =>
+        row &&
+        typeof row === 'object' &&
+        row?._system?.state === 'active' &&
+        row?.attributes?.event_class !== 'memory_scope' &&
+        conceptAdmittedInScope(row, scope, scopeHandleById)
+    )
+
+  const activePersons = admitRows(persons)
+  let domainEntities = []
+  if (activePersons.length < 3 && domainTypeRefs.length > 0) {
+    const extraOps = domainTypeRefs.slice(0, 4).map((typeRef) => ({
+      command:
+        'FIND(?c) WHERE { ?c CONCEPT {type: :type_ref} } ORDER BY ?c._system.space_seq DESC LIMIT 3',
+      parameters: { type_ref: typeRef }
+    }))
+    const extraResults = await queryReadonlyKipBatch(baseUrl, spaceId, extraOps, apiKey, 1500)
+    domainEntities = admitRows(extraResults.flat()).sort(
+      (a, b) => Number(b?._system?.space_seq ?? 0) - Number(a?._system?.space_seq ?? 0)
+    )
+  }
+
+  // Prefer external human Persons over $self first so anchor slots cover user/project facts.
+  const humanPersons = activePersons.filter((c) => c.key !== '$self' && c.name !== '$self')
+  const selfPersons = activePersons.filter((c) => c.key === '$self' || c.name === '$self')
+  const anchors = [...humanPersons, ...domainEntities, ...selfPersons].slice(0, 3)
+
+  const entityItems = []
   if (anchors.length > 0) {
     const entityResults = await Promise.all(
       anchors.map(async (anchor) => {
         try {
           const req = session.recall(
             { mode: 'answer', target_ref: anchor.id, detail: 'brief' },
-            { budget: { max_output_tokens: 4096, deadline_ms: 3000 } }
+            { budget: { max_output_tokens: 4096, deadline_ms: 2500 } }
           )
-          return await postMemory(memoryUrl, req, apiKey, 5000)
+          return await postMemory(memoryUrl, req, apiKey, 3500)
         } catch {
           return null
         }
@@ -187,10 +299,35 @@ async function main() {
         if (!item || item.role === 'source') continue
         const st = item.epistemic_status || item.status || ''
         if (st === 'insufficient' || st === 'superseded' || st === 'retracted') continue
-        resumeItems.push(item)
+        entityItems.push(item)
       }
     }
   }
+
+  // Assemble high-value items in balanced priority tiers (freshest first within each tier)
+  // so no single verbose category starves WorkingState, Constraints, Commitments, Skills, or Entity BELIEF facts.
+  const wsItems = admitRows(workingStates).map(conceptToBriefingItem).filter(Boolean)
+  const constraintItems = admitRows(constraints).map(conceptToBriefingItem).filter(Boolean)
+  const commitmentItems = admitRows(commitments).map(conceptToBriefingItem).filter(Boolean)
+  const skillItems = admitRows(skills).map(conceptToBriefingItem).filter(Boolean)
+  const selfModelItems = admitRows(selfModels).map(conceptToBriefingItem).filter(Boolean)
+  const insightItems = admitRows(generalInsights).map(conceptToBriefingItem).filter(Boolean)
+
+  const resumeItems = [
+    ...wsItems.slice(0, 1),
+    ...constraintItems.slice(0, 3),
+    ...commitmentItems.slice(0, 3),
+    ...skillItems.slice(0, 2),
+    ...entityItems.slice(0, 4),
+    ...selfModelItems.slice(0, 1),
+    ...insightItems.slice(0, 3),
+    ...constraintItems.slice(3),
+    ...commitmentItems.slice(3),
+    ...skillItems.slice(2),
+    ...entityItems.slice(4),
+    ...wsItems.slice(1),
+    ...insightItems.slice(3)
+  ]
 
   saveSessionDelta(sessPath, spaceId, scope, beforeSnap, session.snapshot())
 

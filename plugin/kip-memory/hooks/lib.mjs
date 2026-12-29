@@ -1,10 +1,34 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const PLUGIN_ROOT = path.resolve(HERE, '..')
+
+const DEFAULT_LOCAL_BRAIN_URLS = new Set([
+  'http://127.0.0.1:8042',
+  'http://localhost:8042'
+])
+
+const BLOCKED_SPACE_IDS = new Set([
+  'agy_kip-memory',
+  'agy_kip_memory',
+  'agy_gemini',
+  'agy_plugins',
+  'agy_config'
+])
 
 let cachedModules = null
 
@@ -47,12 +71,29 @@ export async function loadKipModules() {
   return cachedModules
 }
 
-export function resolvePluginDataDir() {
-  const base =
+export function getPluginDataDirPath() {
+  return (
     process.env.PLUGIN_DATA?.trim() ||
     path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', 'kip-memory')
+  )
+}
+
+export function cleanupLegacySplitBrainState(dataDir) {
+  for (const legacyName of ['agy_kip-memory.json', 'agy_kip_memory.json']) {
+    const legacyPath = path.join(dataDir, 'sessions', legacyName)
+    if (existsSync(legacyPath)) {
+      try {
+        unlinkSync(legacyPath)
+      } catch {}
+    }
+  }
+}
+
+export function resolvePluginDataDir() {
+  const base = getPluginDataDirPath()
   mkdirSync(path.join(base, 'sessions'), { recursive: true, mode: 0o700 })
   mkdirSync(path.join(base, 'cursors'), { recursive: true, mode: 0o700 })
+  cleanupLegacySplitBrainState(base)
   return base
 }
 
@@ -64,20 +105,274 @@ export function sanitizeFileKey(value, fallback = 'default') {
   return (clean || fallback).slice(0, 96)
 }
 
-export function deriveSpaceId(payload = {}) {
-  const envSpace = process.env.KIP_SPACE_ID?.trim()
-  if (envSpace) return envSpace
-  const candidate =
-    (Array.isArray(payload?.workspacePaths) && payload.workspacePaths[0]) ||
-    payload?.cwd ||
-    process.cwd()
-  const base = path.basename(String(candidate || ''))
+/**
+ * Normalizes a Space ID to anda_db's strict identifier grammar:
+ * 1..=64 ASCII lowercase letters (`a-z`), digits (`0-9`), and underscores (`_`).
+ */
+export function sanitizeSpaceId(raw, fallback = 'agy_default') {
+  const clean = String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  if (!clean) return fallback
+  return clean.slice(0, 48).replace(/_+$/g, '') || fallback
+}
+
+function isInsideOrEqual(targetPath, parentPath) {
+  if (!targetPath || !parentPath) return false
+  const rel = path.relative(parentPath, targetPath)
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
+}
+
+function normalizeCandidatePath(rawCandidate) {
+  const str = String(rawCandidate ?? '').trim()
+  if (!str) return null
+  try {
+    if (str.startsWith('file://')) {
+      return path.resolve(fileURLToPath(str))
+    }
+    return path.resolve(str)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Rejects PLUGIN_ROOT, ~/.gemini, PLUGIN_DATA, filesystem root, and OS tmp root
+ * so global plugin processes never mistake their own install directory for a user workspace.
+ */
+export function isBlockedWorkspacePath(rawCandidate) {
+  const resolved = normalizeCandidatePath(rawCandidate)
+  if (!resolved) return true
+  if (resolved === path.parse(resolved).root) return true
+  if (resolved === path.resolve(os.tmpdir())) return true
+  if (resolved === path.resolve(os.homedir())) return true
+
+  const geminiDir = path.resolve(os.homedir(), '.gemini')
+  const envPluginRoot = process.env.PLUGIN_ROOT?.trim()
+    ? path.resolve(process.env.PLUGIN_ROOT.trim())
+    : null
+  const dataDir = path.resolve(getPluginDataDirPath())
+
+  if (isInsideOrEqual(resolved, PLUGIN_ROOT)) return true
+  if (envPluginRoot && isInsideOrEqual(resolved, envPluginRoot)) return true
+  if (isInsideOrEqual(resolved, geminiDir)) return true
+  if (isInsideOrEqual(resolved, dataDir)) return true
+  return false
+}
+
+export function extractValidWorkspacePath(payload = {}) {
+  const candidates = []
+  if (Array.isArray(payload?.workspacePaths)) {
+    for (const entry of payload.workspacePaths) {
+      if (typeof entry === 'string' && entry.trim()) candidates.push(entry)
+    }
+  }
+  if (typeof payload?.workspacePath === 'string' && payload.workspacePath.trim()) {
+    candidates.push(payload.workspacePath)
+  }
+  if (typeof payload?.cwd === 'string' && payload.cwd.trim()) {
+    candidates.push(payload.cwd)
+  }
+  for (const raw of candidates) {
+    const norm = normalizeCandidatePath(raw)
+    if (norm && !isBlockedWorkspacePath(norm)) {
+      return norm
+    }
+  }
+  return null
+}
+
+export function spaceIdFromWorkspacePath(workspacePath) {
+  if (!workspacePath || isBlockedWorkspacePath(workspacePath)) return null
+  const base = path.basename(workspacePath)
   const slug = base
     .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '_')
-    .replace(/^[_-]+|[_-]+$/g, '')
-  if (!slug) return 'agy_default'
-  return `agy_${slug}`.slice(0, 48)
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  if (!slug) return null
+  const candidate = sanitizeSpaceId(`agy_${slug}`, 'agy_default')
+  return BLOCKED_SPACE_IDS.has(candidate) ? null : candidate
+}
+
+export function routingFilePath(dataDir = getPluginDataDirPath()) {
+  return path.join(dataDir, 'routing.json')
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return err?.code === 'EPERM'
+  }
+}
+
+function withFileLockSync(lockPath, fn, { retries = 30, waitMs = 10, staleMs = 5000 } = {}) {
+  mkdirSync(path.dirname(lockPath), { recursive: true, mode: 0o700 })
+  let fd = null
+  for (let i = 0; i < retries; i++) {
+    try {
+      fd = openSync(lockPath, 'wx', 0o600)
+      writeFileSync(fd, JSON.stringify({ pid: process.pid, ts: Date.now() }))
+      break
+    } catch (err) {
+      if (err?.code !== 'EEXIST') throw err
+      try {
+        const meta = JSON.parse(readFileSync(lockPath, 'utf8'))
+        const age = Date.now() - Number(meta?.ts ?? 0)
+        if (age > staleMs || (meta?.pid && !isProcessAlive(Number(meta.pid)))) {
+          rmSync(lockPath, { force: true })
+          continue
+        }
+      } catch {
+        try {
+          const st = statSync(lockPath)
+          if (Date.now() - st.mtimeMs > staleMs) {
+            rmSync(lockPath, { force: true })
+            continue
+          }
+        } catch {}
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs)
+    }
+  }
+  try {
+    return fn()
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd)
+      } catch {}
+      try {
+        rmSync(lockPath, { force: true })
+      } catch {}
+    }
+  }
+}
+
+function trimMapObject(obj, maxEntries = 64) {
+  const entries = Object.entries(obj || {}).filter(([, v]) => v && typeof v === 'object')
+  if (entries.length <= maxEntries) return Object.fromEntries(entries)
+  entries.sort((a, b) => String(b[1].updatedAt ?? '').localeCompare(String(a[1].updatedAt ?? '')))
+  return Object.fromEntries(entries.slice(0, maxEntries))
+}
+
+/**
+ * Atomically records the active workspace/conversation -> space_id route in PLUGIN_DATA
+ * so long-lived `mcp-entry.mjs` dynamically routes every tool call to the active Space.
+ */
+export function recordWorkspaceRoute(dataDir, payload = {}) {
+  const wsPath = extractValidWorkspacePath(payload)
+  const explicitEnv = process.env.KIP_SPACE_ID?.trim()
+  const derivedFromWs = wsPath ? spaceIdFromWorkspacePath(wsPath) : null
+  const spaceId = explicitEnv ? sanitizeSpaceId(explicitEnv) : derivedFromWs
+  if (!spaceId || BLOCKED_SPACE_IDS.has(spaceId)) return null
+  // Only update global active workspace routing when a real workspace path was observed
+  // (prevents isolated KIP_SPACE_ID-only commands without workspacePaths from clobbering active workspace).
+  if (!wsPath) return spaceId
+
+  const routePath = routingFilePath(dataDir)
+  const lockPath = `${routePath}.lock`
+  const convId =
+    typeof payload?.conversationId === 'string' && payload.conversationId.trim()
+      ? payload.conversationId.trim()
+      : null
+  const now = new Date().toISOString()
+
+  withFileLockSync(lockPath, () => {
+    const cur = readJsonSafe(routePath) || {}
+    const workspaces = { ...(cur.workspaces && typeof cur.workspaces === 'object' ? cur.workspaces : {}) }
+    const conversations = {
+      ...(cur.conversations && typeof cur.conversations === 'object' ? cur.conversations : {})
+    }
+    // Strip any legacy blocked entries
+    for (const [k, v] of Object.entries(workspaces)) {
+      if (isBlockedWorkspacePath(k) || BLOCKED_SPACE_IDS.has(v?.spaceId)) delete workspaces[k]
+    }
+    for (const [k, v] of Object.entries(conversations)) {
+      if (BLOCKED_SPACE_IDS.has(v?.spaceId)) delete conversations[k]
+    }
+
+    workspaces[wsPath] = {
+      spaceId,
+      ...(convId ? { conversationId: convId } : {}),
+      updatedAt: now
+    }
+    if (convId) {
+      conversations[convId] = {
+        spaceId,
+        workspacePath: wsPath,
+        updatedAt: now
+      }
+    }
+
+    writeJsonAtomic(routePath, {
+      version: 1,
+      activeSpaceId: spaceId,
+      activeWorkspacePath: wsPath,
+      ...(convId ? { activeConversationId: convId } : {}),
+      updatedAt: now,
+      workspaces: trimMapObject(workspaces, 64),
+      conversations: trimMapObject(conversations, 64)
+    })
+  })
+  return spaceId
+}
+
+export function readActiveWorkspaceRoute(dataDir = getPluginDataDirPath(), conversationId = null) {
+  const cur = readJsonSafe(routingFilePath(dataDir))
+  if (!cur || typeof cur !== 'object') return null
+  if (conversationId && cur.conversations?.[conversationId]?.spaceId) {
+    const sid = sanitizeSpaceId(cur.conversations[conversationId].spaceId, '')
+    if (sid && !BLOCKED_SPACE_IDS.has(sid)) return sid
+  }
+  if (typeof cur.activeSpaceId === 'string' && cur.activeSpaceId.trim()) {
+    if (cur.activeWorkspacePath && isBlockedWorkspacePath(cur.activeWorkspacePath)) {
+      return null
+    }
+    const sid = sanitizeSpaceId(cur.activeSpaceId, '')
+    if (sid && !BLOCKED_SPACE_IDS.has(sid)) return sid
+  }
+  return null
+}
+
+/**
+ * Resolves the target KIP Space ID with strict priority:
+ *   1. Explicit `KIP_SPACE_ID` environment variable
+ *   2. Valid non-blocked `payload.workspacePaths[0]` / `payload.workspacePath`
+ *   3. Hook-maintained `PLUGIN_DATA/routing.json` active workspace/conversation route
+ *   4. Valid non-blocked `payload.cwd` or `process.cwd()` (never PLUGIN_ROOT or ~/.gemini)
+ *   5. `'agy_default'`
+ */
+export function deriveSpaceId(payload = {}) {
+  const envSpace = process.env.KIP_SPACE_ID?.trim()
+  if (envSpace) return sanitizeSpaceId(envSpace, 'agy_default')
+
+  if (Array.isArray(payload?.workspacePaths) || payload?.workspacePath) {
+    const directWs = extractValidWorkspacePath({
+      workspacePaths: payload.workspacePaths,
+      workspacePath: payload.workspacePath
+    })
+    const fromDirect = spaceIdFromWorkspacePath(directWs)
+    if (fromDirect) return fromDirect
+  }
+
+  const dataDir = payload?.dataDir || getPluginDataDirPath()
+  const convId =
+    typeof payload?.conversationId === 'string' && payload.conversationId.trim()
+      ? payload.conversationId.trim()
+      : null
+  const routed = readActiveWorkspaceRoute(dataDir, convId)
+  if (routed) return routed
+
+  const fallbackWs = extractValidWorkspacePath({ cwd: payload?.cwd || process.cwd() })
+  const fromCwd = spaceIdFromWorkspacePath(fallbackWs)
+  if (fromCwd) return fromCwd
+
+  return 'agy_default'
 }
 
 export function resolveEndpoints(spaceId) {
@@ -105,7 +400,10 @@ export function resolveEndpoints(spaceId) {
 }
 
 export function sessionFilePath(dataDir, spaceId) {
-  return process.env.KIP_SESSION_FILE?.trim() || path.join(dataDir, 'sessions', `${sanitizeFileKey(spaceId, 'agy_default')}.json`)
+  return (
+    process.env.KIP_SESSION_FILE?.trim() ||
+    path.join(dataDir, 'sessions', `${sanitizeFileKey(spaceId, 'agy_default')}.json`)
+  )
 }
 
 export function cursorFilePath(dataDir, conversationId) {
@@ -224,44 +522,69 @@ export async function readStdinJson() {
   }
 }
 
-function buildHeaders(apiKey, json = true) {
+export function buildHeaders(apiKey, json = true) {
   const headers = { accept: 'application/json' }
   if (json) headers['content-type'] = 'application/json'
   if (apiKey) headers.authorization = `Bearer ${apiKey}`
   return headers
 }
 
+export function shouldAutoStartDaemon(baseUrl) {
+  if (process.env.KIP_NO_AUTOSTART === '1') return false
+  if (process.env.KIP_MEMORY_URL?.trim()) return false
+  const clean = String(baseUrl ?? '').replace(/\/+$/, '')
+  if (process.env.KIP_AUTOSTART_FORCE === '1') return /^http:\/\/127\.0\.0\.1:\d+$/.test(clean)
+  return DEFAULT_LOCAL_BRAIN_URLS.has(clean)
+}
+
+async function probeAndCreateSpaceOnce(baseUrl, spaceId, apiKey, timeoutMs = 1000) {
+  const enc = encodeURIComponent(spaceId)
+  const res = await fetch(`${baseUrl}/v1/${enc}/info`, {
+    method: 'GET',
+    headers: buildHeaders(apiKey, false),
+    signal: AbortSignal.timeout(timeoutMs)
+  })
+  if (res.ok) {
+    const body = await res.json().catch(() => null)
+    if (body && !body.error) return { reachable: true }
+  }
+  const createRes = await fetch(`${baseUrl}/admin/create_space`, {
+    method: 'POST',
+    headers: buildHeaders(apiKey, true),
+    body: JSON.stringify({ user: 'aaaaa-aa', space_id: spaceId, tier: 1 }),
+    signal: AbortSignal.timeout(Math.max(timeoutMs, 2000))
+  })
+  if (createRes.ok) {
+    const body = await createRes.json().catch(() => null)
+    if (!body?.error || /already exists/i.test(String(body.error?.message ?? body.error))) {
+      return { reachable: true }
+    }
+  }
+  return { reachable: false }
+}
+
 /**
- * Probes the Brain endpoint quickly and auto-creates the Space on a local
- * `anda_brain` daemon when absent. Fails open if unreachable.
+ * Probes the Brain endpoint quickly, safely auto-starting the local `anda_brain`
+ * daemon on default `127.0.0.1:8042` when offline (unless `KIP_NO_AUTOSTART=1`),
+ * and auto-creates the target Space if absent. Fails open if unreachable.
  */
 export async function ensureSpaceAvailable(baseUrl, spaceId, apiKey, timeoutMs = 1000) {
-  const enc = encodeURIComponent(spaceId)
   try {
-    const res = await fetch(`${baseUrl}/v1/${enc}/info`, {
-      method: 'GET',
-      headers: buildHeaders(apiKey, false),
-      signal: AbortSignal.timeout(timeoutMs)
-    })
-    if (res.ok) {
-      const body = await res.json().catch(() => null)
-      if (body && !body.error) return { reachable: true }
-    }
-    const createRes = await fetch(`${baseUrl}/admin/create_space`, {
-      method: 'POST',
-      headers: buildHeaders(apiKey, true),
-      body: JSON.stringify({ user: 'aaaaa-aa', space_id: spaceId, tier: 1 }),
-      signal: AbortSignal.timeout(Math.max(timeoutMs, 2000))
-    })
-    if (createRes.ok) {
-      const body = await createRes.json().catch(() => null)
-      if (!body?.error || /already exists/i.test(String(body.error?.message ?? body.error))) {
-        return { reachable: true }
-      }
-    }
-    return { reachable: false }
+    return await probeAndCreateSpaceOnce(baseUrl, spaceId, apiKey, timeoutMs)
   } catch {
-    return { reachable: false }
+    if (!shouldAutoStartDaemon(baseUrl)) {
+      return { reachable: false }
+    }
+    try {
+      const daemonScript = path.join(PLUGIN_ROOT, 'scripts', 'brain-daemon.mjs')
+      if (!existsSync(daemonScript)) return { reachable: false }
+      const { ensureBrainDaemon } = await import(pathToFileURL(daemonScript).href)
+      const status = await ensureBrainDaemon({ baseUrl })
+      if (!status?.healthy) return { reachable: false }
+      return await probeAndCreateSpaceOnce(baseUrl, spaceId, apiKey, Math.max(timeoutMs, 2000))
+    } catch {
+      return { reachable: false }
+    }
   }
 }
 
@@ -300,6 +623,41 @@ export async function queryReadonlyKip(baseUrl, spaceId, command, apiKey, timeou
     return Array.isArray(body.result) ? body.result : []
   } catch {
     return []
+  }
+}
+
+/**
+ * Executes multiple read-only KIP operations in one HTTP round-trip (`execution.mode = "independent"`).
+ * Returns an array of per-operation result arrays (empty array for any failed operation).
+ */
+export async function queryReadonlyKipBatch(
+  baseUrl,
+  spaceId,
+  operations,
+  apiKey,
+  timeoutMs = 2500
+) {
+  if (!Array.isArray(operations) || operations.length === 0) return []
+  const enc = encodeURIComponent(spaceId)
+  try {
+    const res = await fetch(`${baseUrl}/v1/${enc}/execute_kip_readonly`, {
+      method: 'POST',
+      headers: buildHeaders(apiKey, true),
+      body: JSON.stringify({
+        operations,
+        execution: { mode: 'independent' }
+      }),
+      signal: AbortSignal.timeout(timeoutMs)
+    })
+    if (!res.ok) return operations.map(() => [])
+    const body = await res.json().catch(() => null)
+    const results = Array.isArray(body?.results) ? body.results : []
+    return operations.map((_, idx) => {
+      const entry = results[idx]
+      return entry?.status === 'succeeded' && Array.isArray(entry.result) ? entry.result : []
+    })
+  } catch {
+    return operations.map(() => [])
   }
 }
 
@@ -431,6 +789,15 @@ export function normalizeTimestamp(ts) {
   return new Date().toISOString()
 }
 
+function isCjkCodePoint(code) {
+  return (
+    (code >= 0x4e00 && code <= 0x9fff) ||
+    (code >= 0x3400 && code <= 0x4dbf) ||
+    (code >= 0x3000 && code <= 0x30ff) ||
+    (code >= 0xac00 && code <= 0xd7af)
+  )
+}
+
 /** Deterministic UTF-8 aware token estimator (~4 ASCII chars or ~0.67 CJK chars per token). */
 export function estimateTokens(text) {
   const s = String(text ?? '')
@@ -438,19 +805,29 @@ export function estimateTokens(text) {
   let cjk = 0
   let other = 0
   for (const ch of s) {
-    const code = ch.codePointAt(0) ?? 0
-    if (
-      (code >= 0x4e00 && code <= 0x9fff) ||
-      (code >= 0x3400 && code <= 0x4dbf) ||
-      (code >= 0x3000 && code <= 0x30ff) ||
-      (code >= 0xac00 && code <= 0xd7af)
-    ) {
+    if (isCjkCodePoint(ch.codePointAt(0) ?? 0)) {
       cjk += 1
     } else {
       other += 1
     }
   }
   return Math.ceil(cjk * 1.5 + other / 4)
+}
+
+/** Truncates text at a Unicode code-point boundary so it stays within `maxTokens`. */
+export function truncateToTokens(text, maxTokens = 76) {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim()
+  if (!s || estimateTokens(s) <= maxTokens) return s
+  let cost = 0
+  let out = ''
+  const limit = Math.max(8, maxTokens - 2)
+  for (const ch of s) {
+    const delta = isCjkCodePoint(ch.codePointAt(0) ?? 0) ? 1.5 : 0.25
+    if (cost + delta > limit) break
+    cost += delta
+    out += ch
+  }
+  return out.trimEnd() + '...'
 }
 
 function cleanUserInputText(entry) {
@@ -521,7 +898,6 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
 
   let minStepExclusive = cursorState ? cursorState.lastStepIndex : -1
   if (!cursorState && maxStepIndex > 20) {
-    // Mid-conversation install guard: capture only the latest turn instead of backfilling hundreds of steps.
     let latestUserStep = -1
     for (const entry of parsed) {
       if (entry.type === 'USER_INPUT' && entry.status === 'DONE') {
@@ -538,7 +914,6 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
       (entry.type === 'USER_INPUT' || entry.type === 'PLANNER_RESPONSE')
   )
 
-  // Lazy lookup in sibling transcript_full.jsonl if any candidate had truncated content.
   let fullByStep = null
   const needsFull = candidates.some(
     (entry) => Array.isArray(entry.truncated_fields) && entry.truncated_fields.includes('content')
@@ -561,7 +936,9 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
   const entries = []
   for (const rawEntry of candidates) {
     const entry =
-      fullByStep && Array.isArray(rawEntry.truncated_fields) && rawEntry.truncated_fields.includes('content')
+      fullByStep &&
+      Array.isArray(rawEntry.truncated_fields) &&
+      rawEntry.truncated_fields.includes('content')
         ? fullByStep.get(rawEntry.step_index) ?? rawEntry
         : rawEntry
     if (entry.type === 'USER_INPUT') {
@@ -592,7 +969,7 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
 const EMPTY_SUMMARY_RE =
   /^(?:no (?:relevant |recorded )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|0 attention item\(s\) raised|empty|none\.?)/i
 
-function renderItemLine(item) {
+function renderItemLine(item, maxItemTokens = 76) {
   if (!item || typeof item !== 'object') return ''
   if (item.role === 'source') return ''
   const epistemic = item.epistemic_status || item.status || ''
@@ -607,8 +984,9 @@ function renderItemLine(item) {
     item.title ||
     item.name ||
     ''
-  const clean = String(text).replace(/\s+/g, ' ').trim()
-  if (!clean || /^Source:\s*\{/i.test(clean)) return ''
+  const rawClean = String(text).replace(/\s+/g, ' ').trim()
+  if (!rawClean || /^Source:\s*\{/i.test(rawClean)) return ''
+  const clean = truncateToTokens(rawClean, maxItemTokens)
   const tags = []
   if (item.role) tags.push(item.role)
   if (item.status && item.status !== 'accepted' && item.status !== 'not_applicable') {
@@ -664,7 +1042,7 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens = 4
   const seen = new Set()
 
   if (usefulSummary) {
-    lines.push(`Summary: ${usefulSummary.slice(0, 600)}`)
+    lines.push(`Summary: ${truncateToTokens(usefulSummary, 110)}`)
   }
 
   const appendItems = (heading, items) => {
@@ -688,18 +1066,20 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens = 4
 
   if (lines.length === 1) return null
 
-  // Enforce strict token ceiling while keeping whole lines whenever possible.
-  const kept = []
-  for (const line of lines) {
-    const candidate = [...kept, line].join('\n')
+  // Enforce strict token ceiling while allowing later shorter lines to fit if one line was skipped.
+  const kept = [lines[0]]
+  let pendingHeading = null
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i]
+    if (line === 'Active context:' || line === 'Attention:') {
+      pendingHeading = line
+      continue
+    }
+    const extra = pendingHeading ? [pendingHeading, line] : [line]
+    const candidate = [...kept, ...extra].join('\n')
     if (estimateTokens(candidate) <= maxTokens) {
-      kept.push(line)
-    } else if (kept.length === 1 && line.startsWith('Summary:')) {
-      const budgetChars = Math.max(80, (maxTokens - estimateTokens(kept[0]) - 12) * 3)
-      kept.push(line.slice(0, budgetChars) + '...')
-      break
-    } else {
-      break
+      kept.push(...extra)
+      pendingHeading = null
     }
   }
 

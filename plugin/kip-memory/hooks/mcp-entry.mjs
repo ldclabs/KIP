@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline'
 import {
   deriveSpaceId,
   ensureSpaceAvailable,
+  extractValidWorkspacePath,
   loadKipModules,
   loadSession,
   readScopeFromEnv,
@@ -16,22 +17,53 @@ const { kipLang, kipMcp, docsRoot } = await loadKipModules()
 const { MemorySession } = kipLang
 const { KipMcpServer, createHttpMemoryTransport } = kipMcp
 
-const spaceId = deriveSpaceId({ cwd: process.cwd() })
 const scope = readScopeFromEnv()
-const { baseUrl, memoryUrl, apiKey } = resolveEndpoints(spaceId)
 const dataDir = resolvePluginDataDir()
-const sessPath = sessionFilePath(dataDir, spaceId)
-const transport = createHttpMemoryTransport({ url: memoryUrl, apiKey })
-
-let ensured = false
+const ensuredSpaces = new Set()
+let clientWorkspacePath = null
 let queue = Promise.resolve()
 
+function captureClientWorkspaceFromInit(params) {
+  if (!params || typeof params !== 'object') return
+  const candidates = []
+  if (Array.isArray(params.workspaceFolders)) {
+    for (const folder of params.workspaceFolders) {
+      if (typeof folder?.uri === 'string') candidates.push(folder.uri)
+      else if (typeof folder?.path === 'string') candidates.push(folder.path)
+    }
+  }
+  if (typeof params.rootUri === 'string') candidates.push(params.rootUri)
+  if (typeof params.rootPath === 'string') candidates.push(params.rootPath)
+  const valid = extractValidWorkspacePath({ workspacePaths: candidates })
+  if (valid) clientWorkspacePath = valid
+}
+
 async function handleRequest(parsed) {
-  if (parsed?.method === 'tools/call' && !ensured) {
-    const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1500)
-    if (probe.reachable) ensured = true
+  if (parsed?.method === 'initialize') {
+    captureClientWorkspaceFromInit(parsed.params)
   }
 
+  // Dynamically resolve active workspace Space on every request so global MCP
+  // processes launched with cwd=PLUGIN_ROOT follow workspace/window switches seamlessly.
+  const convId =
+    typeof parsed?.params?._meta?.conversationId === 'string'
+      ? parsed.params._meta.conversationId
+      : null
+  const spaceId = deriveSpaceId({
+    dataDir,
+    conversationId: convId,
+    cwd: clientWorkspacePath || process.cwd()
+  })
+  const { baseUrl, memoryUrl, apiKey } = resolveEndpoints(spaceId)
+  const sessPath = sessionFilePath(dataDir, spaceId)
+  const ensureKey = `${baseUrl}|${spaceId}`
+
+  if (parsed?.method === 'tools/call' && !ensuredSpaces.has(ensureKey)) {
+    const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1500)
+    if (probe.reachable) ensuredSpaces.add(ensureKey)
+  }
+
+  const transport = createHttpMemoryTransport({ url: memoryUrl, apiKey })
   const session = loadSession(MemorySession, sessPath, spaceId, scope)
   let baseline = session.snapshot()
 
@@ -47,7 +79,15 @@ async function handleRequest(parsed) {
 
   const server = new KipMcpServer({
     session: baseline,
-    transport,
+    transport: async (req) => {
+      try {
+        return await transport(req)
+      } catch (err) {
+        // Re-probe / auto-start on next call if daemon restarted mid-session
+        ensuredSpaces.delete(ensureKey)
+        throw err
+      }
+    },
     docsRoot,
     serverName: 'kip-memory',
     onCheckpoint: (snap) => {

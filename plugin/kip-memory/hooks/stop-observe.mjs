@@ -10,6 +10,7 @@ import {
   readJsonSafe,
   readScopeFromEnv,
   readStdinJson,
+  recordWorkspaceRoute,
   resolveEndpoints,
   resolvePluginDataDir,
   saveSessionDelta,
@@ -23,6 +24,9 @@ const ALLOWED_TERMINATION = new Set(['NO_TOOL_CALL', 'TERMINAL_STEP_TYPE', ''])
 async function main() {
   if (process.env.KIP_HOOK_DISABLED === '1') return
   const payload = await readStdinJson()
+  const dataDir = resolvePluginDataDir()
+  recordWorkspaceRoute(dataDir, payload)
+
   if (payload.continuationActive === true) return
   if (
     typeof payload.terminationReason === 'string' &&
@@ -32,7 +36,6 @@ async function main() {
   }
   if (!payload.transcriptPath) return
 
-  const dataDir = resolvePluginDataDir()
   const conversationId = String(payload.conversationId || 'default')
   const curPath = cursorFilePath(dataDir, conversationId)
   const cursorState = readJsonSafe(curPath)
@@ -51,7 +54,7 @@ async function main() {
     return
   }
 
-  const spaceId = deriveSpaceId(payload)
+  const spaceId = deriveSpaceId({ ...payload, dataDir })
   const { baseUrl, memoryUrl, sourcesUrl, apiKey } = resolveEndpoints(spaceId)
   const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
   if (!probe.reachable) return

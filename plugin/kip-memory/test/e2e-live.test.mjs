@@ -6,7 +6,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { conceptAdmittedInScope, estimateTokens } from '../hooks/lib.mjs'
+import {
+  conceptAdmittedInScope,
+  deriveSpaceId,
+  estimateTokens,
+  isBlockedWorkspacePath,
+  sanitizeSpaceId
+} from '../hooks/lib.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const KIP_ROOT = path.resolve(HERE, '..', '..', '..')
@@ -793,6 +799,367 @@ async function main() {
       !/codename-zephyr-7741/i.test(postForgetText),
       `Erased codename leaked in post-forget recall: ${postForgetText}`
     )
+
+    // 5. Split-brain reproduction & dynamic multi-workspace MCP routing test
+    // Force mcp-entry.mjs cwd = INSTALLED_PLUGIN with NO KIP_SPACE_ID, and drive hooks across two hyphenated workspaces!
+    assert.equal(isBlockedWorkspacePath(INSTALLED_PLUGIN), true, 'INSTALLED_PLUGIN must be blocked as workspace')
+    assert.equal(
+      isBlockedWorkspacePath(path.join(os.homedir(), '.gemini', 'config')),
+      true,
+      '~/.gemini paths must be blocked as workspace'
+    )
+    const isolatedRoutingDir = path.join(tmpDir, 'routing-plugin-data')
+    mkdirSync(isolatedRoutingDir, { recursive: true })
+    assert.equal(
+      deriveSpaceId({ cwd: INSTALLED_PLUGIN, dataDir: isolatedRoutingDir }),
+      'agy_default',
+      'PLUGIN_ROOT cwd must never derive agy_kip-memory'
+    )
+    assert.equal(
+      sanitizeSpaceId('agy_my-hyphen-repo'),
+      'agy_my_hyphen_repo',
+      'sanitizeSpaceId must normalize hyphens to anda_db-valid underscores'
+    )
+
+    const wsAlphaDir = path.join(tmpDir, 'workspaces', 'alpha-router-svc')
+    const wsBetaDir = path.join(tmpDir, 'workspaces', 'beta-ledger-svc')
+    mkdirSync(wsAlphaDir, { recursive: true })
+    mkdirSync(wsBetaDir, { recursive: true })
+    const routingEnv = {
+      PLUGIN_DATA: isolatedRoutingDir,
+      KIP_BRAIN_BASE_URL: brain.baseUrl,
+      KIP_NO_AUTOSTART: '1',
+      KIP_HOOK_DEBUG: '1'
+    }
+    const dynamicMcp = new StdioMcpClient(INSTALLED_PLUGIN, routingEnv)
+    try {
+      await dynamicMcp.request('initialize', {})
+
+      // Workspace Alpha Stop hook
+      const txAlpha = path.join(tmpDir, 'tx-alpha.jsonl')
+      writeFileSync(
+        txAlpha,
+        [
+          {
+            step_index: 0,
+            source: 'USER_EXPLICIT',
+            type: 'USER_INPUT',
+            status: 'DONE',
+            created_at: '2026-12-29T13:00:00Z',
+            content: '<USER_REQUEST>\n在 alpha-router-svc 仓库中，上游协议固定用 h2c-alpha-mux-901。\n</USER_REQUEST>'
+          },
+          {
+            step_index: 1,
+            source: 'MODEL',
+            type: 'PLANNER_RESPONSE',
+            status: 'DONE',
+            created_at: '2026-12-29T13:00:03Z',
+            content: '已记录 alpha-router-svc 上游协议固定为 h2c-alpha-mux-901。'
+          }
+        ]
+          .map((l) => JSON.stringify(l))
+          .join('\n') + '\n'
+      )
+      const stopAlpha = runHook(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'conv-alpha-1',
+          workspacePaths: [wsAlphaDir],
+          transcriptPath: txAlpha,
+          terminationReason: 'NO_TOOL_CALL',
+          continuationActive: false
+        },
+        routingEnv
+      )
+      assert.equal(stopAlpha.status, 0, stopAlpha.stderr)
+      const curAlpha = JSON.parse(
+        readFileSync(path.join(isolatedRoutingDir, 'cursors', 'conv-alpha-1.json'), 'utf8')
+      )
+      await waitReceiptSettled(brain.baseUrl, 'agy_alpha_router_svc', curAlpha.lastReceipt, 'routing-alpha')
+
+      const recAlpha1 = await dynamicMcp.callTool('recall', {
+        mode: 'answer',
+        query: 'alpha-router-svc 的上游协议是什么？',
+        deadline_ms: 45000
+      })
+      assert.equal(recAlpha1.isError, false)
+      assert.match(recallText(recAlpha1.response), /h2c-alpha-mux-901/i)
+
+      // Switch to Workspace Beta via Stop hook
+      const txBeta = path.join(tmpDir, 'tx-beta.jsonl')
+      writeFileSync(
+        txBeta,
+        [
+          {
+            step_index: 0,
+            source: 'USER_EXPLICIT',
+            type: 'USER_INPUT',
+            status: 'DONE',
+            created_at: '2026-12-29T13:05:00Z',
+            content: '<USER_REQUEST>\n在 beta-ledger-svc 仓库中，对账幂等前缀固定用 ledger_idem_beta_772。\n</USER_REQUEST>'
+          },
+          {
+            step_index: 1,
+            source: 'MODEL',
+            type: 'PLANNER_RESPONSE',
+            status: 'DONE',
+            created_at: '2026-12-29T13:05:03Z',
+            content: '已记录 beta-ledger-svc 对账幂等前缀为 ledger_idem_beta_772。'
+          }
+        ]
+          .map((l) => JSON.stringify(l))
+          .join('\n') + '\n'
+      )
+      const stopBeta = runHook(
+        INSTALLED_PLUGIN,
+        'stop-observe.mjs',
+        {
+          conversationId: 'conv-beta-1',
+          workspacePaths: [wsBetaDir],
+          transcriptPath: txBeta,
+          terminationReason: 'NO_TOOL_CALL',
+          continuationActive: false
+        },
+        routingEnv
+      )
+      assert.equal(stopBeta.status, 0, stopBeta.stderr)
+      const curBeta = JSON.parse(
+        readFileSync(path.join(isolatedRoutingDir, 'cursors', 'conv-beta-1.json'), 'utf8')
+      )
+      await waitReceiptSettled(brain.baseUrl, 'agy_beta_ledger_svc', curBeta.lastReceipt, 'routing-beta')
+
+      const recBeta = await dynamicMcp.callTool('recall', {
+        mode: 'answer',
+        query: 'beta-ledger-svc 的对账幂等前缀是什么？',
+        deadline_ms: 45000
+      })
+      assert.equal(recBeta.isError, false)
+      assert.match(recallText(recBeta.response), /ledger_idem_beta_772/i)
+      assert.ok(!/h2c-alpha-mux-901/i.test(recallText(recBeta.response)), 'Cross-workspace leak into Beta')
+
+      // Switch back to Workspace Alpha via SessionStart hook and recall again on SAME MCP instance
+      const startAlphaReturn = runHook(
+        INSTALLED_PLUGIN,
+        'session-start.mjs',
+        { conversationId: 'conv-alpha-2', workspacePaths: [wsAlphaDir] },
+        routingEnv
+      )
+      assert.equal(startAlphaReturn.status, 0, startAlphaReturn.stderr)
+      const recAlpha2 = await dynamicMcp.callTool('recall', {
+        mode: 'answer',
+        query: 'alpha-router-svc 的上游协议是什么？',
+        deadline_ms: 45000
+      })
+      assert.equal(recAlpha2.isError, false)
+      assert.match(recallText(recAlpha2.response), /h2c-alpha-mux-901/i)
+      assert.ok(!/ledger_idem_beta_772/i.test(recallText(recAlpha2.response)), 'Cross-workspace leak into Alpha')
+
+      assert.equal(
+        existsSync(path.join(isolatedRoutingDir, 'sessions', 'agy_kip-memory.json')),
+        false,
+        'agy_kip-memory.json split-brain file must never be created'
+      )
+      assert.equal(
+        existsSync(path.join(isolatedRoutingDir, 'sessions', 'agy_kip_memory.json')),
+        false,
+        'agy_kip_memory.json split-brain file must never be created'
+      )
+    } finally {
+      await dynamicMcp.close().catch(() => {})
+    }
+
+    // 6. >150-Concept SessionStart scale stress test (<300ms, <=420 tokens, 100% high-value recall)
+    const scaleSpace = 'agy_e2e_scale_165'
+    await fetch(`${brain.baseUrl}/admin/create_space`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ user: 'aaaaa-aa', space_id: scaleSpace, tier: 1 })
+    })
+    for (let batch = 0; batch < 3; batch++) {
+      const clauses = []
+      for (let i = batch * 40; i < Math.min(115, (batch + 1) * 40); i++) {
+        clauses.push(`  CREATE CONCEPT ?ev${i} {
+    TYPE "Event"
+    CLIENT KEY "scale-bg-ev:${i}"
+    NAME "Background CI run ${i}"
+    SET ATTRIBUTES { event_class: "conversation", summary: "Routine CI run ${i} succeeded.", outcome_status: "success" }
+  }`)
+      }
+      await kipQuery(brain.baseUrl, scaleSpace, `MUTATE {\n${clauses.join('\n')}\n}`)
+    }
+    const choiceClauses = []
+    for (let i = 0; i < 50; i++) {
+      choiceClauses.push(`  CREATE CONCEPT ?ch${i} {
+    TYPE "Choice"
+    NAME "bg-choice-${i}"
+    SET FIELDS { key: "bg_k_${i}:bg-choice-${i}" }
+    SET ATTRIBUTES { kind: "bg_k_${i}" }
+  }`)
+    }
+    await kipQuery(brain.baseUrl, scaleSpace, `MUTATE {\n${choiceClauses.join('\n')}\n}`)
+
+    // Now create high-value WorkingState, Constraint Insight, Pending Commitment, Proposed Skill, and Person+Preference at C-166+!
+    const digestRes = await kipQuery(
+      brain.baseUrl,
+      scaleSpace,
+      `MUTATE {
+  UPSERT CONCEPT ?u { MATCH { type: "Person", key: "workspace_user" } SET FIELDS { name: "User" } }
+  UPSERT CONCEPT ?opt { MATCH { type: "Choice", key: "bench_tool:oha-scale-99" } SET FIELDS { name: "oha-scale-99" } SET ATTRIBUTES { kind: "bench_tool" } }
+  CREATE EVIDENCE ?ev {
+    CLIENT KEY "scale-high-ev:1"
+    SET FIELDS { evidence_class: "user_statement", payload: "Prefer oha-scale-99", observed_at: "2026-12-29T14:00:00.000Z" }
+  }
+  ASSERT (?u, "prefers", ?opt) { by: ?u, mode: "stated", at: "2026-12-29T14:00:00.000Z", evidence: ?ev }
+  CREATE CONCEPT ?ins {
+    TYPE "Insight"
+    CLIENT KEY "scale-constraint:1"
+    NAME "Zero-copy arena rule"
+    SET ATTRIBUTES { insight_class: "constraint", summary: "Never call Vec::leak on zero-copy frame buffers (ARENA_GUARD_165)." }
+  }
+  CREATE CONCEPT ?cmt {
+    TYPE "Commitment"
+    CLIENT KEY "scale-commit:1"
+    NAME "Run slab watermark check"
+    SET ATTRIBUTES { status: "pending", due_at: "2026-12-31T14:00:00.000Z", summary: "Complete SLAB_WATERMARK_165 regression before release." }
+  }
+  UPSERT CONCEPT ?ws {
+    MATCH { type: "WorkingState", key: "working-state:space" }
+    SET FIELDS { name: "Working state" }
+    SET ATTRIBUTES { summary: "Active focus: WS_DIGEST_165 frame pool hardening.", basis_seq: 4, refreshed_at: "2026-12-29T14:05:00.000Z" }
+  }
+}`
+    )
+    assert.ok(digestRes)
+    const scaleConcepts = await kipQuery(
+      brain.baseUrl,
+      scaleSpace,
+      'FIND(COUNT(?c)) WHERE { ?c CONCEPT {} }'
+    )
+    const totalScaleConcepts = Number(Array.isArray(scaleConcepts[0]) ? scaleConcepts[0][0] : scaleConcepts[0])
+    assert.ok(totalScaleConcepts > 165, `Expected >165 concepts in scale space, got ${totalScaleConcepts}`)
+
+    const scaleDataDir = path.join(tmpDir, 'scale-plugin-data')
+    mkdirSync(scaleDataDir, { recursive: true })
+    const scaleStart = runHook(
+      INSTALLED_PLUGIN,
+      'session-start.mjs',
+      { conversationId: 'conv-scale-check', workspacePaths: ['/tmp/scale_165'] },
+      {
+        PLUGIN_DATA: scaleDataDir,
+        KIP_BRAIN_BASE_URL: brain.baseUrl,
+        KIP_SPACE_ID: scaleSpace,
+        KIP_NO_AUTOSTART: '1'
+      }
+    )
+    assert.equal(scaleStart.status, 0, scaleStart.stderr)
+    const scaleBriefing = JSON.parse(scaleStart.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage ?? ''
+    const scaleTokens = estimateTokens(scaleBriefing)
+    assert.ok(scaleStart.elapsedMs < 300, `Scale SessionStart exceeded 300ms: ${scaleStart.elapsedMs}ms`)
+    assert.ok(scaleTokens > 0 && scaleTokens <= 420, `Scale SessionStart tokens out of [1, 420]: ${scaleTokens}`)
+    assert.match(scaleBriefing, /WS_DIGEST_165/, `Scale briefing missed WorkingState C-166+: ${scaleBriefing}`)
+    assert.match(scaleBriefing, /ARENA_GUARD_165/, `Scale briefing missed Constraint C-166+: ${scaleBriefing}`)
+    assert.match(scaleBriefing, /SLAB_WATERMARK_165/, `Scale briefing missed Commitment C-166+: ${scaleBriefing}`)
+    assert.match(scaleBriefing, /oha-scale-99/, `Scale briefing missed Person preference C-166+: ${scaleBriefing}`)
+    metrics.scale_session_start = {
+      total_concepts: totalScaleConcepts,
+      elapsed_ms: scaleStart.elapsedMs,
+      briefing_tokens: scaleTokens
+    }
+
+    // 7. brain-daemon.mjs lifecycle, single-instance lock, log rotation, /health, zero-secret-leakage & autostart
+    const daemonScript = path.join(INSTALLED_PLUGIN, 'scripts', 'brain-daemon.mjs')
+    assert.ok(existsSync(daemonScript), `Missing installed brain-daemon.mjs at ${daemonScript}`)
+    const daemonPort = await freePort()
+    const daemonUrl = `http://127.0.0.1:${daemonPort}`
+    const daemonDataDir = path.join(tmpDir, 'daemon-plugin-data')
+    mkdirSync(daemonDataDir, { recursive: true })
+    const daemonEnv = {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      PLUGIN_DATA: daemonDataDir,
+      KIP_BRAIN_BASE_URL: daemonUrl,
+      KIP_DAEMON_DB_DIR: path.join(daemonDataDir, 'brain-db'),
+      ANDA_BRAIN_BIN
+    }
+
+    // 7a. KIP_NO_AUTOSTART=1 must NOT start daemon when offline
+    const noAutoRes = runHook(
+      INSTALLED_PLUGIN,
+      'session-start.mjs',
+      { conversationId: 'conv-no-auto', workspacePaths: ['/tmp/daemon_check'] },
+      { ...daemonEnv, KIP_NO_AUTOSTART: '1', KIP_AUTOSTART_FORCE: '1' }
+    )
+    assert.deepEqual(JSON.parse(noAutoRes.stdout), {})
+    const statusBefore = JSON.parse(
+      spawnSync(process.execPath, [daemonScript, 'status'], { encoding: 'utf8', env: daemonEnv }).stdout
+    )
+    assert.equal(statusBefore.healthy, false)
+
+    try {
+      // 7b. On-demand autostart when KIP_NO_AUTOSTART is unset
+      const autoStartHook = runHook(
+        INSTALLED_PLUGIN,
+        'session-start.mjs',
+        { conversationId: 'conv-auto-1', workspacePaths: ['/tmp/daemon_check'] },
+        { ...daemonEnv, KIP_AUTOSTART_FORCE: '1' }
+      )
+      assert.equal(autoStartHook.status, 0, autoStartHook.stderr)
+
+      // 7c. Concurrent `ensure` calls must converge on the exact same single-instance PID
+      const concurrentEnsures = await Promise.all(
+        [1, 2, 3].map(
+          () =>
+            new Promise((resolve, reject) => {
+              const p = spawn(process.execPath, [daemonScript, 'ensure'], { env: daemonEnv })
+              let out = ''
+              let err = ''
+              p.stdout.on('data', (d) => (out += d))
+              p.stderr.on('data', (d) => (err += d))
+              p.once('exit', (code) => {
+                if (code !== 0) reject(new Error(`ensure failed (${code}): ${err}`))
+                else resolve(JSON.parse(out))
+              })
+            })
+        )
+      )
+      const daemonPid = concurrentEnsures[0].pid
+      assert.ok(Number.isInteger(daemonPid) && daemonPid > 0, 'Daemon must report valid PID')
+      for (const st of concurrentEnsures) {
+        assert.equal(st.healthy, true)
+        assert.equal(st.healthEndpoint, '/health', 'Daemon must report native /health endpoint')
+        assert.equal(st.pid, daemonPid, 'Single-instance lock failed: concurrent ensures saw different PIDs')
+      }
+
+      // 7d. Log rotation & zero secret leakage check
+      const logPath = concurrentEnsures[0].logPath
+      writeFileSync(logPath, 'x'.repeat(2048) + '\n', { flag: 'a' })
+      const rotatedStatus = spawnSync(process.execPath, [daemonScript, 'ensure'], {
+        encoding: 'utf8',
+        env: { ...daemonEnv, KIP_DAEMON_LOG_MAX_BYTES: '512' }
+      })
+      assert.equal(rotatedStatus.status, 0, rotatedStatus.stderr)
+      assert.ok(existsSync(`${logPath}.1`), 'Expected daemon.log.1 after log rotation')
+
+      const secretKey = llmEnv.MODEL_API_KEY
+      for (const checkBlob of [
+        rotatedStatus.stdout,
+        rotatedStatus.stderr,
+        readFileSync(path.join(daemonDataDir, 'daemon', 'daemon.pid.json'), 'utf8'),
+        readFileSync(path.join(INSTALLED_PLUGIN, 'daemon-host.json'), 'utf8'),
+        existsSync(logPath) ? readFileSync(logPath, 'utf8') : ''
+      ]) {
+        assert.ok(!checkBlob.includes(secretKey), 'CRITICAL: MODEL_API_KEY leaked in daemon output/metadata!')
+      }
+    } finally {
+      const stopDaemon = spawnSync(process.execPath, [daemonScript, 'stop'], {
+        encoding: 'utf8',
+        env: daemonEnv
+      })
+      assert.equal(stopDaemon.status, 0, stopDaemon.stderr)
+      const stoppedObj = JSON.parse(stopDaemon.stdout)
+      assert.equal(stoppedObj.healthy, false, 'Daemon should be stopped after brain-daemon.mjs stop')
+    }
 
     console.log(
       JSON.stringify(
