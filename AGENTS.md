@@ -71,6 +71,9 @@ synchronized, and run each affected repository's real test and adapter suites.
 - `packages/kip-mcp/` and `skill/kip-memory/`: native KIP 2.0 Memory Interface
   MCP server (`@ldclabs/kip-mcp`, built on `kip-lang`'s `MemorySession`) and the
   reusable Agent Skill (`skill/kip-memory/SKILL.md`).
+- `plugin/kip-memory/`: Antigravity plugin that captures conversations and briefs
+  sessions through a Brain's Memory Interface. It bundles `kip-mcp` and an exact
+  copy of `skill/kip-memory/SKILL.md`.
 - `packages/vscode-kip/`: editor integration consuming `kip-lang`.
 - `conformance/`: the executable engine suite, fixtures, portable vectors,
   reference models, adapter runners and digest tooling. See
@@ -235,6 +238,10 @@ KIP_DOC_LANG=en pnpm --filter @ldclabs/kip-lang test
 
 # MCP server tests (pretest builds kip-lang and kip-mcp).
 pnpm --filter @ldclabs/kip-mcp test
+
+# Plugin hooks, MCP entry, daemon manager and installer against a mock Brain;
+# needs the packages built by the line above.
+node --test plugin/kip-memory/test/hooks.test.mjs
 
 # Current schema lock, generated vocabulary cards and documentation integrity.
 node conformance/update-digests.mjs

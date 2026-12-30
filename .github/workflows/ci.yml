@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "packages/**"
+      - "plugin/**"
       - "*.md"
       - "brain/**"
       - "schemas/**"
@@ -25,6 +26,7 @@ on:
   pull_request:
     paths:
       - "packages/**"
+      - "plugin/**"
       - "*.md"
       - "brain/**"
       - "schemas/**"
@@ -73,6 +75,11 @@ jobs:
 
       - name: Test @ldclabs/kip-mcp
         run: pnpm --filter @ldclabs/kip-mcp test
+
+      # Offline, against a mock Brain and the packages built above. The live
+      # end-to-end test beside it needs a model and an anda_brain binary.
+      - name: Test kip-memory plugin
+        run: node --test plugin/kip-memory/test/hooks.test.mjs
 
       - name: Verify canonical artifact digests
         run: node conformance/update-digests.mjs

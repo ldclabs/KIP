@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   closeSync,
   existsSync,
@@ -109,15 +110,16 @@ export function sanitizeFileKey(value, fallback = 'default') {
 /**
  * Normalizes a Space ID to anda_db's strict identifier grammar:
  * 1..=64 ASCII lowercase letters (`a-z`), digits (`0-9`), and underscores (`_`).
+ * An ID that is already valid is returned unchanged.
  */
 export function sanitizeSpaceId(raw, fallback = 'agy_default') {
-  const clean = String(raw ?? '')
-    .trim()
+  const text = String(raw ?? '').trim()
+  if (/^[a-z0-9_]{1,64}$/.test(text)) return text
+  const clean = text
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, '_')
     .replace(/^_+|_+$/g, '')
-  if (!clean) return fallback
-  return clean.slice(0, 48).replace(/_+$/g, '') || fallback
+  return clean.slice(0, 64).replace(/_+$/g, '') || fallback
 }
 
 function isInsideOrEqual(targetPath, parentPath) {
@@ -187,14 +189,27 @@ export function extractValidWorkspacePath(payload = {}) {
 
 export function spaceIdFromWorkspacePath(workspacePath) {
   if (!workspacePath || isBlockedWorkspacePath(workspacePath)) return null
-  const base = path.basename(workspacePath)
-  const slug = base
+  const slug = path
+    .basename(workspacePath)
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, '_')
     .replace(/^_+|_+$/g, '')
-  if (!slug) return null
-  const candidate = sanitizeSpaceId(`agy_${slug}`, 'agy_default')
-  return BLOCKED_SPACE_IDS.has(candidate) ? null : candidate
+  const candidate = `agy_${slug}`.slice(0, 48).replace(/_+$/g, '')
+  if (slug && !BLOCKED_SPACE_IDS.has(candidate)) return candidate
+  // A folder named `config` or `我的项目` yields no usable name but still needs a Space of its own.
+  const hash = createHash('sha256').update(path.resolve(workspacePath)).digest('hex').slice(0, 10)
+  return slug ? `${candidate}_${hash}` : `agy_${hash}`
+}
+
+/**
+ * The Space the environment names: `KIP_SPACE_ID`, else the one in `KIP_MEMORY_URL`
+ * (`…/v1/<space>/memory`). The Brain refuses a request whose Space differs from its URL.
+ */
+function explicitSpaceId() {
+  const named = process.env.KIP_SPACE_ID?.trim()
+  if (named) return sanitizeSpaceId(named)
+  const url = process.env.KIP_MEMORY_URL?.trim() ?? ''
+  return url.match(/\/v1\/([a-z0-9_]{1,64})\/memory\/*$/)?.[1] ?? null
 }
 
 export function routingFilePath(dataDir = getPluginDataDirPath()) {
@@ -267,13 +282,14 @@ function trimMapObject(obj, maxEntries = 64) {
  */
 export function recordWorkspaceRoute(dataDir, payload = {}) {
   const wsPath = extractValidWorkspacePath(payload)
-  const explicitEnv = process.env.KIP_SPACE_ID?.trim()
-  const derivedFromWs = wsPath ? spaceIdFromWorkspacePath(wsPath) : null
-  const spaceId = explicitEnv ? sanitizeSpaceId(explicitEnv) : derivedFromWs
-  if (!spaceId || BLOCKED_SPACE_IDS.has(spaceId)) return null
-  // Only update global active workspace routing when a real workspace path was observed
-  // (prevents isolated KIP_SPACE_ID-only commands without workspacePaths from clobbering active workspace).
-  if (!wsPath) return spaceId
+  const explicit = explicitSpaceId()
+  // A command that only names a Space must not move the active route. A window that reports no
+  // usable workspace does: its tool calls would otherwise reach the previous window's project.
+  if (!wsPath && (explicit || !Array.isArray(payload?.workspacePaths))) return explicit
+  const spaceId =
+    explicit ??
+    (wsPath ? spaceIdFromWorkspacePath(wsPath) : deriveSpaceId({ ...payload, dataDir }))
+  if (BLOCKED_SPACE_IDS.has(spaceId)) return null
 
   const routePath = routingFilePath(dataDir)
   const lockPath = `${routePath}.lock`
@@ -297,15 +313,17 @@ export function recordWorkspaceRoute(dataDir, payload = {}) {
       if (BLOCKED_SPACE_IDS.has(v?.spaceId)) delete conversations[k]
     }
 
-    workspaces[wsPath] = {
-      spaceId,
-      ...(convId ? { conversationId: convId } : {}),
-      updatedAt: now
+    if (wsPath) {
+      workspaces[wsPath] = {
+        spaceId,
+        ...(convId ? { conversationId: convId } : {}),
+        updatedAt: now
+      }
     }
     if (convId) {
       conversations[convId] = {
         spaceId,
-        workspacePath: wsPath,
+        ...(wsPath ? { workspacePath: wsPath } : {}),
         updatedAt: now
       }
     }
@@ -313,7 +331,7 @@ export function recordWorkspaceRoute(dataDir, payload = {}) {
     writeJsonAtomic(routePath, {
       version: 1,
       activeSpaceId: spaceId,
-      activeWorkspacePath: wsPath,
+      ...(wsPath ? { activeWorkspacePath: wsPath } : {}),
       ...(convId ? { activeConversationId: convId } : {}),
       updatedAt: now,
       workspaces: trimMapObject(workspaces, 64),
@@ -323,14 +341,18 @@ export function recordWorkspaceRoute(dataDir, payload = {}) {
   return spaceId
 }
 
-export function readActiveWorkspaceRoute(dataDir = getPluginDataDirPath(), conversationId = null) {
+export function readActiveWorkspaceRoute(
+  dataDir = getPluginDataDirPath(),
+  conversationId = null,
+  { conversationOnly = false } = {}
+) {
   const cur = readJsonSafe(routingFilePath(dataDir))
   if (!cur || typeof cur !== 'object') return null
   if (conversationId && cur.conversations?.[conversationId]?.spaceId) {
     const sid = sanitizeSpaceId(cur.conversations[conversationId].spaceId, '')
     if (sid && !BLOCKED_SPACE_IDS.has(sid)) return sid
   }
-  if (typeof cur.activeSpaceId === 'string' && cur.activeSpaceId.trim()) {
+  if (!conversationOnly && typeof cur.activeSpaceId === 'string' && cur.activeSpaceId.trim()) {
     if (cur.activeWorkspacePath && isBlockedWorkspacePath(cur.activeWorkspacePath)) {
       return null
     }
@@ -342,17 +364,19 @@ export function readActiveWorkspaceRoute(dataDir = getPluginDataDirPath(), conve
 
 /**
  * Resolves the target KIP Space ID with strict priority:
- *   1. Explicit `KIP_SPACE_ID` environment variable
+ *   1. The Space named by `KIP_SPACE_ID` or `KIP_MEMORY_URL`
  *   2. Valid non-blocked `payload.workspacePaths[0]` / `payload.workspacePath`
- *   3. Hook-maintained `PLUGIN_DATA/routing.json` active workspace/conversation route
+ *   3. Hook-maintained `PLUGIN_DATA/routing.json`: the conversation's route, then the active one
+ *      (never the active one for a hook that lists its own workspaces: that is another window's)
  *   4. Valid non-blocked `payload.cwd` or `process.cwd()` (never PLUGIN_ROOT or ~/.gemini)
  *   5. `'agy_default'`
  */
 export function deriveSpaceId(payload = {}) {
-  const envSpace = process.env.KIP_SPACE_ID?.trim()
-  if (envSpace) return sanitizeSpaceId(envSpace, 'agy_default')
+  const explicit = explicitSpaceId()
+  if (explicit) return explicit
 
-  if (Array.isArray(payload?.workspacePaths) || payload?.workspacePath) {
+  const listsWorkspaces = Array.isArray(payload?.workspacePaths) || Boolean(payload?.workspacePath)
+  if (listsWorkspaces) {
     const directWs = extractValidWorkspacePath({
       workspacePaths: payload.workspacePaths,
       workspacePath: payload.workspacePath
@@ -366,7 +390,7 @@ export function deriveSpaceId(payload = {}) {
     typeof payload?.conversationId === 'string' && payload.conversationId.trim()
       ? payload.conversationId.trim()
       : null
-  const routed = readActiveWorkspaceRoute(dataDir, convId)
+  const routed = readActiveWorkspaceRoute(dataDir, convId, { conversationOnly: listsWorkspaces })
   if (routed) return routed
 
   const fallbackWs = extractValidWorkspacePath({ cwd: payload?.cwd || process.cwd() })
@@ -378,24 +402,17 @@ export function deriveSpaceId(payload = {}) {
 
 export function resolveEndpoints(spaceId) {
   const apiKey = process.env.KIP_API_KEY?.trim() || undefined
-  const envMem = process.env.KIP_MEMORY_URL?.trim()
-  if (envMem) {
-    const parsed = new URL(envMem)
-    const baseUrl = parsed.origin
-    const sourcesUrl = envMem.endsWith('/memory')
-      ? `${envMem}/sources`
-      : `${baseUrl}/v1/${encodeURIComponent(spaceId)}/memory/sources`
-    return { baseUrl, memoryUrl: envMem, sourcesUrl, apiKey }
-  }
-  const baseUrl = (process.env.KIP_BRAIN_BASE_URL?.trim() || 'http://127.0.0.1:8042').replace(
-    /\/+$/,
-    ''
-  )
-  const enc = encodeURIComponent(spaceId)
+  const envMem = process.env.KIP_MEMORY_URL?.trim().replace(/\/+$/, '')
+  const baseUrl = envMem
+    ? new URL(envMem).origin
+    : (process.env.KIP_BRAIN_BASE_URL?.trim() || 'http://127.0.0.1:8042').replace(/\/+$/, '')
+  const defaultUrl = `${baseUrl}/v1/${encodeURIComponent(spaceId)}/memory`
+  const hostUrl = envMem?.endsWith('/memory') ? envMem : defaultUrl
   return {
     baseUrl,
-    memoryUrl: `${baseUrl}/v1/${enc}/memory`,
-    sourcesUrl: `${baseUrl}/v1/${enc}/memory/sources`,
+    memoryUrl: envMem || defaultUrl,
+    sourcesUrl: `${hostUrl}/sources`,
+    receiptsUrl: `${hostUrl}/receipts`,
     apiKey
   }
 }
@@ -465,6 +482,12 @@ export function loadSession(MemorySession, filePath, spaceId, scope = readScopeF
  * resurrecting already-acknowledged receipts.
  */
 export function saveSessionDelta(filePath, spaceId, scope, beforeSnap, afterSnap) {
+  return withFileLockSync(`${filePath}.lock`, () =>
+    mergeSessionDelta(filePath, spaceId, scope, beforeSnap, afterSnap)
+  )
+}
+
+function mergeSessionDelta(filePath, spaceId, scope, beforeSnap, afterSnap) {
   const disk = readJsonSafe(filePath)
   const diskMatches = disk && disk.space_id === spaceId && sameScope(disk.scope, scope)
   const baseOutstanding = diskMatches && Array.isArray(disk.outstanding) ? disk.outstanding : []
@@ -494,8 +517,10 @@ export function saveSessionDelta(filePath, spaceId, scope, beforeSnap, afterSnap
     mergedCaptures[key] = ts
   }
 
+  // Another process may have read further meanwhile; only a cursor this one moved replaces it.
+  const movedCursor = afterSnap?.attention_cursor !== beforeSnap?.attention_cursor
   const attentionCursor =
-    afterSnap?.attention_cursor ?? (diskMatches ? disk.attention_cursor : undefined)
+    movedCursor || !diskMatches ? afterSnap?.attention_cursor : disk.attention_cursor
 
   const next = {
     space_id: spaceId,
@@ -728,6 +753,34 @@ export async function postMemory(memoryUrl, body, apiKey, timeoutMs = 15000) {
   return parsed
 }
 
+/**
+ * Returns the receipts the Brain has failed or no longer knows. They never become available,
+ * so left in the recall barrier they would keep every later recall incomplete.
+ */
+export async function findDeadReceipts(receiptsUrl, receiptRefs, apiKey, timeoutMs = 1500) {
+  const dead = await Promise.all(
+    receiptRefs.map(async (ref) => {
+      try {
+        const res = await fetch(`${receiptsUrl}/${encodeURIComponent(ref)}`, {
+          headers: buildHeaders(apiKey, false),
+          signal: AbortSignal.timeout(timeoutMs)
+        })
+        const body = await res.json()
+        // Any other 404 means this endpoint does not serve receipts, which says nothing about one.
+        if (body?.error?.data?.code === 'NotFoundOrNotVisible') return true
+        return body?.result?.progress?.phase === 'failed'
+      } catch {
+        return false
+      }
+    })
+  )
+  return receiptRefs.filter((_, idx) => dead[idx])
+}
+
+/**
+ * Stages one source. Returns null when the Brain says these bytes can never be accepted
+ * (too large, unknown predecessor, erased earlier); any other failure throws and may be retried.
+ */
 export async function stageMemorySource(sourcesUrl, body, apiKey, timeoutMs = 10000) {
   const res = await fetch(sourcesUrl, {
     method: 'POST',
@@ -737,12 +790,15 @@ export async function stageMemorySource(sourcesUrl, body, apiKey, timeoutMs = 10
   })
   const text = await res.text()
   const parsed = JSON.parse(text)
+  const refused = [400, 404, 409].includes(res.status)
+  if (refused && parsed?.error?.data?.retry?.class === 'requires_different_input') return null
   if (!res.ok || parsed?.error) {
     throw new Error(`Stage source failed (${res.status}): ${text.slice(0, 300)}`)
   }
   return parsed.result ?? parsed
 }
 
+/** Takes the receipts a recall has accounted for out of the session's barrier. */
 export function reconcileRecallResponse(session, recallInput, response) {
   if (!response || response.status === 'failed') return
   if (response.status !== 'succeeded' && response.status !== 'partial') return
@@ -768,16 +824,48 @@ export function reconcileRecallResponse(session, recallInput, response) {
     }
   }
   const accounted = requested.filter((r) => available.has(r))
-  if (
-    (recallInput?.mode === 'attention' || recallInput?.mode === 'resume') &&
-    typeof result?.attention_cursor === 'string' &&
-    result.attention_cursor.length > 0
-  ) {
-    session.acknowledgeAttention(result.attention_cursor)
-  }
   if (accounted.length > 0) {
     session.acknowledgeRecall(accounted)
   }
+}
+
+function forgetLogPath(dataDir, spaceId) {
+  return path.join(dataDir, 'forgets', `${sanitizeFileKey(spaceId, 'agy_default')}.json`)
+}
+
+/** Notes when `forget` ran, so the Stop hook can leave out the turn that asked for it. */
+export function recordForget(dataDir, spaceId) {
+  const logPath = forgetLogPath(dataDir, spaceId)
+  withFileLockSync(`${logPath}.lock`, () => {
+    const prior = readJsonSafe(logPath)?.at
+    const at = [...(Array.isArray(prior) ? prior : []), new Date().toISOString()]
+    writeJsonAtomic(logPath, { at: at.slice(-64) })
+  })
+}
+
+/**
+ * Leaves out every turn in which `forget` ran: its request and answer repeat what was just
+ * erased, and capturing them would store it again. Transcript times may be cut to the second.
+ */
+export function withoutForgetTurns(entries, dataDir, spaceId) {
+  const log = readJsonSafe(forgetLogPath(dataDir, spaceId))?.at
+  const forgotAt = Array.isArray(log) ? log.map((ts) => Date.parse(ts)) : []
+  if (forgotAt.length === 0) return entries
+  const turns = []
+  for (const entry of entries) {
+    // Messages the user queued before the answer belong to the same turn.
+    const answered = turns.at(-1)?.at(-1).role === 'assistant'
+    if (turns.length === 0 || (entry.role === 'user' && answered)) turns.push([])
+    turns.at(-1).push(entry)
+  }
+  return turns
+    .filter((turn) => {
+      const last = turn.at(-1)
+      const from = Date.parse(turn[0].observedAt)
+      const to = last.role === 'assistant' ? Date.parse(last.observedAt) + 1000 : Infinity
+      return !forgotAt.some((at) => at >= from && at <= to)
+    })
+    .flat()
 }
 
 export function normalizeTimestamp(ts) {
@@ -1045,20 +1133,19 @@ export async function isChildSubagentSession(
 }
 
 /**
- * Incrementally extracts completed USER_INPUT and final text PLANNER_RESPONSE
- * turns from an Antigravity `transcript.jsonl` file.
+ * Extracts the completed USER_INPUT and final text PLANNER_RESPONSE turns after
+ * the cursor from an Antigravity `transcript.jsonl` file, oldest first. Without a
+ * cursor only the last `firstCapture` messages are returned, so installing the
+ * plugin into a long conversation does not ingest its whole history.
  *
  * Consecutive `assistant` text responses without an intervening `USER_INPUT`
  * (e.g. mid-turn progress updates emitted while waiting on background tasks)
  * collapse to the final completed `assistant` response of that turn.
  */
-export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMessages = 6) {
-  if (!transcriptPath || !existsSync(transcriptPath)) {
-    return { entries: [], maxStepIndex: cursorState?.lastStepIndex ?? -1 }
-  }
+export function extractTranscriptTurns(transcriptPath, cursorState = null, firstCapture = 6) {
+  if (!transcriptPath || !existsSync(transcriptPath)) return []
   const raw = readFileSync(transcriptPath, 'utf8')
   const parsed = []
-  let maxStepIndex = cursorState?.lastStepIndex ?? -1
 
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim()
@@ -1067,27 +1154,16 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
       const entry = JSON.parse(trimmed)
       if (!entry || typeof entry !== 'object') continue
       const idx = Number.isInteger(entry.step_index) ? entry.step_index : parsed.length
-      if (idx > maxStepIndex) maxStepIndex = idx
       parsed.push({ ...entry, step_index: idx })
     } catch {
       // Ignore partial or malformed lines.
     }
   }
 
-  let minStepExclusive = cursorState ? cursorState.lastStepIndex : -1
-  if (!cursorState && maxStepIndex > 20) {
-    let latestUserStep = -1
-    for (const entry of parsed) {
-      if (entry.type === 'USER_INPUT' && entry.status === 'DONE') {
-        latestUserStep = entry.step_index
-      }
-    }
-    if (latestUserStep >= 0) minStepExclusive = latestUserStep - 1
-  }
-
+  const lastCaptured = cursorState?.lastStepIndex ?? -1
   const candidates = parsed.filter(
     (entry) =>
-      entry.step_index > minStepExclusive &&
+      entry.step_index > lastCaptured &&
       entry.status === 'DONE' &&
       (entry.type === 'USER_INPUT' || entry.type === 'PLANNER_RESPONSE')
   )
@@ -1145,8 +1221,7 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, maxMe
     }
   }
 
-  const capped = entries.length > maxMessages ? entries.slice(-maxMessages) : entries
-  return { entries: capped, maxStepIndex }
+  return cursorState ? entries : entries.slice(-firstCapture)
 }
 
 const EMPTY_SUMMARY_RE =
@@ -1197,11 +1272,13 @@ function renderItemLine(item, maxItemTokens = 76) {
 }
 
 /**
- * Formats a concise, token-bounded SessionStart memory briefing combining
- * `resume` and `attention` recall responses. Returns null when nothing useful
- * exists so empty Spaces inject zero noise.
+ * Formats the token-bounded SessionStart briefing from `resume` and `attention`
+ * recall responses. `text` is null when nothing useful exists, so an empty Space
+ * injects no noise. Attention comes first, in at most half the budget;
+ * `attentionShown` is false when some of it did not fit, and the host must then
+ * keep its attention cursor where it was.
  */
-export function formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens = 420 }) {
+export function formatBriefing({ spaceId, resumeRes, attentionRes, notes = [], maxTokens = 420 }) {
   const resumeResult = resumeRes?.status !== 'failed' ? resumeRes?.result : null
   const attentionResult = attentionRes?.status !== 'failed' ? attentionRes?.result : null
 
@@ -1217,54 +1294,33 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens = 4
       ? rawSummary.replace(/\s+/g, ' ')
       : ''
 
-  if (!usefulSummary && resumeItems.length === 0 && attentionItems.length === 0) {
-    return null
-  }
-
-  const lines = [`[KIP 2.0 Memory Briefing — space: ${spaceId}]`]
+  const lines = [`[KIP 2.0 Memory Briefing — space: ${spaceId}]`, ...notes]
   const seen = new Set()
-
-  if (usefulSummary) {
-    lines.push(`Summary: ${truncateToTokens(usefulSummary, 110)}`)
-  }
-
-  const appendItems = (heading, items) => {
-    const rendered = []
+  // Adds the items that keep the briefing within `limit` tokens, letting a shorter line in after
+  // one that did not fit. Returns how many were left out.
+  const addItems = (heading, items, limit) => {
+    let opened = false
+    let omitted = 0
     for (const item of items) {
       const line = renderItemLine(item)
-      if (!line) continue
       const dedupKey = line.replace(/\s+\([^)]+\)$/, '').toLowerCase()
-      if (seen.has(dedupKey)) continue
+      if (!line || seen.has(dedupKey)) continue
+      const next = opened ? [line] : [heading, line]
+      if (estimateTokens([...lines, ...next].join('\n')) > limit) {
+        omitted += 1
+        continue
+      }
       seen.add(dedupKey)
-      rendered.push(line)
+      lines.push(...next)
+      opened = true
     }
-    if (rendered.length > 0) {
-      lines.push(heading)
-      lines.push(...rendered)
-    }
+    return omitted
   }
 
-  appendItems('Active context:', resumeItems)
-  appendItems('Attention:', attentionItems)
+  const omitted = addItems('Attention:', attentionItems, Math.floor(maxTokens / 2))
+  if (omitted > 0) lines.push(`(${omitted} more: call recall with mode "attention")`)
+  if (usefulSummary) lines.push(`Summary: ${truncateToTokens(usefulSummary, 110)}`)
+  addItems('Active context:', resumeItems, maxTokens)
 
-  if (lines.length === 1) return null
-
-  // Enforce strict token ceiling while allowing later shorter lines to fit if one line was skipped.
-  const kept = [lines[0]]
-  let pendingHeading = null
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i]
-    if (line === 'Active context:' || line === 'Attention:') {
-      pendingHeading = line
-      continue
-    }
-    const extra = pendingHeading ? [pendingHeading, line] : [line]
-    const candidate = [...kept, ...extra].join('\n')
-    if (estimateTokens(candidate) <= maxTokens) {
-      kept.push(...extra)
-      pendingHeading = null
-    }
-  }
-
-  return kept.length > 1 ? kept.join('\n') : null
+  return { text: lines.length > 1 ? lines.join('\n') : null, attentionShown: omitted === 0 }
 }

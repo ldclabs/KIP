@@ -12,13 +12,16 @@ import { spawn, spawnSync } from 'node:child_process'
 import {
   chmodSync,
   closeSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   openSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
+  truncateSync,
   writeFileSync
 } from 'node:fs'
 import path from 'node:path'
@@ -136,7 +139,9 @@ export function resolveDaemonConfig(options = {}) {
     DEFAULT_BASE_URL
   ).replace(/\/+$/, '')
   const parsedUrl = new URL(baseUrl)
-  const listenAddr = `${parsedUrl.hostname}:${parsedUrl.port || '8042'}`
+  // anda_brain parses LISTEN_ADDR as an IP socket address, not a host name.
+  const listenHost = parsedUrl.hostname === 'localhost' ? '127.0.0.1' : parsedUrl.hostname
+  const listenAddr = `${listenHost}:${parsedUrl.port || '8042'}`
 
   const hostMeta = readJsonSafe(path.join(PLUGIN_ROOT, 'daemon-host.json')) || {}
   const repoSiblingRoot = path.resolve(HERE, '..', '..', '..', '..', 'anda-brain')
@@ -187,17 +192,19 @@ export function rotateLogsIfNeeded(logPath, maxBytes = DEFAULT_LOG_MAX_BYTES) {
   }
   if (st.size < maxBytes) return false
 
-  for (let idx = MAX_ROTATED_LOGS; idx >= 1; idx--) {
-    const src = idx === 1 ? logPath : `${logPath}.${idx - 1}`
-    const dst = `${logPath}.${idx}`
-    if (existsSync(src)) {
-      try {
-        renameSync(src, dst)
-        chmodSync(dst, 0o600)
-      } catch {}
+  try {
+    for (let idx = MAX_ROTATED_LOGS; idx > 1; idx--) {
+      const src = `${logPath}.${idx - 1}`
+      if (existsSync(src)) renameSync(src, `${logPath}.${idx}`)
     }
+    // A running daemon keeps this file open for appending, so copy it out and empty it in
+    // place: after a rename it would go on writing to the rotated file.
+    copyFileSync(logPath, `${logPath}.1`)
+    chmodSync(`${logPath}.1`, 0o600)
+    truncateSync(logPath, 0)
+  } catch {
+    return false
   }
-  writeFileSync(logPath, '', { mode: 0o600 })
   return true
 }
 
@@ -347,6 +354,7 @@ async function spawnDetachedLocked(cfg) {
   } catch {}
 
   let child
+  let spawnError = null
   try {
     child = spawn(cfg.binPath, ['local', '--db', cfg.dbDir], {
       cwd: cfg.daemonDir,
@@ -363,6 +371,10 @@ async function spawnDetachedLocked(cfg) {
         ...mergedModelEnv
       }
     })
+    // Without a listener a failed exec (EACCES, ENOEXEC) would crash the calling hook.
+    child.once('error', (err) => {
+      spawnError = err
+    })
   } finally {
     try {
       closeSync(logFd)
@@ -371,6 +383,10 @@ async function spawnDetachedLocked(cfg) {
 
   child.unref()
   const pid = child.pid
+  if (pid === undefined) {
+    await sleep(0)
+    throw new Error(`cannot run ${cfg.binPath}: ${spawnError?.message ?? 'spawn failed'}`)
+  }
 
   // Write non-secret PID metadata immediately under lock
   writeJsonAtomic(cfg.pidPath, {
@@ -463,7 +479,16 @@ async function cliMain() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainModule() {
+  try {
+    // Node reports this module by its real path, also when it was started through a symlink.
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
+  } catch {
+    return false
+  }
+}
+
+if (isMainModule()) {
   cliMain().catch((err) => {
     process.stderr.write(`[kip-memory:brain-daemon] ${scrubSecrets(err?.message || err)}\n`)
     process.exit(1)

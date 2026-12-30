@@ -7,6 +7,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  realpathSync,
   rmSync,
   unlinkSync,
   writeFileSync
@@ -19,8 +21,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PLUGIN_SRC = path.resolve(HERE, '..')
 const KIP_ROOT = path.resolve(PLUGIN_SRC, '..', '..')
 const ANDA_BRAIN_ROOT = path.resolve(KIP_ROOT, '..', 'anda-brain')
-const TARGET_DIR =
+const TARGET_DIR = path.resolve(
   process.argv[2] || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'kip-memory')
+)
 const DEFAULT_PLUGIN_DATA = path.join(
   os.homedir(),
   '.gemini',
@@ -47,6 +50,21 @@ if (repoSkill !== pluginSkill) {
   throw new Error('plugin/kip-memory/skills/kip-memory/SKILL.md differs from skill/kip-memory/SKILL.md')
 }
 
+// The target is replaced as a whole, so it must be free or an earlier install of this plugin.
+function isReplaceable(dir) {
+  if (!existsSync(dir) || readdirSync(dir).length === 0) return true
+  if (realpathSync(dir) === realpathSync(PLUGIN_SRC)) return false
+  try {
+    return JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8')).name === 'kip-memory'
+  } catch {
+    return false
+  }
+}
+if (!isReplaceable(TARGET_DIR)) {
+  throw new Error(
+    `Refusing to replace ${TARGET_DIR}: it is not empty and not an installed copy of this plugin`
+  )
+}
 rmSync(TARGET_DIR, { recursive: true, force: true })
 mkdirSync(TARGET_DIR, { recursive: true })
 

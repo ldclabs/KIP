@@ -4,6 +4,7 @@ import {
   deriveSpaceId,
   ensureSpaceAvailable,
   fetchFormationStatus,
+  findDeadReceipts,
   formatBriefing,
   isChildSubagentSession,
   loadKipModules,
@@ -42,6 +43,15 @@ function localType(schemaRef) {
 }
 
 function conceptToBriefingItem(row) {
+  const item = describeConcept(row)
+  // A derivation whose premise has changed is not settled knowledge (Specification §57.6).
+  if (item && row?._system?.dependency_validity?.status === 'needs_review') {
+    item.epistemic_status = 'needs_review'
+  }
+  return item
+}
+
+function describeConcept(row) {
   const type = localType(row?.schema_ref)
   const attrs = row?.attributes && typeof row.attributes === 'object' ? row.attributes : {}
   const summary = String(attrs.summary || attrs.goal || row?.name || '').trim()
@@ -156,7 +166,7 @@ async function main() {
   recordWorkspaceRoute(dataDir, payload)
 
   const spaceId = deriveSpaceId({ ...payload, dataDir })
-  const { baseUrl, memoryUrl, apiKey } = resolveEndpoints(spaceId)
+  const { baseUrl, memoryUrl, receiptsUrl, apiKey } = resolveEndpoints(spaceId)
 
   const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
   if (!probe.reachable) {
@@ -184,6 +194,16 @@ async function main() {
       return
     }
   }
+
+  // Say once that these writes are missing, then stop waiting for them.
+  const deadReceipts = await findDeadReceipts(receiptsUrl, beforeSnap.outstanding, apiKey)
+  session.acknowledgeRecall(deadReceipts)
+  const notes =
+    deadReceipts.length > 0
+      ? [
+          `Note: ${deadReceipts.length} earlier write(s) could not be processed and may be missing from memory.`
+        ]
+      : []
 
   const scopeHandles = collectScopeHandles(scope)
   const batchOps = buildTargetedHighValueBatch(scopeHandles)
@@ -334,11 +354,23 @@ async function main() {
     ...insightItems.slice(3)
   ]
 
-  saveSessionDelta(sessPath, spaceId, scope, beforeSnap, session.snapshot())
-
   const resumeRes =
     resumeItems.length > 0 ? { status: 'succeeded', result: { summary: '', items: resumeItems } } : null
-  const briefing = formatBriefing({ spaceId, resumeRes, attentionRes, maxTokens: 420 })
+  const { text: briefing, attentionShown } = formatBriefing({
+    spaceId,
+    resumeRes,
+    attentionRes,
+    notes,
+    maxTokens: 420
+  })
+
+  // Attention that did not fit stays unread, so a later recall or session still receives it.
+  const attentionCursor = attentionRes?.result?.attention_cursor
+  const attentionAnswered = ['succeeded', 'partial'].includes(attentionRes?.status)
+  if (attentionShown && attentionAnswered && typeof attentionCursor === 'string' && attentionCursor) {
+    session.acknowledgeAttention(attentionCursor)
+  }
+  saveSessionDelta(sessPath, spaceId, scope, beforeSnap, session.snapshot())
   if (!briefing) {
     process.stdout.write('{}\n')
     return

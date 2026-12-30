@@ -7,6 +7,7 @@ import {
   loadKipModules,
   loadSession,
   readScopeFromEnv,
+  recordForget,
   resolveEndpoints,
   resolvePluginDataDir,
   saveSessionDelta,
@@ -63,6 +64,14 @@ async function handleRequest(parsed) {
     if (probe.reachable) ensuredSpaces.add(ensureKey)
   }
 
+  if (parsed?.method === 'tools/call' && parsed.params?.name === 'forget') {
+    try {
+      recordForget(dataDir, spaceId)
+    } catch {
+      // The erasure itself matters more than this note for the Stop hook.
+    }
+  }
+
   const transport = createHttpMemoryTransport({ url: memoryUrl, apiKey })
   const session = loadSession(MemorySession, sessPath, spaceId, scope)
   let baseline = session.snapshot()
@@ -113,27 +122,36 @@ async function handleRequest(parsed) {
   return reply
 }
 
+function send(message) {
+  process.stdout.write(JSON.stringify(message) + '\n')
+}
+
+async function respond(parsed) {
+  try {
+    const reply = await handleRequest(parsed)
+    if (reply !== null) send(reply)
+  } catch (err) {
+    if (parsed?.id === undefined) return
+    send({
+      jsonrpc: '2.0',
+      id: parsed.id,
+      error: { code: -32603, message: `kip-memory: ${err?.message ?? err}` }
+    })
+  }
+}
+
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
 rl.on('line', (rawLine) => {
-  queue = queue.then(async () => {
-    const line = rawLine.trim()
-    if (!line) return
-    let parsed
-    try {
-      parsed = JSON.parse(line)
-    } catch {
-      process.stdout.write(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: null,
-          error: { code: -32700, message: 'Parse error: invalid JSON' }
-        }) + '\n'
-      )
-      return
-    }
-    const reply = await handleRequest(parsed)
-    if (reply !== null) {
-      process.stdout.write(JSON.stringify(reply) + '\n')
-    }
-  })
+  const line = rawLine.trim()
+  if (!line) return
+  let parsed
+  try {
+    parsed = JSON.parse(line)
+  } catch {
+    send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: invalid JSON' } })
+    return
+  }
+  // Tool calls share the session's receipts and run in order; a ping must not wait behind them.
+  if (parsed?.method === 'tools/call') queue = queue.then(() => respond(parsed))
+  else void respond(parsed)
 })

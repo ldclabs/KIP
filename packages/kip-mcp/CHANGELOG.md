@@ -11,6 +11,9 @@ All notable changes to `@ldclabs/kip-mcp` are documented here.
   key and capture time (isolated by intent and mutation arguments, and
   checkpointed to `KIP_SESSION_FILE` across CLI restarts), so the retry is not
   recorded as a second observation.
+- A `forget` that returns `partial` no longer joins the receipts later recalls
+  wait for. It reports incomplete erasure, not queued processing, and would keep
+  every recall pending until someone retried it.
 
 ## 0.2.0
 
