@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import {
   chmodSync,
+  closeSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -14,6 +15,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync
 } from 'node:fs'
 import http from 'node:http'
@@ -411,7 +413,34 @@ test('concurrent writers keep every receipt and never move the attention cursor 
       { scope, outstanding: [process.argv[1] + i], attention_cursor: 'old' })`
   const scope = { context_refs: [] }
   lib.saveSessionDelta(file, 's', scope, { scope, outstanding: [] }, { scope, outstanding: [], attention_cursor: 'new' })
-  await Promise.all(['a', 'b', 'c', 'd'].map((id) => run(['--input-type=module', '-e', code, id])))
+  // Hold the lock longer than the old 300ms retry cap to confirm writers keep waiting instead of
+  // falling through unlocked and dropping a receipt under CI contention.
+  const lockPath = `${file}.lock`
+  const fd = openSync(lockPath, 'wx', 0o600)
+  writeFileSync(fd, JSON.stringify({ pid: process.pid, ts: Date.now(), token: 'hold' }))
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    try {
+      closeSync(fd)
+    } catch {}
+    try {
+      unlinkSync(lockPath)
+    } catch {}
+  }
+  try {
+    const pending = Promise.all(
+      ['a', 'b', 'c', 'd'].map((id) => run(['--input-type=module', '-e', code, id]))
+    )
+    await sleep(400)
+    assert.equal(readJson(file).outstanding.length, 0, 'writers must wait while the lock is held')
+    release()
+    const writers = await pending
+    for (const res of writers) assert.equal(res.code, 0, res.stderr)
+  } finally {
+    release()
+  }
   assert.equal(readJson(file).outstanding.length, 40)
   assert.equal(readJson(file).attention_cursor, 'new')
 })

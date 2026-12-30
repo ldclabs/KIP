@@ -7,7 +7,6 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
-  rmSync,
   statSync,
   unlinkSync,
   writeFileSync
@@ -257,46 +256,87 @@ function isProcessAlive(pid) {
   }
 }
 
-function withFileLockSync(lockPath, fn, { retries = 30, waitMs = 10, staleMs = 5000 } = {}) {
+const LOCK_SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4))
+
+function withFileLockSync(lockPath, fn, { timeoutMs = 6000, waitMs = 5, staleMs = 5000 } = {}) {
   mkdirSync(path.dirname(lockPath), { recursive: true, mode: 0o700 })
+  const deadline = Date.now() + timeoutMs
   let fd = null
-  for (let i = 0; i < retries; i++) {
+  let payload = ''
+  while (true) {
     try {
       fd = openSync(lockPath, 'wx', 0o600)
-      writeFileSync(fd, JSON.stringify({ pid: process.pid, ts: Date.now() }))
+      payload = JSON.stringify({
+        pid: process.pid,
+        ts: Date.now(),
+        token: `${process.pid}-${Math.random().toString(36).slice(2)}`
+      })
+      writeFileSync(fd, payload)
       break
     } catch (err) {
-      if (err?.code !== 'EEXIST') throw err
-      try {
-        const meta = JSON.parse(readFileSync(lockPath, 'utf8'))
-        const age = Date.now() - Number(meta?.ts ?? 0)
-        if (age > staleMs || (meta?.pid && !isProcessAlive(Number(meta.pid)))) {
-          rmSync(lockPath, { force: true })
-          continue
+      if (err?.code !== 'EEXIST') {
+        if (fd !== null) {
+          try {
+            closeSync(fd)
+          } catch {}
+          fd = null
         }
+        throw err
+      }
+      let raw = null
+      let stale = false
+      try {
+        raw = readFileSync(lockPath, 'utf8')
+        const meta = JSON.parse(raw)
+        const age = Date.now() - Number(meta?.ts ?? 0)
+        stale = age > staleMs || (Boolean(meta?.pid) && !isProcessAlive(Number(meta.pid)))
       } catch {
         try {
           const st = statSync(lockPath)
-          if (Date.now() - st.mtimeMs > staleMs) {
-            rmSync(lockPath, { force: true })
-            continue
-          }
-        } catch {}
+          stale = Date.now() - st.mtimeMs > staleMs
+        } catch {
+          // Lock vanished between EEXIST and read/stat; retry immediately.
+          continue
+        }
       }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs)
+      if (stale) {
+        // Re-check before unlinking: if the previous holder released the lock and exited
+        // normally while we were preempted, a live holder now owns `lockPath`.
+        let unchanged = false
+        try {
+          unchanged =
+            raw !== null
+              ? readFileSync(lockPath, 'utf8') === raw
+              : Date.now() - statSync(lockPath).mtimeMs > staleMs
+        } catch {
+          continue
+        }
+        if (unchanged) {
+          try {
+            unlinkSync(lockPath)
+            continue
+          } catch (unlinkErr) {
+            if (unlinkErr?.code === 'ENOENT') continue
+          }
+        }
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(`Timed out acquiring file lock: ${lockPath}`)
+      }
+      Atomics.wait(LOCK_SLEEP_BUF, 0, 0, waitMs + Math.floor(Math.random() * waitMs))
     }
   }
   try {
     return fn()
   } finally {
-    if (fd !== null) {
-      try {
-        closeSync(fd)
-      } catch {}
-      try {
-        rmSync(lockPath, { force: true })
-      } catch {}
-    }
+    try {
+      closeSync(fd)
+    } catch {}
+    try {
+      if (readFileSync(lockPath, 'utf8') === payload) {
+        unlinkSync(lockPath)
+      }
+    } catch {}
   }
 }
 
