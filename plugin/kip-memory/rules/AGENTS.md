@@ -5,7 +5,7 @@ This plugin connects Antigravity to a KIP 2.0 Cognitive Nexus / Anda Brain throu
 ## Lifecycle Automation
 
 - **Dynamic Workspace Routing**: `SessionStart` and `Stop` skip derived child subagents and atomically maintain the active root workspace-to-Space routing table under `PLUGIN_DATA/routing.json` so `mcp-entry.mjs` routes every tool call to the active workspace's `agy_<repo>` Space across multi-window switches.
-- **SessionStart**: Auto-ensures local `127.0.0.1:8042` (unless `KIP_NO_AUTOSTART=1`) and injects a concise, `<300ms`, `<=420`-token deterministic memory briefing (`attention` + indexed high-value `WorkingState` / `Insight` / `Commitment` / `Skill` / `SelfModel` / `Person` scan + `target_ref` entity briefings).
+- **SessionStart**: Auto-ensures local `127.0.0.1:8042` (unless `KIP_NO_AUTOSTART=1`) and injects a concise, `<300ms`, `<=420`-token deterministic memory briefing from one `recall({ mode: "resume" })`: raised `attention`, then the in-scope `WorkingState`, open `Commitment`s, constraints and other high-value memory the Brain selects.
 - **Stop**: Defers mid-turn background-task pauses (`fullyIdle === false`), incrementally captures completed root conversation turns from the session transcript with canonical `workspace_user` attribution, and submits immutable staged sources to `observe` with causal `SourceOrder` and shared `MemorySession` receipts. A turn in which `forget` ran is not captured, so what it erased is not stored again.
 
 ## Active Tool Discipline

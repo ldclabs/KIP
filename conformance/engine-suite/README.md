@@ -51,8 +51,8 @@ engine boundaries (`EXPORT CAPSULE` `space_seq` invariance, cross-Principal
 exposure-log erasure on `PURGE`, and a Principal holding only `propose_schema`
 authorized for `DEFINE` while denied `promote_draft` and cognitive writes), and
 `kip-do` implements `capsule_import` and `PREVIEW IMPORT CAPSULE` — bringing the
-suite to 505 cases in 32 fixtures, all 505 passing with zero skips on both the
-Rust Nexus and `kip-do` in workerd.
+suite to 505 cases in 32 fixtures. At anda-db `9a43237` all 505 pass with zero
+skips on both the Rust Nexus and `kip-do` in workerd.
 
 ## Case shape
 
@@ -106,7 +106,7 @@ export default {
   async describe() { /* {kind: 'engine'|'model', name, version, capabilities, control_actions?} */ },
   async resetSpace({ name, packages, principals }) { /* fresh isolated Space, Profile + packages + Grants active */ },
   async execute(request, options) { /* send the KIP request (under options?.principal when set); return the raw response envelope */ },
-  async recordExposures({ entries, principal }) { /* optional host exposure recording for exposure_log fixtures */ },
+  async recordExposures({ entries, principal }) { /* host exposure recording; required of an engine that advertises exposure_log */ },
   elementIdTag(value) { /* optional: 'C' for a Concept id, ..., or null when not an id */ }
 }
 ```

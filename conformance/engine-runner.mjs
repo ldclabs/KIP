@@ -12,7 +12,8 @@
  *                                    Profile, fixture packages and optional host Grants active
  *   execute(request, options?)       -> the raw KIP response envelope (options?.principal names
  *                                    an authenticated host Principal from fixture.principals)
- *   recordExposures?({entries, principal?}) -> host-side exposure recording for exposure_log setup
+ *   recordExposures?({entries, principal?}) -> host-side exposure recording for exposure_log setup;
+ *                                    required of an engine that advertises exposure_log
  *   elementIdTag?(string)            -> the id's kind tag ('C', 'P', ...) or null
  */
 import { readFile, readdir } from 'node:fs/promises'
@@ -207,7 +208,7 @@ export async function runEngineSuite(adapter, fixtures) {
           if (typeof adapter.recordExposures === 'function') {
             await adapter.recordExposures({ entries, principal: setup.principal })
           } else if (about.kind === 'engine' && (!capabilities || capabilities.has('exposure_log'))) {
-            throw new Error('engine adapter advertising exposure_log must implement recordExposures')
+            throw new FixtureSetupError('engine adapter advertising exposure_log must implement recordExposures')
           }
           continue
         }

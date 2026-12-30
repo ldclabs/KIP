@@ -83,9 +83,14 @@ function sha256File(absPath) {
   return 'sha256:' + createHash('sha256').update(readFileSync(absPath)).digest('hex')
 }
 
-function gitShortSha(dir) {
+/** The revision under test; `-dirty` when tracked files differ from it. */
+function gitRevision(dir) {
   try {
-    return execFileSync('git', ['-C', dir, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
+    return execFileSync(
+      'git',
+      ['-C', dir, 'describe', '--always', '--dirty', '--exclude=*', '--abbrev=7'],
+      { encoding: 'utf8' }
+    ).trim()
   } catch {
     return 'unknown'
   }
@@ -1681,7 +1686,7 @@ async function main() {
     const report = {
       status: 'completed',
       model_version: `${llmEnv.MODEL_NAME} (${llmEnv.MODEL_FAMILY})`,
-      tool_environment: `anda_brain@${gitShortSha(ANDA_BRAIN_ROOT)} + anda_db@${gitShortSha(ANDA_DB_ROOT)} + kip@${gitShortSha(KIP_ROOT)} + node@${process.version}`,
+      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + kip@${gitRevision(KIP_ROOT)} + node@${process.version}`,
       dataset_digests: [sha256File(corpusPath), sha256File(criterionPath)],
       seeds,
       conditions: criterion.conditions,

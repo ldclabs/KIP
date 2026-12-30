@@ -4,7 +4,7 @@ Native KIP 2.0 cognitive persistent memory bundle for Antigravity, connecting li
 
 ## Components
 
-- `plugin.json`: Antigravity plugin manifest (`0.5.0`, enabled by default, no secret prompts).
+- `plugin.json`: Antigravity plugin manifest (`0.6.0`, no secret prompts). It ships with `"disabled": true`; see [Install](#install--manage-local-daemon) to turn it on.
 - `mcp_config.json`: Launches `@ldclabs/kip-mcp` (`hooks/mcp-entry.mjs`) exposing the five KIP 2.0 Memory Interface tools (`observe`, `recall`, `revise`, `feedback`, `forget`) plus on-demand `kip://docs/*` resources. Dynamically routes every tool call to the active workspace's Space via `PLUGIN_DATA/routing.json` (never locking onto `PLUGIN_ROOT` or `~/.gemini`).
 - `hooks.json`:
   - `SessionStart` (`hooks/session-start.mjs`): Skips derived child subagent conversations (`ConversationService/GetConversation` `parentConversationId` + trajectory fallback), atomically records the active workspace route, auto-ensures local `anda_brain` on `127.0.0.1:8042` when needed, and requests one portable, deterministic, model-free startup briefing through the standard Memory Interface (`recall({ mode: "resume", detail: "brief" })`) in `<300ms` and `<= 420` tokens (with zero private `/execute_kip_readonly` calls). Attention comes first, and attention that does not fit stays unread for the next recall or session. A derived memory whose premise has changed surfaces its dependency caveat. Writes the Brain could not process are reported once and then no longer waited for. Fails open (`{}`) when unreachable or empty.
@@ -39,6 +39,10 @@ node ~/.gemini/config/plugins/kip-memory/scripts/brain-daemon.mjs status
 ```
 
 The installer replaces its target directory as a whole. It refuses one that is not empty unless it holds an earlier install of this plugin.
+
+The plugin is installed disabled, so neither its hooks nor its tools run yet. To enable it, set `"disabled": false` in `~/.gemini/config/plugins/kip-memory/plugin.json`. Installing again resets the switch.
+
+The startup briefing needs a Brain that answers `recall({ mode: "resume" })` without a query or `target_ref` ([`KIP2-MIF-022`](../../conformance/vectors/interface/KIP2-MIF-022.json)): `anda_brain` `0.16.0` or later. An older Brain refuses the request, and `SessionStart` then injects nothing; `KIP_HOOK_DEBUG=1` prints the refusal.
 
 ## Tests
 

@@ -15,7 +15,9 @@ Replayable Track A integration between **MIB v0.16.1** (frozen judge kernel `67a
 
 ## Real-Model Multi-Arm Dev Results (`MIB-Core-0.3-NextGen-Dev`, 60/63 Units)
 
-Recorded in [`reports/baseline/kip-2.0-nextgen-dev-partial-60of63.summary.json`](./reports/baseline/kip-2.0-nextgen-dev-partial-60of63.summary.json) (`deepseek-flash`, `temperature: 0`, `max_memory_tokens: 240`, `max_memory_chars: 1400`, `o200k_base`, Dev Seeds `[101, 202, 303]`, `60/60` completed units `runner_valid: true`; halted at unit `60/63` by API balance cap):
+Recorded in [`reports/baseline/kip-2.0-nextgen-dev-partial-60of63.summary.json`](./reports/baseline/kip-2.0-nextgen-dev-partial-60of63.summary.json) (`deepseek-flash`, `temperature: 0`, `max_memory_tokens: 240`, `max_memory_chars: 1400`, `o200k_base`, Dev Seeds `[101, 202, 303]`, `60/60` completed units `runner_valid: true`; halted at unit `60/63` by API balance cap).
+
+KIP leads in four of the seven programs and scores `0.0000` in the other three: `MIB-GEN-CAUSAL-WORKFLOW-V2` (behind `B1` and `B2`), `MIB-GEN-CAUSAL-TRANSFER-V2` (behind `B3`) and `MIB-GEN-PROSPECTIVE-TEMPORAL-V2` (where every arm scores zero).
 
 ### Pooled & Interference-Rung Scores (`60` Paired Multi-Arm Units = `300` Episodes)
 
@@ -38,7 +40,9 @@ Recorded in [`reports/baseline/kip-2.0-nextgen-dev-partial-60of63.summary.json`]
 | `MIB-GEN-CAUSAL-TRANSFER-V2` | `7 / 9` | `0.0000` | `0.0000` | `0.0000` | `0.0714` | `0.0000` |
 | `MIB-GEN-PROSPECTIVE-TEMPORAL-V2` | `9 / 9` | `0.0000` | `0.0000` | `0.0000` | `0.0000` | `0.0000` |
 
-## Round-1 Empirical Upgrades Landed From Dev Diagnostics
+## Round-1 Changes After This Run (Not Yet Re-measured)
+
+The diagnostics of the run above led to these changes in anda-brain `65a9de9` and `7bebe74`. They were made after the run, so **no score on this page reflects them**.
 
 1. **Budget-Bounded Compact Semantic `KIP-Cognitive-Capsule` Projection (`persisted_state <= 4096 bytes / <= 1200 tokens`)**: Raw referential `EXPORT CAPSULE` carries inline `Evidence` transcripts and `Activity` logs (`> 11 KB` on 1 observation), exceeding `MIB-Core-0.3-Session-Budgeted-Dev`'s `4096`-byte session-boundary cap. `compact_capsule_for_persisted_state` preserves lossless referential exports when within budget and otherwise projects a closed, digest-verified `closure: "selective"` semantic Capsule (`<= 3900` bytes, `<= 1140` `o200k_base` tokens) verified across multi-hop `restore -> retrieve`.
 2. **2-Hop Entity-Graph Retrieval Expansion & Meta-Constraint Length Cap**: Boosts active `Proposition`s incident on 1-hop matched entities (`Sofia -> Lyra -> Meridian zone`) and caps verbose meta-constraints at `240` chars so procedural `Experience` items fit within `240` tokens.
@@ -48,7 +52,12 @@ Note: Unseen Holdout (`[606, 707, 808, 909, 1010]`) live-LLM runs remain `not_ru
 
 ## Commands
 
+The runner uses `../anda-brain/target/release/anda_brain_mib_backend`, or the binary that `ANDA_BRAIN_MIB_BIN` names, and stops if it does not exist. The summary records the binary's SHA-256 and build time next to the revisions of the checkouts.
+
 ```sh
+# Build the backend
+cargo build --manifest-path ../anda-brain/Cargo.toml -p anda_brain --release --features experiments --bin anda_brain_mib_backend
+
 # End-to-end HTTP + stdio v0.2 wire & 2-hop Capsule smoke check (requires MODEL_API_KEY)
 node conformance/evaluations/mib/run-mib-track-a.mjs --smoke
 

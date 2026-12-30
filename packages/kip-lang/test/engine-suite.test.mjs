@@ -485,3 +485,14 @@ test('engine suite: host principals and record_exposures setup bind captured par
   assert.ok(seenPrincipals.includes('kip:principal:proposer_only'))
   assert.ok(seenPrincipals.includes('kip:principal:reader_one'))
 })
+
+test('engine suite: an engine without its exposure hook loses one fixture, not the rest of the run', async () => {
+  const later = { name: 'later', cases: [{ name: 'runs', command: 'DESCRIBE PRIMER', expect: {} }] }
+  const report = await runEngineSuite({
+    describe: async () => ({ kind: 'engine', name: 'no-hook', version: '1', capabilities: ['exposure_log'] }),
+    resetSpace: async () => {},
+    execute: async () => succeeded(null)
+  }, [{ name: 'exposures', setup: [{ record_exposures: [{ element_id: 'C-1', exposure: 'used', snapshot_seq: 1 }] }], cases: [] }, later])
+  assert.deepEqual(report.tests.map(t => [t.id, t.status]), [['exposures/setup', 'HARNESS_ERROR'], ['later/runs', 'PASS']])
+  assert.equal(report.overall_status, 'FAIL')
+})

@@ -11,7 +11,8 @@
  */
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -38,28 +39,34 @@ const PROFILES = {
 }
 
 function resolveBackendBin() {
-  if (process.env.ANDA_BRAIN_MIB_BIN && existsSync(process.env.ANDA_BRAIN_MIB_BIN)) {
-    return process.env.ANDA_BRAIN_MIB_BIN
-  }
-  const localRelease = path.join(ANDA_BRAIN_ROOT, 'target', 'release', 'anda_brain_mib_backend')
-  if (existsSync(localRelease)) return localRelease
-  // Check Cargo custom build-dir if configured in ~/.cargo/config.toml
-  const cacheRoot = '/Volumes/ex-ssd/BuildCache/cargo/build'
-  if (existsSync(cacheRoot)) {
-    const found = spawnSync(
-      'find',
-      [cacheRoot, '-maxdepth', '4', '-path', '*/release/anda_brain_mib_backend', '-type', 'f'],
-      { encoding: 'utf8' }
-    )
-    const candidates = (found.stdout || '')
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    if (candidates.length > 0) return candidates[0]
-  }
+  const binPath =
+    process.env.ANDA_BRAIN_MIB_BIN ||
+    path.join(ANDA_BRAIN_ROOT, 'target', 'release', 'anda_brain_mib_backend')
+  if (existsSync(binPath)) return binPath
   throw new Error(
-    'anda_brain_mib_backend binary not found; build with `cargo build -p anda_brain --release --features experiments --bin anda_brain_mib_backend`'
+    `${binPath} not found; build with \`cargo build -p anda_brain --release --features experiments --bin anda_brain_mib_backend\` (or point ANDA_BRAIN_MIB_BIN at the binary, e.g. under a custom Cargo target directory)`
   )
+}
+
+/**
+ * What produced the scores. The checkouts are recorded as they are when the run starts; the
+ * binary is identified by its own digest and build time, since it may be older than they are.
+ */
+function backendIdentity(binPath) {
+  const revision = (dir) => {
+    const args = ['-C', dir, 'describe', '--always', '--dirty', '--exclude=*', '--abbrev=7']
+    return spawnSync('git', args, { encoding: 'utf8' }).stdout?.trim() || 'unknown'
+  }
+  return {
+    binary_sha256: createHash('sha256').update(readFileSync(binPath)).digest('hex'),
+    binary_built_at: statSync(binPath).mtime.toISOString(),
+    checkouts: {
+      kip: revision(KIP_ROOT),
+      anda_brain: revision(ANDA_BRAIN_ROOT),
+      anda_db: revision(path.resolve(KIP_ROOT, '..', 'anda-db')),
+      mib: revision(MIB_ROOT)
+    }
+  }
 }
 
 function loadEnvSilently(filePath) {
@@ -300,6 +307,7 @@ async function runBenchmark(binPath, opts) {
   assert.ok(apiKey, 'Missing MODEL_API_KEY in ../anda-brain/.env')
 
   const seeds = opts.split === 'dev' ? DEV_SEEDS : HOLDOUT_SEEDS
+  const backend = backendIdentity(binPath)
   const outDir = path.join(HERE, 'reports', opts.round)
   const ckptDir = path.join(os.tmpdir(), 'kip-mib-checkpoints', opts.round)
   mkdirSync(outDir, { recursive: true })
@@ -480,6 +488,7 @@ async function runBenchmark(binPath, opts) {
       split: opts.split,
       seeds,
       round: opts.round,
+      backend,
       report_path: path.relative(KIP_ROOT, reportPath),
       mib_verify: verifyJson,
       fairness_audit: fullReport.fairness_audit,

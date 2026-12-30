@@ -62,13 +62,16 @@ async function main() {
 
   // Portable, deterministic, zero-model KIP 2.0 Memory Interface resume briefing (MI §4).
   // Fast path sends one direct POST; falls back to Space creation / daemon autostart only on error.
+  // The Brain never drops constraints or commitments to fit a budget: it refuses the whole recall
+  // (MI §6). So ask for plenty and let formatBriefing keep what fits in the prompt. It may also use
+  // all of `deadline_ms` waiting for receipts, so the HTTP timeout has to be longer.
   let resumeRes = null
   const resumeReq = session.recall(
     { mode: 'resume', detail: 'brief' },
-    { budget: { max_output_tokens: 2048, deadline_ms: 2500 } }
+    { budget: { max_output_tokens: 32768, deadline_ms: 2500 } }
   )
   try {
-    resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 2500)
+    resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 5000)
   } catch {
     const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
     if (!probe.reachable) {
@@ -76,13 +79,18 @@ async function main() {
       return
     }
     try {
-      resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 3500)
+      resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 5000)
     } catch {
       resumeRes = null
     }
   }
   if (resumeRes) {
     reconcileRecallResponse(session, resumeReq.input, resumeRes)
+  }
+  if (resumeRes?.status === 'failed' && process.env.KIP_HOOK_DEBUG === '1') {
+    process.stderr.write(
+      `[kip-memory:session-start] recall refused: ${JSON.stringify(resumeRes.error ?? null)}\n`
+    )
   }
 
   const { text: briefing, attentionShown } = formatBriefing({

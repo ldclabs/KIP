@@ -1199,8 +1199,9 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, first
 }
 
 const EMPTY_SUMMARY_RE =
-  /^(?:no (?:relevant |recorded )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|0 attention item\(s\) raised|empty|none\.?)/i
-const REDUNDANT_SUMMARY_RE = /^(?:-\s|scoped resume briefing\b)/i
+  /^(?:no (?:relevant |recorded )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|0 attention item\(s\) raised|scoped resume briefing at snapshot \d+\.?$|empty|none\.?)/i
+// A summary that only lists the items again.
+const ITEM_LIST_SUMMARY_RE = /^-\s/
 
 function renderItemLine(item, maxItemTokens = 76) {
   if (!item || typeof item !== 'object') return ''
@@ -1267,7 +1268,7 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, notes = [], m
   const usefulSummary =
     rawSummary.length > 0 &&
     !EMPTY_SUMMARY_RE.test(rawSummary) &&
-    !(resumeItems.length > 0 && REDUNDANT_SUMMARY_RE.test(rawSummary))
+    !(resumeItems.length > 0 && ITEM_LIST_SUMMARY_RE.test(rawSummary))
       ? rawSummary.replace(/\s+/g, ' ')
       : ''
 

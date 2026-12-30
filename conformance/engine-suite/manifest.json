@@ -13,7 +13,7 @@
       "KIP conformance/engine-runner.mjs"
     ],
     "verified_against": "505 cases in 32 fixtures, verified in each engine's own harness with zero skips: both the Rust Cognitive Nexus and kip-do in workerd pass all 505 cases (including capsule_import and host-boundaries).",
-    "verified_head": "01c8e47f59f2e53fe4abb0e9acac07f6f5a98b32"
+    "verified_head": "9a432375af9381928c7df97b3d1e78e9740bad4c"
   },
   "fixtures": 32,
   "cases": 505,

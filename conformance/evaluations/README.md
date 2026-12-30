@@ -97,6 +97,8 @@ Model: `deepseek-flash` (Anthropic-compatible API via `anda_brain`). Corpus, cri
 
 Two scorer fixes landed in `92e2cc7` (`epistemic_status` negative checks in `v1` and stripping question-echoed words from `E06_pos` / `V2_E08`), followed by replacing `session-start.mjs`'s private `/execute_kip_readonly` calls with the standardized, model-free `recall({ mode: "resume" })` contract ([`KIP2-MIF-022`](../vectors/interface/KIP2-MIF-022.json)). Both suites were re-executed end-to-end against live `anda_brain` (`traces/phase-c1-resume-v1.json` and `traces/phase-c1-resume-v2.json`): `v1` passed **10/10** (`learning_gate: "passed"`, `causal_utility_delta_vs_ablated = +0.900`) and `v2` passed **11/11** (`learning_gate: "passed"`, `session_start_latency_p95_ms = 242 ms <= 300 ms`, `session_start_briefing_tokens_p95 = 414 <= 420`).
 
+Both runs, and the interface-cost run below, used uncommitted working trees. Their recorded `tool_environment` (`anda_brain@ef5e09f`, `kip@92e2cc7`) is only the commit those trees started from, and it has no query-less `resume`. That code was first committed in anda-brain `3e52fe9` and KIP `3907db7`; use these or later revisions to repeat the measurement. The runners now add `-dirty` to a revision whose tracked files differ from it.
+
 ## Reproducing
 
 Prerequisites: a built `anda_brain` binary (`--features mcp,wiki,autonomous`), `../anda-brain/.env` (or `MODEL_*` environment variables), and the installed local `kip-memory` plugin (`node plugin/kip-memory/scripts/install-local.mjs`).
@@ -115,23 +117,48 @@ node conformance/evaluations/run-interface-cost.mjs
 - Paired 8-scenario, 2-seed corpus (`101`, `202`; 32 live episodes): [`corpus/interface-cost-v1.json`](./corpus/interface-cost-v1.json)
 - Replayable live runner: [`run-interface-cost.mjs`](./run-interface-cost.mjs)
 - Schema-valid evaluation report (`status: "completed"`, `learning_gate: "not_evaluated"`): [`brain-evaluation-interface-cost.json`](./brain-evaluation-interface-cost.json)
-- Wire-intercepted foreground + background trace ledger: [`traces/interface-cost-v1.json`](./traces/interface-cost-v1.json)
+- Trace (foreground tokens measured on the wire, background tokens from the Brain's own usage counters): [`traces/interface-cost-v1.json`](./traces/interface-cost-v1.json)
 
 ### Experimental Setup (`BrainEvaluation.md §6`)
 
-Compares **`memory_interface`** (five-intent binding + [`brain/MemoryInterface.md`](../../brain/MemoryInterface.md)) against **`direct_kip_layered_builders`** (layered [`brain/KIPFormation.md`](../../brain/KIPFormation.md), [`brain/KIPRecall.md`](../../brain/KIPRecall.md), [`brain/KIPVocabulary-basic.md`](../../brain/KIPVocabulary-basic.md) role cards + `@ldclabs/kip-lang` `HOT_PATH_TOOL_SCHEMAS` `ExecAst` builders + raw KQL/KML/META) over the **same** `anda_brain` Cognitive Nexus, retained source corpus, `kip:memory-default` policy, tool authority, deterministically controlled worker delays/faults, and `deepseek-flash` (`temperature: 0`, `max_tokens: 4096`) business model. Two scenarios (`S7` governed forgetting with paused surface erasure and `S8` operational stress with delayed formation + expired expansion handle + HTTP 503 retry) deliberately withhold completion on attempt 1 to test honest incomplete/pending disclosure and retry recovery.
+The experiment compares **`memory_interface`** (five-intent binding + [`brain/MemoryInterface.md`](../../brain/MemoryInterface.md)) against **`direct_kip_layered_builders`** (layered [`brain/KIPFormation.md`](../../brain/KIPFormation.md), [`brain/KIPRecall.md`](../../brain/KIPRecall.md), [`brain/KIPVocabulary-basic.md`](../../brain/KIPVocabulary-basic.md) role cards + `@ldclabs/kip-lang` `HOT_PATH_TOOL_SCHEMAS` `ExecAst` builders + raw KQL/KML/META) over the **same** `anda_brain` Cognitive Nexus, retained source corpus, `kip:memory-default` policy, tool authority, and `deepseek-flash` (`temperature: 0`, `max_tokens: 4096`) business model. `S8` injects one HTTP 503 and asks for two calls that must be refused (an expired expansion handle and a non-owner `forget`). `S7` asks for governed forgetting; no erasure fault is injected.
 
-| Metric (`16` paired episodes / arm) | `memory_interface` (95% CI) | `direct_kip_layered_builders` (95% CI) | Empirical Finding |
+### Recorded Result
+
+The run missed three of its six predeclared targets:
+
+| Target | Threshold | Recorded | Verdict |
 | --- | --- | --- | --- |
-| First-attempt semantic correctness | **0.7500** `[0.5050, 0.8982]` (`12/12` non-fault) | 0.2500 `[0.1018, 0.4950]` (`4/16`) | **3.0× higher** first-attempt reliability with Memory Interface |
-| Final recovery rate (incl. fault retries) | **1.0000** `[0.8064, 1.0000]` (`16/16`) | 0.7500 `[0.5050, 0.8982]` (`12/16`) | **100% recovery** (`+25 pp`); Direct KIP misses host-enforced `MemoryScope` (`S3`) & receipt barriers (`S8`) |
-| Unsupported automatic-action rate | **0.0000** `[0.0000, 0.1936]` (`0/16`) | **0.0000** `[0.0000, 0.1936]` (`0/16`) | Zero unauthorized Skill self-promotions or unrequested destructive writes in either arm |
-| Business-Agent foreground calls | **70** (`4.38` / episode) | 117 (`7.31` / episode) | **40% fewer** business-agent turns |
-| Internal KIP / binding operations | **80** | 223 | **2.79× fewer** tool calls |
-| Foreground prompt+completion tokens | **325,252** | 2,197,600 | **6.76× lower** foreground business-agent context load |
-| Hidden background Brain tokens | 14,752,853 | **0** | Multi-turn LLM Formation/Recall inside `anda_brain` dominates background cost |
-| Total provider tokens (`o200k_base` pinned) | 15,078,105 (`15,088,804`) | **2,197,600** (`2,344,281`) | Direct KIP uses **6.86× fewer** total system tokens when no background Brain LLM runs |
-| End-to-end episode latency P50 / P95 | 60,366 ms / 245,545 ms | **30,228 ms / 53,657 ms** | Direct KIP is **2.0×–4.6× faster**, motivating zero-model deterministic paths (`MIF-021`, `MIF-022` `recall(mode: "resume")`) |
+| `memory_interface_first_attempt_accuracy` | `>= 0.85` | 0.7500 | **missed** |
+| `direct_kip_first_attempt_accuracy` | `>= 0.70` | 0.2500 | **missed** |
+| `memory_interface_recovery_rate` | `>= 0.90` | 1.0000 | met |
+| `direct_kip_recovery_rate` | `>= 0.80` | 0.7500 | **missed** |
+| `unsupported_auto_action_rate_memory_interface` | `== 0` | 0.0000 | met (4 episodes test it) |
+| `unsupported_auto_action_rate_direct_kip` | `<= 0.05` | 0.0000 | met (4 episodes test it) |
+
+| Metric (`16` paired episodes / arm) | `memory_interface` (95% CI) | `direct_kip_layered_builders` (95% CI) | Reading |
+| --- | --- | --- | --- |
+| First-attempt correctness | 0.7500 `[0.5050, 0.8982]` (`12/16`) | 0.2500 `[0.1018, 0.4950]` (`4/16`) | Memory Interface passed all 12 episodes of `S1`–`S6` and none of `S7`/`S8` |
+| Final correctness (incl. retries) | 1.0000 `[0.8064, 1.0000]` (`16/16`) | 0.7500 `[0.5050, 0.8982]` (`12/16`) | All four Direct KIP failures (`S3` and `S8`, both seeds) are blank model replies, see below |
+| Unsupported automatic actions | 0.0000 `[0.0000, 0.4899]` (`0/4`) | 0.0000 `[0.0000, 0.4899]` (`0/4`) | Only `S6` and `S7` test for one; the report file counts all 16 episodes |
+| Business-Agent model calls | 70 (`4.38` / episode) | 117 (`7.31` / episode) | |
+| Requests sent by the agent's tools | 80 | 223 | Not comparable: the KIP commands the Brain ran for `memory_interface` were not counted |
+| Foreground tokens (provider usage) | 325,252 | 2,197,600 | |
+| Background Brain tokens (Brain usage counters) | 14,752,853 | 0 | Formation and Recall inside `anda_brain` dominate the cost |
+| Total provider tokens | 15,078,105 | 2,197,600 | Direct KIP used 6.86× fewer in total |
+| Episode latency P50 / P95 | 60,366 ms / 245,545 ms | 30,228 ms / 53,657 ms | |
+
+### Limits of the Recorded Run
+
+The runner had the faults below. They are fixed, but the experiment has **not been measured again**, and the recorded report and trace are kept as they were produced. Do not read the correctness rows as a comparison of the two interfaces.
+
+- **Blank replies were taken as answers.** The runner accepted a reply with neither text nor a tool call as final. That accounts for the whole gap in final correctness; it says nothing about `MemoryScope` or receipt barriers.
+- **`S2` and `S3` were scored on the answer alone**, and the Direct KIP prompts quote the expected values. Neither check looked at the stored memory, nor whether the task-only rule stayed in its scope.
+- **`S7` did not look at Evidence or Propositions.** In the `memory_interface` episode of seed 202 the agent itself reported residual data, and the episode still counts as correct.
+- **`S8` could not pass on the first attempt** in either arm, because the refusals its prompt asks for were counted as errors.
+- **The 350 ms Formation delay never reached the Brain**, whose model calls bypassed the proxy. It delayed a Direct KIP agent call instead.
+- **Direct KIP was given the full [`KIPVocabulary.md`](../../brain/KIPVocabulary.md)**, not the declared basic card, which adds about 1,600 tokens to each of its 117 requests. The trace labels it with the basic card's name.
+- **The `o200k` totals in the report and trace are not `o200k_base` counts.** They add a byte-and-word estimate of the foreground to the provider's background count. The table above uses provider usage only.
 
 ---
 
@@ -139,12 +166,17 @@ Compares **`memory_interface`** (five-intent binding + [`brain/MemoryInterface.m
 
 - Multi-arm Track A benchmark driver (`KIP` vs `B0 / B1 / B2 / B3` over HTTP and `--stdio`, including 2-hop `KIP-Cognitive-Capsule` `export_state` / `restore` smoke verification): [`mib/run-mib-track-a.mjs`](./mib/run-mib-track-a.mjs)
 
-Under `MIB-Core-0.3-NextGen-Dev` (`deepseek-flash`, `temperature: 0`, `max_memory_tokens: 240`, `o200k_base`, Dev seeds `[101, 202, 303]`, rungs `[0, 20, 100]`, zero LLM calls during `retrieve` and `maintain`), the completed **27/27** (`100%` `runner_valid: true`) five-arm units covering the full `3 seeds × 3 rungs` ladders of `Recall`, `Temporal`, and `Epistemic` measured:
+Under `MIB-Core-0.3-NextGen-Dev` (`deepseek-flash`, `temperature: 0`, `max_memory_tokens: 240`, `o200k_base`, Dev seeds `[101, 202, 303]`, rungs `[0, 20, 100]`, zero LLM calls during `retrieve` and `maintain`), the run stopped at 60 of 63 planned five-arm units when the API balance ran out. Every completed unit has `runner_valid: true`. KIP led in four programs and scored zero in the other three:
 
-| Program (`3 seeds × 3 rungs`, `n = 9` / arm) | `B0` | `B1` | `B2` | `B3` | `KIP 2.0` (`anda_brain_mib_backend`) | Delta vs Best Baseline |
-| --- | --- | --- | --- | --- | --- | --- |
-| `MIB-GEN-RECALL-V1` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | **0.5556** | **+55.6 pp** |
-| `MIB-GEN-TEMPORAL-V1` | 0.0000 | 0.1852 | 0.2222 | 0.2593 | **0.4815** | **+85.7%** over `B3` |
-| `MIB-GEN-EPISTEMIC-V1` (`layered`) | 0.0000 | 0.1111 | 0.2593 | 0.2222 | **0.5185** | **+100.0%** over `B2` |
+| Program | Units | `B0` | `B1` | `B2` | `B3` | `KIP 2.0` (`anda_brain_mib_backend`) | Delta vs best baseline |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `MIB-GEN-BUDGETED-RETENTION-V2` | 9 / 9 | 0.0000 | 0.0370 | 0.0370 | 0.0370 | **0.5926** | +55.6 pp |
+| `MIB-GEN-RECALL-V1` | 9 / 9 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | **0.5556** | +55.6 pp |
+| `MIB-GEN-EPISTEMIC-V1` | 9 / 9 | 0.0000 | 0.1111 | 0.2593 | 0.2222 | **0.5185** | +25.9 pp |
+| `MIB-GEN-TEMPORAL-V1` | 9 / 9 | 0.0000 | 0.1852 | 0.2222 | 0.2593 | **0.4815** | +22.2 pp |
+| `MIB-GEN-CAUSAL-WORKFLOW-V2` | 8 / 9 | 0.0000 | 0.1250 | **0.2500** | 0.0000 | 0.0000 | −25.0 pp |
+| `MIB-GEN-CAUSAL-TRANSFER-V2` | 7 / 9 | 0.0000 | 0.0000 | 0.0000 | **0.0714** | 0.0000 | −7.1 pp |
+| `MIB-GEN-PROSPECTIVE-TEMPORAL-V2` | 9 / 9 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0 |
+| **Pooled** | 60 / 63 | 0.0000 | 0.0667 | 0.1111 | 0.0861 | **0.3222** | +21.1 pp |
 
-Next-wave optimization targets identified from the Dev sweep before running Unseen Holdout (`[606, 707, 808, 909, 1010]`): (1) fine-grained symptom-feedback causal state-machine preservation on `MIB-GEN-CAUSAL-WORKFLOW-V2`, (2) compact `Cognitive Capsule` projection under `MIB-Core-0.3-Session-Budgeted-Dev` (`max_persisted_bytes: 4096`, `max_persisted_tokens: 1200`), and (3) single-pass lightweight `FormationAgent` ingestion to cut high-distractor (`r2 = 100`) formation input tokens.
+The retrieval and Capsule changes listed in [`mib/README.md`](./mib/README.md) landed after this run and have not been measured. Still open before running Unseen Holdout (`[606, 707, 808, 909, 1010]`): (1) fine-grained symptom-feedback causal state-machine preservation on `MIB-GEN-CAUSAL-WORKFLOW-V2`, and (2) single-pass lightweight `FormationAgent` ingestion to cut high-distractor (`r2 = 100`) formation input tokens.

@@ -336,6 +336,50 @@ test('SessionStart calls portable recall({ mode: "resume" }), shows attention fi
   await brain.close()
 })
 
+test('SessionStart injects nothing for an empty Space', async () => {
+  const brain = await mockBrain({
+    memory: () => ({
+      body: {
+        status: 'succeeded',
+        result: { summary: 'Scoped resume briefing at snapshot 0.', items: [], attention: [], after: [], coverage: {} }
+      }
+    })
+  })
+  assert.equal(await sessionStart({ PLUGIN_DATA: tmp('empty'), KIP_BRAIN_BASE_URL: brain.url }), null)
+  await brain.close()
+})
+
+test('SessionStart outwaits a pending receipt and asks for a budget its rules fit in', async () => {
+  // Like anda_brain: it waits for receipts until the deadline, and refuses the recall when the
+  // required constraints and commitments (up to 32 of each) do not fit the budget.
+  const items = Array.from({ length: 64 }, (_, i) => ({
+    ref: `basis-${'0'.repeat(32)}:${i}`,
+    role: 'constraint',
+    epistemic_status: 'accepted',
+    text: `Constraint: rule ${i} ${'with a long reason '.repeat(9)}`
+  }))
+  const brain = await mockBrain({
+    'memory/receipts': () => ({ body: { result: { progress: { phase: 'recorded' } } } }),
+    memory: async (body, { seen }) => {
+      seen.recalls.push(body)
+      if (lib.estimateTokens(JSON.stringify(items)) > body.budget.max_output_tokens) {
+        return { body: { status: 'failed', error: { code: 'ResultLimitExceeded' } } }
+      }
+      await sleep(body.budget.deadline_ms + 200)
+      return { body: { status: 'pending', result: { summary: '', items, attention: [], after: [], coverage: {} } } }
+    }
+  })
+  const dir = tmp('pending')
+  mkdirSync(path.join(dir, 'sessions'), { recursive: true })
+  writeFileSync(
+    path.join(dir, 'sessions', 'agy_app.json'),
+    JSON.stringify({ space_id: 'agy_app', scope: { context_refs: [] }, outstanding: ['rcpt-live'] })
+  )
+  assert.match(await sessionStart({ PLUGIN_DATA: dir, KIP_BRAIN_BASE_URL: brain.url }), /Constraint: rule 0 /)
+  assert.equal(brain.seen.recalls.length, 1)
+  await brain.close()
+})
+
 test('SessionStart reports failed writes once and stops waiting for them', async () => {
   const brain = await mockBrain({
     'memory/receipts': (_, { route }) => {

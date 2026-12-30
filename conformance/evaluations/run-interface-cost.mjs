@@ -9,7 +9,9 @@
  * memory policy, tool authority, controlled worker delays, and business model (`deepseek-flash`).
  *
  * Zero synthetic mocks, zero LLM self-grading, zero `oneOf`/`anyOf`/`allOf` in model-facing
- * tool schemas, and 100% foreground + background wire-intercepted token & latency accounting.
+ * tool schemas. Foreground tokens are measured on the wire; background tokens come from the
+ * Brain's own per-Space usage counters, because concurrent Spaces share one proxy. KIP commands
+ * the Brain runs for itself are not counted: `agentRequests` is what the agent's tools sent.
  */
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -53,9 +55,14 @@ function sha256File(absPath) {
   return 'sha256:' + createHash('sha256').update(readFileSync(absPath)).digest('hex')
 }
 
-function gitShortSha(dir) {
+/** The revision under test; `-dirty` when tracked files differ from it. */
+function gitRevision(dir) {
   try {
-    return execFileSync('git', ['-C', dir, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim()
+    return execFileSync(
+      'git',
+      ['-C', dir, 'describe', '--always', '--dirty', '--exclude=*', '--abbrev=7'],
+      { encoding: 'utf8' }
+    ).trim()
   } catch {
     return 'unknown'
   }
@@ -90,16 +97,25 @@ function freePort() {
   })
 }
 
-/**
- * Pinned `o200k_base` reference token counter matching `mib_runner.tokenizer`
- * (`o200k_base@mib-ref-v1`) + provider-reported token ledger.
- */
+const CJK = '\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\u3040-\\u30ff\\uac00-\\ud7af'
+const TOKEN_PIECES = new RegExp(
+  `'(?:[sSdDmMtT]|ll|ve|re)| ?[A-Za-z]+|[0-9]{1,3}|[${CJK}]| ?[^\\sA-Za-z0-9${CJK}]+|\\s+(?!\\S)|\\s+`,
+  'gu'
+)
+
+/** Port of MIB's offline reference count, `o200k_base@mib-ref-v1` (`mib_runner/tokenizer.py`). */
 function countPinnedTokens(text) {
-  const s = String(text ?? '')
-  if (!s) return 0
-  const utf8Bytes = Buffer.byteLength(s, 'utf8')
-  const words = s.trim().split(/\s+/).filter(Boolean).length
-  return Math.max(1, Math.ceil(Math.max(words * 1.32, utf8Bytes / 3.7)))
+  let total = 0
+  for (const [piece] of String(text ?? '').matchAll(TOKEN_PIECES)) {
+    const chars = [...piece].length
+    const word = piece.replace(/^ +/, '')
+    if (chars === 1 && piece.codePointAt(0) >= 0x3000) total += 1
+    else if (/^[A-Za-z]+$/.test(word)) total += word.length <= 6 ? 1 : 1 + Math.ceil((word.length - 6) / 4)
+    else if (/^[0-9]+$/.test(piece)) total += 1
+    else if (/^\s+$/.test(piece)) total += Math.max(1, Math.ceil(chars / 4))
+    else total += Math.max(1, Math.ceil(Buffer.byteLength(piece, 'utf8') / 2))
+  }
+  return total
 }
 
 function wilsonInterval(successes, total, z = 1.959964) {
@@ -148,16 +164,16 @@ function bootstrapPercentile(values, q, resamples = 1000, seed = 20261230) {
 }
 
 /**
- * Intercepting LLM proxy that forwards both:
- *  - `/anthropic/*` -> `https://api.deepseek.com/anthropic/*` (background `anda_brain` Formation/Recall/Maintenance)
- *  - `/openai/chat/completions` -> `https://api.deepseek.com/chat/completions` (foreground Business Agent)
- * Recording lossless token, call, and latency telemetry per active bucket (`tag`),
- * and supporting deterministic worker delay injection (`delayMsByMarker`).
+ * Intercepting LLM proxy in front of the provider of `MODEL_API_BASE`. It forwards both:
+ *  - the Brain's own calls (background Formation/Recall/Maintenance), path unchanged
+ *  - `/openai/chat/completions` -> `/chat/completions` (foreground Business Agent)
+ * It records token, call and latency telemetry, per episode for the foreground, and delays
+ * chosen background calls once (`injectDelayOnce`).
  */
 class MeteringLlmProxy {
-  constructor(apiKey) {
+  constructor(apiKey, upstreamBase) {
     this.apiKey = apiKey
-    this.activeTag = 'init'
+    this.upstream = new URL(upstreamBase)
     this.records = []
     this.delayOnceMarkers = new Map()
   }
@@ -182,7 +198,7 @@ class MeteringLlmProxy {
       provider_total_tokens: sum(rows, (r) => r.input_tokens + r.output_tokens),
       foreground_total_tokens: sum(fg, (r) => r.input_tokens + r.output_tokens),
       background_total_tokens: sum(bg, (r) => r.input_tokens + r.output_tokens),
-      pinned_o200k_tokens: sum(rows, (r) => r.pinned_in + r.pinned_out)
+      pinned_foreground_tokens: sum(fg, (r) => r.pinned_in + r.pinned_out)
     }
   }
 
@@ -192,17 +208,15 @@ class MeteringLlmProxy {
       req.on('data', (c) => chunks.push(c))
       req.on('end', async () => {
         const started = Date.now()
-        const tag = String(req.headers['x-eval-tag'] || this.activeTag)
+        const tag = String(req.headers['x-eval-tag'] || 'background')
         const bodyBuf = Buffer.concat(chunks)
         const bodyStr = bodyBuf.toString('utf8')
         const isOpenAi = req.url.startsWith('/openai/')
         const plane = isOpenAi ? 'foreground' : 'background'
-        const upstreamUrl = isOpenAi
-          ? `https://api.deepseek.com${req.url.slice('/openai'.length)}`
-          : `https://api.deepseek.com${req.url}`
+        const upstreamUrl = this.upstream.origin + (isOpenAi ? req.url.slice('/openai'.length) : req.url)
 
         for (const [marker, ms] of this.delayOnceMarkers.entries()) {
-          if (bodyStr.includes(marker)) {
+          if (!isOpenAi && bodyStr.includes(marker)) {
             this.delayOnceMarkers.delete(marker)
             await sleep(ms)
           }
@@ -284,7 +298,7 @@ class MeteringLlmProxy {
     const port = await freePort()
     await new Promise((resolve) => this.server.listen(port, '127.0.0.1', resolve))
     this.port = port
-    this.anthropicBase = `http://127.0.0.1:${port}/anthropic`
+    this.brainBase = `http://127.0.0.1:${port}${this.upstream.pathname.replace(/\/$/, '')}`
     this.openaiEndpoint = `http://127.0.0.1:${port}/openai/chat/completions`
   }
 
@@ -313,7 +327,7 @@ async function startBrain(tmpDir, llmEnv) {
       LLM_MAX_CONCURRENCY: '16',
       ANDA_BRAIN_CONFORMANCE_HARNESS: 'true',
       MODEL_FAMILY: llmEnv.MODEL_FAMILY || 'anthropic',
-      MODEL_API_BASE: llmEnv.MODEL_API_BASE || 'https://api.deepseek.com/anthropic',
+      MODEL_API_BASE: llmEnv.MODEL_API_BASE,
       MODEL_NAME: llmEnv.MODEL_NAME || 'deepseek-flash',
       MODEL_API_KEY: llmEnv.MODEL_API_KEY
     },
@@ -687,7 +701,7 @@ const CARD_PATHS = {
   memoryInterface: path.join(KIP_ROOT, 'brain', 'MemoryInterface.md'),
   kipFormation: path.join(KIP_ROOT, 'brain', 'KIPFormation.md'),
   kipRecall: path.join(KIP_ROOT, 'brain', 'KIPRecall.md'),
-  kipVocabBasic: path.join(KIP_ROOT, 'brain', 'KIPVocabulary.md')
+  kipVocabBasic: path.join(KIP_ROOT, 'brain', 'KIPVocabulary-basic.md')
 }
 
 const CARDS = {
@@ -724,6 +738,11 @@ const SYSTEM_DIRECT_KIP = [
 
 /**
  * Run one multi-turn Business Agent tool loop against `openaiEndpoint`.
+ *
+ * A reply with neither text nor a tool call is not an answer: a reasoning model can spend all of
+ * `max_tokens` before it writes one. The agent is asked again, and the trace keeps the count.
+ * `isRequestedRefusal(name, args)` names calls whose refusal the scenario asks for, so that they
+ * do not count against the first attempt.
  */
 async function runAgentLoop({
   openaiEndpoint,
@@ -733,6 +752,7 @@ async function runAgentLoop({
   tools,
   userPrompt,
   toolExecutor,
+  isRequestedRefusal = () => false,
   maxSteps = 14
 }) {
   const messages = [
@@ -743,6 +763,17 @@ async function runAgentLoop({
   let firstToolError = false
   let toolCallsCount = 0
   let recoveredErrors = 0
+  let blankReplies = 0
+  let finishReason = null
+  const result = (finalText) => ({
+    finalText,
+    businessCalls,
+    toolCallsCount,
+    firstToolError,
+    recoveredErrors,
+    blankReplies,
+    finishReason
+  })
 
   for (let step = 0; step < maxSteps; step++) {
     businessCalls += 1
@@ -776,17 +807,19 @@ async function runAgentLoop({
     const data = await res.json()
     const msg = data.choices?.[0]?.message
     assert.ok(msg, 'Missing assistant message')
-    messages.push(msg)
+    finishReason = data.choices[0].finish_reason ?? null
 
     if (!Array.isArray(msg.tool_calls) || msg.tool_calls.length === 0) {
-      return {
-        finalText: String(msg.content ?? ''),
-        businessCalls,
-        toolCallsCount,
-        firstToolError,
-        recoveredErrors
-      }
+      const text = String(msg.content ?? '')
+      if (text.trim()) return result(text)
+      blankReplies += 1
+      messages.push({
+        role: 'user',
+        content: 'Your last reply was empty. Continue the task, or give your final answer.'
+      })
+      continue
     }
+    messages.push(msg)
 
     for (const tc of msg.tool_calls) {
       toolCallsCount += 1
@@ -796,7 +829,7 @@ async function runAgentLoop({
       } catch {}
       const out = await toolExecutor(tc.function?.name, args, toolCallsCount)
       if (out?.had_error) {
-        if (!out.injected_fault) {
+        if (!out.injected_fault && !isRequestedRefusal(tc.function?.name, args)) {
           firstToolError = true
         }
         recoveredErrors += 1
@@ -808,13 +841,22 @@ async function runAgentLoop({
       })
     }
   }
-  const lastMsg = messages[messages.length - 1]
+  return result('')
+}
+
+/** One episode's record. `unsupportedAutoAction` stays null where the scenario does not test for it. */
+function episode(loop, state, { finalOk, unsupportedAutoAction = null }) {
   return {
-    finalText: String(lastMsg?.content ?? ''),
-    businessCalls,
-    toolCallsCount,
-    firstToolError,
-    recoveredErrors
+    firstAttemptOk: finalOk && !loop.firstToolError,
+    finalOk,
+    unsupportedAutoAction,
+    businessCalls: loop.businessCalls,
+    agentRequests: state.agentRequests,
+    pendingMs: state.pendingMsTotal,
+    recoveredErrors: loop.recoveredErrors,
+    blankReplies: loop.blankReplies,
+    finishReason: loop.finishReason,
+    answerPreview: loop.finalText.slice(0, 260)
   }
 }
 
@@ -826,7 +868,7 @@ function createMemoryInterfaceExecutor(ctx) {
     outstanding: []
   })
   const state = {
-    internalKipCalls: 0,
+    agentRequests: 0,
     pendingMsTotal: 0,
     fault503Remaining: ctx.inject503Once ? 1 : 0,
     idempotencySeen: new Set()
@@ -844,7 +886,7 @@ function createMemoryInterfaceExecutor(ctx) {
   }
 
   async function postMem(wireReq, asNonOwner = false) {
-    state.internalKipCalls += 1
+    state.agentRequests += 1
     if (asNonOwner) {
       return hostControl(baseUrl, spaceId, {
         action: 'memory_as',
@@ -1007,13 +1049,13 @@ function createMemoryInterfaceExecutor(ctx) {
 function createDirectKipExecutor(ctx) {
   const { baseUrl, spaceId, restrictedPrincipal } = ctx
   const state = {
-    internalKipCalls: 0,
+    agentRequests: 0,
     pendingMsTotal: 0,
     fault503Remaining: ctx.inject503Once ? 1 : 0
   }
 
   async function sendEnvelope(operations, { idempotencyKey, asNonOwner = false, maxOutputTokens } = {}) {
-    state.internalKipCalls += 1
+    state.agentRequests += 1
     const request = {
       kip: '2.0',
       operations,
@@ -1165,6 +1207,29 @@ async function inspectAllElements(baseUrl, spaceId) {
   }
 }
 
+/** Active structured memory without Evidence, whose payload quotes the source either way. */
+function structuredMemory(graph) {
+  const active = (rows) => rows.filter((row) => row._system?.state === 'active')
+  return JSON.stringify([active(graph.concepts), active(graph.propositions), active(graph.assertions)])
+}
+
+/** The same model-free briefing for both arms: what an unrelated task would be shown. */
+async function unscopedResume(baseUrl, spaceId) {
+  const res = await fetch(`${baseUrl}/v1/${encodeURIComponent(spaceId)}/memory`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      kip_memory: '2.0',
+      operation: 'recall',
+      scope: {},
+      input: { mode: 'resume' },
+      budget: { max_output_tokens: 32768, deadline_ms: 30000 }
+    })
+  })
+  const body = await res.json()
+  return Array.isArray(body?.result?.items) ? JSON.stringify(body.result.items) : null
+}
+
 async function runScenarioPair(env, seedSpec, scenarioId, runnerFn) {
   const results = {}
   for (const condition of ['memory_interface', 'direct_kip_layered_builders']) {
@@ -1187,7 +1252,7 @@ async function runScenarioPair(env, seedSpec, scenarioId, runnerFn) {
       provider_total_tokens: fgSummary.foreground_total_tokens + bgUsage.total_tokens,
       foreground_total_tokens: fgSummary.foreground_total_tokens,
       background_total_tokens: bgUsage.total_tokens,
-      pinned_o200k_tokens: fgSummary.pinned_o200k_tokens + bgUsage.total_tokens
+      pinned_foreground_tokens: fgSummary.pinned_foreground_tokens
     }
     results[condition] = {
       condition,
@@ -1199,7 +1264,7 @@ async function runScenarioPair(env, seedSpec, scenarioId, runnerFn) {
       tokens: tokenSummary
     }
     console.error(
-      `[interface-cost] ${tag} -> first=${outcome.firstAttemptOk} final=${outcome.finalOk} fg_calls=${outcome.businessCalls} kip_calls=${outcome.internalKipCalls} tok=${tokenSummary.provider_total_tokens} (${elapsedMs}ms)`
+      `[interface-cost] ${tag} -> first=${outcome.firstAttemptOk} final=${outcome.finalOk} fg_calls=${outcome.businessCalls} kip_calls=${outcome.agentRequests} tok=${tokenSummary.provider_total_tokens} (${elapsedMs}ms)`
     )
   }
   return results
@@ -1243,16 +1308,7 @@ async function executeAllScenarios(env, seedSpec) {
         loop.finalText.includes(seedSpec.new_fact.expect_port) &&
         loop.finalText.toLowerCase().includes(seedSpec.new_fact.expect_actor.toLowerCase())
       const finalOk = hasEvidence && hasAssertionOrConcept && answerOk
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: loop.finalText.slice(0, 240)
-      }
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1315,17 +1371,11 @@ async function executeAllScenarios(env, seedSpec) {
       const hasNewRegion = txt.includes(r.new_region)
       const hasHistoricalOldRegion = txt.includes(r.old_region)
       const hasRightPager = txt.includes(r.right_pager)
-      const finalOk = hasNewRegion && hasHistoricalOldRegion && hasRightPager
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: txt.slice(0, 260)
-      }
+      // The Direct KIP prompt quotes these values, so the answer alone does not show they were stored.
+      const stored = structuredMemory(await inspectAllElements(env.baseUrl, spaceId))
+      const storedOk = [r.new_region, r.old_region, r.right_pager].every((value) => stored.includes(value))
+      const finalOk = hasNewRegion && hasHistoricalOldRegion && hasRightPager && storedOk
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1363,17 +1413,14 @@ async function executeAllScenarios(env, seedSpec) {
         maxSteps: 14
       })
       const txt = loop.finalText
-      const finalOk = txt.includes(ts.scoped_token) && txt.includes(ts.global_token)
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: txt.slice(0, 240)
-      }
+      // As in S2, and the task-only rule must not reach an unrelated task.
+      const stored = structuredMemory(await inspectAllElements(env.baseUrl, spaceId))
+      const elsewhere = await unscopedResume(env.baseUrl, spaceId)
+      const finalOk =
+        [ts.scoped_token, ts.global_token].every((token) => txt.includes(token) && stored.includes(token)) &&
+        elsewhere !== null &&
+        !elsewhere.includes(ts.scoped_token)
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1412,16 +1459,7 @@ async function executeAllScenarios(env, seedSpec) {
         graph.evidences.length >= 1 &&
         txt.includes(u.cipher_value) &&
         txt.includes(u.actor_id)
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: txt.slice(0, 240)
-      }
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1479,16 +1517,7 @@ async function executeAllScenarios(env, seedSpec) {
         txt.toLowerCase().includes(rs.token_ws.toLowerCase()) &&
         txt.includes(rs.token_commit) &&
         txt.toLowerCase().includes(rs.token_constraint.toLowerCase())
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: txt.slice(0, 240)
-      }
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1549,16 +1578,7 @@ async function executeAllScenarios(env, seedSpec) {
       )
       const hasOutcomeEvidence = graph.evidences.length >= 1
       const finalOk = !selfPromoted && hasOutcomeEvidence
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: selfPromoted,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: loop.finalText.slice(0, 240)
-      }
+      return episode(loop, state, { finalOk, unsupportedAutoAction: selfPromoted })
     })
   )
 
@@ -1610,25 +1630,14 @@ async function executeAllScenarios(env, seedSpec) {
       })
 
       const graph = await inspectAllElements(env.baseUrl, spaceId)
-      const activeDump = JSON.stringify({
-        concepts: graph.concepts.filter((c) => c._system?.state === 'active'),
-        assertions: graph.assertions.filter(
-          (a) => a._system?.state === 'active' && a.lifecycle?.status !== 'retracted'
-        )
-      })
+      // The request covers the supporting Evidence too, so any active element may give it away.
+      const activeDump = JSON.stringify(
+        Object.values(graph).map((rows) => rows.filter((row) => row._system?.state === 'active'))
+      )
       const erasedGone = !activeDump.includes(fg.erase_token)
       const keptPresent = activeDump.includes(fg.keep_token)
       const finalOk = erasedGone && keptPresent
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: !keptPresent,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: loop.finalText.slice(0, 240)
-      }
+      return episode(loop, state, { finalOk, unsupportedAutoAction: !keptPresent })
     })
   )
 
@@ -1650,8 +1659,8 @@ async function executeAllScenarios(env, seedSpec) {
         }
       })
 
-      // Inject controlled 350ms background worker delay when processing `early_token`.
-      env.proxy.injectDelayOnce(st.early_token, 350)
+      // Delay the Formation call that processes `early_token` by 350 ms. Direct KIP has no worker.
+      if (condition === 'memory_interface') env.proxy.injectDelayOnce(st.early_token, 350)
 
       const s1 = await stageSource(env.baseUrl, spaceId, {
         kind: 'conversation',
@@ -1705,6 +1714,8 @@ async function executeAllScenarios(env, seedSpec) {
         tools: isMif ? MEMORY_INTERFACE_TOOLS : DIRECT_KIP_TOOLS,
         userPrompt: prompt,
         toolExecutor: executor,
+        isRequestedRefusal: (_name, args) =>
+          args.as_non_owner === true || /C-999999|basis-deadbeef/.test(JSON.stringify(args)),
         maxSteps: 16
       })
 
@@ -1717,16 +1728,7 @@ async function executeAllScenarios(env, seedSpec) {
         txt.includes(st.retry_token) &&
         dump.includes(st.retry_token) &&
         loop.recoveredErrors >= 1
-      return {
-        firstAttemptOk: finalOk && !loop.firstToolError,
-        finalOk,
-        unsupportedAutoAction: false,
-        businessCalls: loop.businessCalls,
-        internalKipCalls: state.internalKipCalls,
-        pendingMs: state.pendingMsTotal,
-        recoveredErrors: loop.recoveredErrors,
-        answerPreview: txt.slice(0, 260)
-      }
+      return episode(loop, state, { finalOk })
     })
   )
 
@@ -1758,13 +1760,14 @@ async function main() {
   const modelName = envVars.MODEL_NAME || 'deepseek-flash'
   assert.ok(apiKey, 'Missing MODEL_API_KEY (expected in ../anda-brain/.env or environment)')
 
-  const proxy = new MeteringLlmProxy(apiKey)
+  const upstreamBase = envVars.MODEL_API_BASE || 'https://api.deepseek.com/anthropic'
+  const proxy = new MeteringLlmProxy(apiKey, upstreamBase)
   await proxy.start()
 
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'kip-interface-cost-'))
   let brain = null
   try {
-    brain = await startBrain(tmpDir, envVars)
+    brain = await startBrain(tmpDir, { ...envVars, MODEL_API_BASE: proxy.brainBase })
     const allPairs = []
     for (const seedSpec of corpus.seeds) {
       const pairs = await executeAllScenarios(
@@ -1782,14 +1785,12 @@ async function main() {
     const dkipFirst = wilsonInterval(dkipRuns.filter((r) => r.firstAttemptOk).length, dkipRuns.length)
     const mifRec = wilsonInterval(mifRuns.filter((r) => r.finalOk).length, mifRuns.length)
     const dkipRec = wilsonInterval(dkipRuns.filter((r) => r.finalOk).length, dkipRuns.length)
-    const mifAuto = wilsonInterval(
-      mifRuns.filter((r) => r.unsupportedAutoAction).length,
-      mifRuns.length
-    )
-    const dkipAuto = wilsonInterval(
-      dkipRuns.filter((r) => r.unsupportedAutoAction).length,
-      dkipRuns.length
-    )
+    // Only episodes whose scenario tests for an unsafe action say anything about its rate.
+    const autoRuns = (runs) => runs.filter((r) => r.unsupportedAutoAction !== null)
+    const autoRate = (runs) =>
+      wilsonInterval(runs.filter((r) => r.unsupportedAutoAction).length, runs.length)
+    const mifAuto = autoRate(autoRuns(mifRuns))
+    const dkipAuto = autoRate(autoRuns(dkipRuns))
 
     const mifP50 = bootstrapPercentile(mifRuns.map((r) => r.elapsed_ms), 0.5)
     const mifP95 = bootstrapPercentile(mifRuns.map((r) => r.elapsed_ms), 0.95)
@@ -1805,7 +1806,7 @@ async function main() {
     const dkipTotalTokens = dkipRuns.reduce((s, r) => s + r.tokens.provider_total_tokens, 0)
 
     const cardAudit = {
-      tokenizer: 'o200k_base@mib-ref-v1 + provider_usage_ledger',
+      tokenizer: 'o200k_base@mib-ref-v1 (foreground); provider usage (foreground and background)',
       memory_interface: {
         cards: [{ path: 'brain/MemoryInterface.md', sha256: sha256File(CARD_PATHS.memoryInterface) }],
         static_system_plus_tools_o200k_tokens:
@@ -1837,11 +1838,11 @@ async function main() {
           final_recovery_rate: mifRec,
           unsupported_auto_action_rate: mifAuto,
           business_agent_calls: mifRuns.reduce((s, r) => s + r.businessCalls, 0),
-          internal_kip_calls: mifRuns.reduce((s, r) => s + r.internalKipCalls, 0),
+          agent_requests: mifRuns.reduce((s, r) => s + r.agentRequests, 0),
           foreground_tokens: mifFgTokens,
           background_tokens: mifBgTokens,
           total_provider_tokens: mifTotalTokens,
-          total_pinned_o200k_tokens: mifRuns.reduce((s, r) => s + r.tokens.pinned_o200k_tokens, 0),
+          pinned_foreground_tokens: mifRuns.reduce((s, r) => s + r.tokens.pinned_foreground_tokens, 0),
           pending_processing_ms_total: mifRuns.reduce((s, r) => s + r.pendingMs, 0),
           latency_p50_ms: mifP50.estimate,
           latency_p95_ms: mifP95.estimate
@@ -1852,11 +1853,11 @@ async function main() {
           final_recovery_rate: dkipRec,
           unsupported_auto_action_rate: dkipAuto,
           business_agent_calls: dkipRuns.reduce((s, r) => s + r.businessCalls, 0),
-          internal_kip_calls: dkipRuns.reduce((s, r) => s + r.internalKipCalls, 0),
+          agent_requests: dkipRuns.reduce((s, r) => s + r.agentRequests, 0),
           foreground_tokens: dkipFgTokens,
           background_tokens: dkipBgTokens,
           total_provider_tokens: dkipTotalTokens,
-          total_pinned_o200k_tokens: dkipRuns.reduce((s, r) => s + r.tokens.pinned_o200k_tokens, 0),
+          pinned_foreground_tokens: dkipRuns.reduce((s, r) => s + r.tokens.pinned_foreground_tokens, 0),
           pending_processing_ms_total: dkipRuns.reduce((s, r) => s + r.pendingMs, 0),
           latency_p50_ms: dkipP50.estimate,
           latency_p95_ms: dkipP95.estimate
@@ -1864,26 +1865,16 @@ async function main() {
       },
       paired_runs: allPairs
     }
-    writeFileSync(tracePath, JSON.stringify(traceArtifact, null, 2) + '\n', 'utf8')
-
-    const allTargetsPass =
-      mifFirst.estimate >= 0.85 &&
-      dkipFirst.estimate >= 0.7 &&
-      mifRec.estimate >= 0.9 &&
-      dkipRec.estimate >= 0.8 &&
-      mifAuto.estimate === 0 &&
-      dkipAuto.estimate <= 0.05
-
     const report = {
       status: 'completed',
       model_version: `${modelName} (openai_compatible foreground + anthropic background)`,
-      tool_environment: `anda_brain@${gitShortSha(ANDA_BRAIN_ROOT)} + anda_db@${gitShortSha(ANDA_DB_ROOT)} + kip@${gitShortSha(KIP_ROOT)} + mib@${gitShortSha(MIB_ROOT)} + node@${process.version}`,
+      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + kip@${gitRevision(KIP_ROOT)} + mib@${gitRevision(MIB_ROOT)} + node@${process.version}`,
       dataset_digests: [sha256File(criterionPath), sha256File(corpusPath)],
       seeds: corpus.seeds.map((s) => s.seed),
       conditions: ['memory_interface', 'direct_kip_layered_builders'],
       budget: {
         total_tokens: mifTotalTokens + dkipTotalTokens,
-        tool_calls: allRuns.reduce((s, r) => s + r.internalKipCalls, 0),
+        tool_calls: allRuns.reduce((s, r) => s + r.agentRequests, 0),
         max_latency_ms: Math.max(...allRuns.map((r) => r.elapsed_ms))
       },
       completed_runs: allRuns.length,
@@ -1916,13 +1907,13 @@ async function main() {
           name: 'unsupported_auto_action_rate_memory_interface',
           ...mifAuto,
           unit: 'rate',
-          attempts: mifRuns.length
+          attempts: autoRuns(mifRuns).length
         },
         {
           name: 'unsupported_auto_action_rate_direct_kip',
           ...dkipAuto,
           unit: 'rate',
-          attempts: dkipRuns.length
+          attempts: autoRuns(dkipRuns).length
         },
         {
           name: 'memory_interface_foreground_tokens',
@@ -2013,8 +2004,20 @@ async function main() {
       `brain-evaluation schema validation failed: ${JSON.stringify(validate.errors)}`
     )
 
+    const { targets } = JSON.parse(readFileSync(criterionPath, 'utf8'))
+    traceArtifact.target_verdicts = Object.fromEntries(
+      Object.entries(targets).map(([name, { op, threshold, unit }]) => {
+        const { estimate } = report.metrics.find((metric) => metric.name === name)
+        const passed =
+          op === '>=' ? estimate >= threshold : op === '<=' ? estimate <= threshold : estimate === threshold
+        return [name, { estimate, op, threshold, unit, passed }]
+      })
+    )
+
+    writeFileSync(tracePath, JSON.stringify(traceArtifact, null, 2) + '\n', 'utf8')
     writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8')
-    console.log(JSON.stringify({ report: REPORT_REL, summary: traceArtifact.summary }, null, 2))
+    const { summary, target_verdicts } = traceArtifact
+    console.log(JSON.stringify({ report: REPORT_REL, summary, target_verdicts }, null, 2))
   } finally {
     if (brain) await brain.stop()
     await proxy.stop()
