@@ -1,0 +1,167 @@
+{
+  "experiment_id": "kip-2.0-nextgen-dev-baseline",
+  "profile": "MIB-Core-0.3-NextGen-Dev",
+  "profile_version": "0.6.0",
+  "mib_judge_commit": "67af2c6",
+  "split": "dev",
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "status": "partial_stopped_by_api_budget",
+  "completed_units": 60,
+  "planned_units": 63,
+  "missing_units": 3,
+  "runner_valid_rate": 1,
+  "business_model": "deepseek-flash",
+  "memory_budget": {
+    "max_memory_tokens": 240,
+    "max_memory_chars": 1400,
+    "budget_tokenizer": "o200k_base"
+  },
+  "pooled_mean_scores_60_units": {
+    "B0": 0,
+    "B1": 0.0667,
+    "B2": 0.1111,
+    "B3": 0.0861,
+    "candidate": 0.3222
+  },
+  "programs": {
+    "MIB-GEN-TEMPORAL-V1": {
+      "completed_units": 9,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.1852,
+        "B2": 0.2222,
+        "B3": 0.2593,
+        "candidate": 0.4815
+      }
+    },
+    "MIB-GEN-RECALL-V1": {
+      "completed_units": 9,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0,
+        "B2": 0,
+        "B3": 0,
+        "candidate": 0.5556
+      }
+    },
+    "MIB-GEN-EPISTEMIC-V1": {
+      "completed_units": 9,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.1111,
+        "B2": 0.2593,
+        "B3": 0.2222,
+        "candidate": 0.5185
+      }
+    },
+    "MIB-GEN-CAUSAL-WORKFLOW-V2": {
+      "completed_units": 8,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.125,
+        "B2": 0.25,
+        "B3": 0,
+        "candidate": 0
+      }
+    },
+    "MIB-GEN-CAUSAL-TRANSFER-V2": {
+      "completed_units": 7,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0,
+        "B2": 0,
+        "B3": 0.0714,
+        "candidate": 0
+      }
+    },
+    "MIB-GEN-PROSPECTIVE-TEMPORAL-V2": {
+      "completed_units": 9,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0,
+        "B2": 0,
+        "B3": 0,
+        "candidate": 0
+      }
+    },
+    "MIB-GEN-BUDGETED-RETENTION-V2": {
+      "completed_units": 9,
+      "planned_units": 9,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.037,
+        "B2": 0.037,
+        "B3": 0.037,
+        "candidate": 0.5926
+      }
+    }
+  },
+  "rungs": {
+    "r0": {
+      "completed_units": 21,
+      "planned_units": 21,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.1746,
+        "B2": 0.1349,
+        "B3": 0.1349,
+        "candidate": 0.4206
+      }
+    },
+    "r1": {
+      "completed_units": 19,
+      "planned_units": 21,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0.0175,
+        "B2": 0.1228,
+        "B3": 0.0351,
+        "candidate": 0.307
+      }
+    },
+    "r2": {
+      "completed_units": 20,
+      "planned_units": 21,
+      "mean_scores": {
+        "B0": 0,
+        "B1": 0,
+        "B2": 0.075,
+        "B3": 0.0833,
+        "candidate": 0.2333
+      }
+    }
+  },
+  "business_telemetry": {
+    "calls": {
+      "B0": 1655,
+      "B1": 1481,
+      "B2": 1354,
+      "B3": 1351,
+      "candidate": 1754
+    },
+    "total_tokens": {
+      "B0": 3826154,
+      "B1": 3291345,
+      "B2": 3094317,
+      "B3": 2985515,
+      "candidate": 4351094
+    }
+  },
+  "backend_stage_costs": {
+    "formation": {
+      "requests": 14539,
+      "input_tokens": 332944831,
+      "output_tokens": 5723971
+    }
+  }
+}
