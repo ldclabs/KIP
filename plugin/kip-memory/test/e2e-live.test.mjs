@@ -780,7 +780,7 @@ async function main() {
     })
     const misrecItems = recAfterMisrec.response.result?.items ?? []
     assert.ok(
-      !misrecItems.some((it) => it.status === 'accepted' && /pager-9991/i.test(JSON.stringify(it))),
+      !misrecItems.some((it) => it.epistemic_status === 'accepted' && /pager-9991/i.test(JSON.stringify(it))),
       `misrecorded revision still returned accepted pager-9991 item: ${JSON.stringify(misrecItems)}`
     )
 

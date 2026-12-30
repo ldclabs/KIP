@@ -9,7 +9,7 @@
 - **范围已冻结并按层发布。** 新契约只有连同引擎证据才能进入草案；更正、简化和新证据不受此门槛限制。`KIP-Core`、`memory_basic` 与 `kip://domains/general@1.0.0` 构成 2.0 稳定基线冻结边界，更高阶的学习与持久化运行时伴随规范独立演进（[规范状态](./SPECIFICATION_CN.md#规范状态-status)）。
 - **名称稳定，修订以摘要区分。** 只有一个记忆包 `kip://profiles/cognitive-memory@2.0.0`、一个通用领域包 `kip://domains/general@1.0.0`、一个标准投影策略 `kip:memory-default`、一个标准强度策略 `kip:strength-half-life-30d`，Schema ID 为 `urn:kip:2.0:schema:*`。草案修订以内容摘要标识；不再保留早先的草案包。
 - **引擎一致性**覆盖 31 组、495 个用例，没有待验证的夹具。在 `anda-db 01c8e47` 上，Rust 全部通过；kip-do 通过 493 个，跳过 2 个需要导入 Capsule 的用例。[套件清单](./conformance/engine-suite/manifest.json)
-- **不宣称任何学习成效。** 引擎运行、有界模型与结构测试，与实测的 Brain 行为是不同的证据；在 [Brain 评测](./brain/BrainEvaluation_CN.md)实际测量之前，后者保持 `not_run`。
+- **学习成效不超出各自报告的范围。** 两套小规模编码协作评测已有[实测结果](./conformance/evaluations/README.md)，只针对一个 Brain、一个模型和一类工作。引擎运行、有界模型与结构测试是另外的证据；其他 Brain 行为在 [Brain 评测](./brain/BrainEvaluation_CN.md)实际测量之前，仍为 `not_run`。
 
 历次修订改了什么、如何验证，已归档于 [archive/resolutions/](./archive/resolutions/KIP-2.0-Memory-Brain-Resolution_CN.md)。
 

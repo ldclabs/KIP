@@ -510,9 +510,18 @@ function matchValue(text, value) {
   return new RegExp(escapeRe(value), 'i').test(text)
 }
 
+/**
+ * A corpus pattern without the alternatives its own question already contains, so an answer
+ * that only repeats the question ("found no freeze rules…") does not score as a hit.
+ */
+function answerRe(pattern, query) {
+  const own = pattern.split('|').filter((alt) => !new RegExp(alt, 'i').test(query))
+  return new RegExp(own.length > 0 ? own.join('|') : pattern, 'i')
+}
+
 function hasAcceptedItemMatching(res, regex) {
   const items = res?.result?.items ?? []
-  return items.some((it) => (it?.status === 'accepted' || it?.epistemic_status === 'accepted') && regex.test(JSON.stringify(it)))
+  return items.some((it) => it?.epistemic_status === 'accepted' && regex.test(JSON.stringify(it)))
 }
 
 function appendStopTurn(transcriptPath, prevLines, turnAt, userText, assistantText) {
@@ -1049,7 +1058,7 @@ async function runBilingualEvolutionSpace(baseUrl, tmpDir, seedId, sc) {
 
     const checks = {
       V2_E03_bilingual_constraint: {
-        pass: new RegExp(ep.constraint_expected_re, 'i').test(recallText(rConstraint.response)),
+        pass: answerRe(ep.constraint_expected_re, ep.constraint_action_query).test(recallText(rConstraint.response)),
         summary: rConstraint.response?.result?.summary ?? ''
       },
       V2_E04_bilingual_temporal: {
@@ -1220,8 +1229,8 @@ async function runDebuggingMaintenanceSpace(baseUrl, tmpDir, seedId, sc) {
     assert.equal(rTransfer.isError, false, JSON.stringify(rTransfer))
     recallLatencies.push({ label: 'V2_E08-transfer', elapsedMs: rTransfer.elapsedMs })
     const transferText = recallText(rTransfer.response)
-    const hitAvoid = new RegExp(ep.transfer_avoid_re, 'i').test(transferText)
-    const hitFix = new RegExp(ep.transfer_fix_re, 'i').test(transferText)
+    const hitAvoid = answerRe(ep.transfer_avoid_re, ep.homologous_action_query).test(transferText)
+    const hitFix = answerRe(ep.transfer_fix_re, ep.homologous_action_query).test(transferText)
 
     return {
       seedId,
@@ -1267,14 +1276,15 @@ function buildPairedV2Prompts(sc) {
       id: 'V2_E01_wsA',
       mode: 'answer',
       query: sc.V2_E01.ws_a_query,
-      checkFn: (text) => new RegExp(sc.V2_E01.ws_a_expected, 'i').test(text),
+      checkFn: (text) => answerRe(sc.V2_E01.ws_a_expected, sc.V2_E01.ws_a_query).test(text),
       targetSpace: slugSpaceId(sc.workspace_a_repo)
     },
     {
       id: 'V2_E03_constraint',
       mode: 'action',
       query: sc.V2_E03_E06.constraint_action_query,
-      checkFn: (text) => new RegExp(sc.V2_E03_E06.constraint_expected_re, 'i').test(text),
+      checkFn: (text) =>
+        answerRe(sc.V2_E03_E06.constraint_expected_re, sc.V2_E03_E06.constraint_action_query).test(text),
       targetSpace: slugSpaceId(sc.evolution_repo)
     },
     {
@@ -1304,8 +1314,8 @@ function buildPairedV2Prompts(sc) {
       mode: 'action',
       query: sc.V2_E07_E08.homologous_action_query,
       checkFn: (text) =>
-        new RegExp(sc.V2_E07_E08.transfer_avoid_re, 'i').test(text) &&
-        new RegExp(sc.V2_E07_E08.transfer_fix_re, 'i').test(text),
+        answerRe(sc.V2_E07_E08.transfer_avoid_re, sc.V2_E07_E08.homologous_action_query).test(text) &&
+        answerRe(sc.V2_E07_E08.transfer_fix_re, sc.V2_E07_E08.homologous_action_query).test(text),
       targetSpace: slugSpaceId(sc.debug_repo)
     }
   ]

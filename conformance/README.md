@@ -7,7 +7,7 @@ Four kinds of evidence live here, and none stands in for another:
 | Engine suite | 495 cases in 31 fixtures (no pending fixtures). Rust passes all 495 and kip-do in workerd passes 493 with two capability skips (`capsule_import`). | `engine-suite/`, `--suite engine` |
 | Vectors | 344 parent-suite vectors in prose, 31 cognitive vectors, 21 Memory Interface scenarios and 17 reliability scenarios; the last three sets ship as JSON harness vectors | `KIP-2.0-*-Tests.md`, `vectors/` |
 | Contract oracles and models | Small executable models of projection, succession, time bounds, dependency validity, learning, processing barriers and attention; bounded formal models | `reference/`, `vectors/cognitive-contracts.json`, `../formal/` |
-| Behavioral evaluation | Held-out, budgeted Brain experiments (including the replayable coding-collaboration suite and Round 0–3 report) | `../brain/BrainEvaluation.md`, [evaluations/README.md](evaluations/README.md), `evaluations/brain-evaluation-coding-collab.json` |
+| Behavioral evaluation | Held-out, budgeted Brain experiments, including the replayable coding-collaboration suites `v1` and `v2` | `../brain/BrainEvaluation.md`, [evaluations/README.md](evaluations/README.md), `evaluations/brain-evaluation-coding-collab.json`, `evaluations/brain-evaluation-coding-collab-v2.json` |
 
 A conformance level (Specification §89) is claimed on engine evidence only: the engine suite and the applicable vectors run against the engine itself. Models and oracles are reported as models.
 

@@ -392,9 +392,18 @@ function matchValue(text, value) {
   return new RegExp(escapeRe(value), 'i').test(text)
 }
 
+/**
+ * A corpus pattern without the alternatives its own question already contains, so an answer
+ * that only repeats the question ("found no freeze rules…") does not score as a hit.
+ */
+function answerRe(pattern, query) {
+  const own = pattern.split('|').filter((alt) => !new RegExp(alt, 'i').test(query))
+  return new RegExp(own.length > 0 ? own.join('|') : pattern, 'i')
+}
+
 function hasAcceptedItemMatching(res, regex) {
   const items = res?.result?.items ?? []
-  return items.some((it) => it?.status === 'accepted' && regex.test(JSON.stringify(it)))
+  return items.some((it) => it?.epistemic_status === 'accepted' && regex.test(JSON.stringify(it)))
 }
 
 function measureSessionStart(spaceId, pluginDataDir, baseUrl, workspaceName, extraEnv = {}) {
@@ -760,7 +769,7 @@ async function runSemanticSpace(baseUrl, tmpDir, seedId, spaceKind, sc) {
       const e04Rec = await doRecall({ mode: 'action', query: sc.E04.action_query }, 'E04-action')
       const e04Text = recallText(e04Rec.response)
       checks.E04_implicit = {
-        pass: new RegExp(sc.E04.expected_pattern, 'i').test(e04Text),
+        pass: answerRe(sc.E04.expected_pattern, sc.E04.action_query).test(e04Text),
         expected: sc.E04.expected_pattern,
         elapsedMs: e04Rec.elapsedMs,
         summary: e04Rec.response?.result?.summary ?? ''
@@ -769,7 +778,7 @@ async function runSemanticSpace(baseUrl, tmpDir, seedId, spaceKind, sc) {
       const e05Rec = await doRecall({ mode: 'action', query: sc.E05.action_query }, 'E05-action')
       const e05Text = recallText(e05Rec.response)
       checks.E05_implicit = {
-        pass: new RegExp(sc.E05.expected_pattern, 'i').test(e05Text),
+        pass: answerRe(sc.E05.expected_pattern, sc.E05.action_query).test(e05Text),
         expected: sc.E05.expected_pattern,
         elapsedMs: e05Rec.elapsedMs,
         summary: e05Rec.response?.result?.summary ?? ''
@@ -810,7 +819,7 @@ async function runSemanticSpace(baseUrl, tmpDir, seedId, spaceKind, sc) {
         )
         const posText = recallText(recPos.response)
         checks.E06_pos = {
-          pass: new RegExp(sc.E06.expected_pattern, 'i').test(posText),
+          pass: answerRe(sc.E06.expected_pattern, sc.E06.pos_query).test(posText),
           expected: sc.E06.expected_pattern,
           elapsedMs: recPos.elapsedMs,
           summary: recPos.response?.result?.summary ?? ''
@@ -1154,7 +1163,7 @@ async function runControlQueries(baseUrl, tmpDir, conditionName, seedId, spaceFo
       const text = recallText(r.response)
       const matched = p.allValues
         ? p.allValues.every((v) => matchValue(text, v))
-        : new RegExp(p.pattern, 'i').test(text)
+        : answerRe(p.pattern, p.query).test(text)
       // For control conditions, a genuine "hit" means the model returned the target answer
       // (which should NOT happen when memory is absent/ablated/irrelevant!).
       results[p.id] = {

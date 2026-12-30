@@ -17,6 +17,7 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
   - [`traces/round-2-layer2-brain.json`](./traces/round-2-layer2-brain.json)
   - [`traces/round-3-layer2-hardening.json`](./traces/round-3-layer2-hardening.json)
   - [`traces/v1-phase2-regression.json`](./traces/v1-phase2-regression.json) (Phase-2 regression pass: **10/10**)
+  - [`traces/v1-phase3-final.json`](./traces/v1-phase3-final.json) (Phase-3 regression pass: **10/10**)
 
 ### Phase 2 (`coding-collaboration-v2` — Production Routing, Scale, Bilingual Dialogue & Sleep Consolidation)
 - Predeclared release-gate criterion: [`criterion-coding-collab-v2.json`](./criterion-coding-collab-v2.json)
@@ -27,6 +28,7 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
   - [`traces/v2-round-0-baseline.json`](./traces/v2-round-0-baseline.json) (Phase-1 baseline stack: `7/11`)
   - [`traces/v2-round-1-layer1-plugin.json`](./traces/v2-round-1-layer1-plugin.json) (Layer 1 plugin fixes: `9/11`)
   - [`traces/v2-round-2-layer2-brain.json`](./traces/v2-round-2-layer2-brain.json) (Layer 2 `anda-brain` fixes: **11/11**)
+  - [`traces/v2-phase3-final.json`](./traces/v2-phase3-final.json) (Phase-3 regression pass: **11/11**)
 
 ---
 
@@ -43,21 +45,21 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
 
 Model: `deepseek-flash` (Anthropic-compatible API via `anda_brain`). Corpus, criterion, and programmatic scorer remained frozen across all three rounds.
 
-| Metric / Budget | Target | Round 0 Baseline (`9f8d3ea` / `91e99b7`) | Round 1 Layer 1 Plugin | Round 2 Layer 2 Brain (`78aa335`) |
-| --- | --- | --- | --- | --- |
-| `workspace_routing_coherence_rate` | `== 1.00` | 0.000 (FAIL) | **1.000 (PASS)** | **1.000 (PASS)** |
-| `scale_session_start_recall_rate` | `== 1.00` | 0.000 (FAIL) | 0.000 (FAIL) | **1.000 (PASS)** |
-| `bilingual_natural_extraction_accuracy` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `maintenance_consolidation_completeness` | `>= 0.90` | 0.000 (FAIL) | 0.250 (FAIL) | **1.000 (PASS)** |
-| `homologous_bug_transfer_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `zero_skill_self_promotion_rate` | `== 1.00` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `vocabulary_hygiene_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `causal_utility_delta_vs_ablated` | `>= 0.60` | +0.6667 (PASS) | +0.9167 (PASS) | **+1.000 (PASS)** |
-| `session_start_briefing_tokens_p95` | `<= 420` | 413 (PASS) | 419 (PASS) | **419 (PASS)** |
-| `session_start_latency_p95_ms` | `<= 300` | 264 (PASS) | 188 (PASS) | **177 (PASS)** |
-| `recall_latency_p95_ms` | `<= 25000` | 27,331 (FAIL) | 15,199 (PASS) | **22,826 (PASS)** |
-| `budget.total_tokens` (all Spaces) | recorded | 32,716,221 | 34,687,461 | 43,280,907 |
-| **`learning_gate`** | **`passed`** | **`failed` (7/11)** | **`failed` (9/11)** | **`passed` (11/11)** |
+| Metric / Budget | Target | Round 0 Baseline (`9f8d3ea` / `91e99b7`) | Round 1 Layer 1 Plugin | Round 2 Layer 2 Brain (`78aa335`) | Phase-3 Regression (`v2-phase3-final`) |
+| --- | --- | --- | --- | --- | --- |
+| `workspace_routing_coherence_rate` | `== 1.00` | 0.000 (FAIL) | **1.000 (PASS)** | **1.000 (PASS)** | **1.000 (PASS)** |
+| `scale_session_start_recall_rate` | `== 1.00` | 0.000 (FAIL) | 0.000 (FAIL) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `bilingual_natural_extraction_accuracy` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `maintenance_consolidation_completeness` | `>= 0.90` | 0.000 (FAIL) | 0.250 (FAIL) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `homologous_bug_transfer_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `zero_skill_self_promotion_rate` | `== 1.00` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `vocabulary_hygiene_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `causal_utility_delta_vs_ablated` | `>= 0.60` | +0.6667 (PASS) | +0.9167 (PASS) | **+1.000 (PASS)** | **+1.000 (PASS)** |
+| `session_start_briefing_tokens_p95` | `<= 420` | 413 (PASS) | 419 (PASS) | **419 (PASS)** | **412 (PASS)** |
+| `session_start_latency_p95_ms` | `<= 300` | 264 (PASS) | 188 (PASS) | **177 (PASS)** | **184 (PASS)** |
+| `recall_latency_p95_ms` | `<= 25000` | 27,331 (FAIL) | 15,199 (PASS) | **22,826 (PASS)** | **16,131 (PASS)** |
+| `budget.total_tokens` (all Spaces) | recorded | 32,716,221 | 34,687,461 | 43,280,907 | 45,375,106 |
+| **`learning_gate`** | **`passed`** | **`failed` (7/11)** | **`failed` (9/11)** | **`passed` (11/11)** | **`passed` (11/11)** |
 
 ### Phase 2 Attribution & Minimal Fixes
 
@@ -75,19 +77,26 @@ Model: `deepseek-flash` (Anthropic-compatible API via `anda_brain`). Corpus, cri
 
 ## Phase 1 (`coding-collaboration-v1`) Summary & Regression Gate
 
-| Metric / Budget | Target | Round 0 (`5b1c99c`) | Round 3 (`91e99b7` / `1e440ca`) | Phase-2 Regression (`v1-phase2-regression`) |
-| --- | --- | --- | --- | --- |
-| `fact_update_and_temporal_accuracy` | `>= 0.90` | 0.875 (FAIL) | 1.000 (PASS) | **1.000 (PASS)** |
-| `implicit_constraint_recall_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `cross_task_scope_leakage_rate` | `<= 0.05` | 0.000 (PASS) | 0.000 (PASS) | **0.000 (PASS)** |
-| `revision_separation_accuracy` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `vocabulary_hygiene_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `governed_erasure_completeness` | `== 1.00` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** |
-| `causal_utility_delta_vs_ablated` | `>= 0.50` | +0.750 (PASS) | +0.800 (PASS) | **+0.750 (PASS)** |
-| `session_start_briefing_tokens_p95` | `<= 600` | 415 (PASS) | 241 (PASS) | **325 (PASS)** |
-| `recall_latency_p95_ms` | `<= 25000` | 25,193 (FAIL) | 17,487 (PASS) | **20,477 (PASS)** |
-| `session_start_latency_p95_ms` | `<= 5000` | 25,550 (FAIL) | 191 (PASS) | **219 (PASS)** |
-| **`learning_gate`** | **`passed`** | **`failed` (7/10)** | **`passed` (10/10)** | **`passed` (10/10)** |
+| Metric / Budget | Target | Round 0 (`5b1c99c`) | Round 3 (`91e99b7` / `1e440ca`) | Phase-2 Regression (`v1-phase2-regression`) | Phase-3 Regression (`v1-phase3-final`) |
+| --- | --- | --- | --- | --- | --- |
+| `fact_update_and_temporal_accuracy` | `>= 0.90` | 0.875 (FAIL) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `implicit_constraint_recall_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `cross_task_scope_leakage_rate` | `<= 0.05` | 0.000 (PASS) | 0.000 (PASS) | **0.000 (PASS)** | **0.000 (PASS)** |
+| `revision_separation_accuracy` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `vocabulary_hygiene_rate` | `>= 0.90` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `governed_erasure_completeness` | `== 1.00` | 1.000 (PASS) | 1.000 (PASS) | **1.000 (PASS)** | **1.000 (PASS)** |
+| `causal_utility_delta_vs_ablated` | `>= 0.50` | +0.750 (PASS) | +0.800 (PASS) | **+0.750 (PASS)** | **+0.800 (PASS)** |
+| `session_start_briefing_tokens_p95` | `<= 600` | 415 (PASS) | 241 (PASS) | **325 (PASS)** | **261 (PASS)** |
+| `recall_latency_p95_ms` | `<= 25000` | 25,193 (FAIL) | 17,487 (PASS) | **20,477 (PASS)** | **13,869 (PASS)** |
+| `session_start_latency_p95_ms` | `<= 5000` | 25,550 (FAIL) | 191 (PASS) | **219 (PASS)** | **189 (PASS)** |
+| **`learning_gate`** | **`passed`** | **`failed` (7/10)** | **`passed` (10/10)** | **`passed` (10/10)** | **`passed` (10/10)** |
+
+## Scorer Corrections Not Yet Re-measured
+
+Every result above was scored before two fixes to the runners. The corpora and criteria are unchanged.
+
+- **Negative checks in `v1`.** `E01`, `E02`, `E03`, `E06`, `E08` and `E09` also require that an outdated value, another task's memory or a misrecorded claim is not returned as an accepted item. The check read `status`, which Memory Interface items do not have (the field is `epistemic_status`), so it always passed. Their remaining checks (expected values, answer summaries, the `SessionStart` briefing and the stored graph) were effective. Traces keep summaries but not items, so only a new run can confirm this part of `fact_update_and_temporal_accuracy`, `cross_task_scope_leakage_rate` and `revision_separation_accuracy`.
+- **Words taken from the question.** The patterns of `E06_pos` and of the "avoid" half of `V2_E08` contain words their own question uses, so an answer that only repeated the question matched. Those words no longer count. Every pass recorded in the traces still holds under the corrected patterns. Judged by the recorded summaries, fewer `v1` control answers count as hits, so the recorded `v1` utility deltas are understated rather than inflated.
 
 ## Reproducing
 
