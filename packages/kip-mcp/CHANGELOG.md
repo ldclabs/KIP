@@ -14,6 +14,9 @@ All notable changes to `@ldclabs/kip-mcp` are documented here.
 - A `forget` that returns `partial` no longer joins the receipts later recalls
   wait for. It reports incomplete erasure, not queued processing, and would keep
   every recall pending until someone retried it.
+- `recall` accepts `mode: "resume"` without `query` or `target_ref`, forwarding
+  the deterministic query-less resume request alongside the session's `after`
+  barrier and `attention_cursor`.
 
 ## 0.2.0
 

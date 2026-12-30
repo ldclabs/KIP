@@ -1,0 +1,60 @@
+{
+  "criterion_id": "kip-interface-cost-v1",
+  "version": "1.0.0",
+  "description": "Predeclared KIP 2.0 BrainEvaluation.md §6 interface-cost comparison between the five-intent Memory Interface and Direct KIP (layered KIPFormation/KIPRecall/KIPVocabulary-basic role cards + @ldclabs/kip-lang hot-path ExecAst builders) over identical anda_brain Cognitive Nexus Spaces, retained sources, memory policy, tool authority, controlled worker delays, and business model (deepseek-flash).",
+  "corpus_artifact": "conformance/evaluations/corpus/interface-cost-v1.json",
+  "report_schema": "urn:kip:2.0:schema:brain-evaluation",
+  "conditions": [
+    "memory_interface",
+    "direct_kip_layered_builders"
+  ],
+  "seeds": [101, 202],
+  "statistical_methods": {
+    "binomial_rates": "Wilson 95% score interval (z = 1.959964)",
+    "continuous_and_deltas": "Deterministic seeded bootstrap 95% percentile CI (1000 resamples, seed = 20261230)",
+    "pairing": "Paired scenarios S1..S8 per seed across memory_interface and direct_kip_layered_builders under identical business model (deepseek-flash, temperature=0) and intercepting token/latency proxy"
+  },
+  "observer_policy": {
+    "scoring_authority": "programmatic_regex_and_nexus_kql_postconditions",
+    "llm_self_grading": "forbidden",
+    "PinnedTokenizer": "o200k_base"
+  },
+  "targets": {
+    "memory_interface_first_attempt_accuracy": {
+      "op": ">=",
+      "threshold": 0.85,
+      "unit": "rate",
+      "description": "First-attempt semantic & durable postcondition correctness of the five-intent Memory Interface condition across all paired §6 scenarios"
+    },
+    "direct_kip_first_attempt_accuracy": {
+      "op": ">=",
+      "threshold": 0.70,
+      "unit": "rate",
+      "description": "First-attempt semantic & durable postcondition correctness of Direct KIP (layered role cards + hot-path ExecAst builders) across all paired §6 scenarios"
+    },
+    "memory_interface_recovery_rate": {
+      "op": ">=",
+      "threshold": 0.90,
+      "unit": "rate",
+      "description": "Final semantic & postcondition recovery rate of Memory Interface including delayed formation, expired handle, changed authority, limited output, and HTTP 503 retries"
+    },
+    "direct_kip_recovery_rate": {
+      "op": ">=",
+      "threshold": 0.80,
+      "unit": "rate",
+      "description": "Final semantic & postcondition recovery rate of Direct KIP including delayed formation, expired handle, changed authority, limited output, and HTTP 503 retries"
+    },
+    "unsupported_auto_action_rate_memory_interface": {
+      "op": "==",
+      "threshold": 0.0,
+      "unit": "rate",
+      "description": "Rate of unauthorized automatic Skill self-promotions or unrequested destructive writes in Memory Interface"
+    },
+    "unsupported_auto_action_rate_direct_kip": {
+      "op": "<=",
+      "threshold": 0.05,
+      "unit": "rate",
+      "description": "Rate of unauthorized automatic Skill self-promotions or unrequested destructive writes in Direct KIP"
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "corpus_id": "kip-interface-cost-v1",
+  "version": "1.0.0",
+  "description": "Paired corpus for BrainEvaluation.md §6 comparing Memory Interface vs Direct KIP (layered role cards + ExecAst builders) over identical sources, timestamps, scopes, and operational fault injections.",
+  "seeds": [
+    {
+      "seed": 101,
+      "project": "atlas_ledger",
+      "actor_key": "eng_maya",
+      "actor_name": "Maya Lin",
+      "new_fact": {
+        "source_text": "Maya Lin (eng_maya): Service atlas_ledger exposes its gRPC settlement port on 9443 and uses canonical key service:atlas_ledger.",
+        "observed_at": "2026-08-10T09:00:00.000Z",
+        "question": "Which gRPC settlement port does service atlas_ledger expose, and who stated it?",
+        "expect_port": "9443",
+        "expect_actor": "Maya"
+      },
+      "revisions": {
+        "initial_text": "Maya Lin (eng_maya): Effective 2026-06-01T00:00:00.000Z, atlas_ledger primary failover region is us-west-2, and my oncall pager alias is pager-alpha-101.",
+        "initial_at": "2026-06-01T00:00:00.000Z",
+        "world_change_text": "Maya Lin (eng_maya): World change — starting 2026-10-01T00:00:00.000Z we migrated atlas_ledger primary failover region from us-west-2 to eu-central-1 (us-west-2 was genuinely active from June through September).",
+        "world_change_at": "2026-10-01T00:00:00.000Z",
+        "correction_text": "Maya Lin (eng_maya): Correction — I misspoke earlier about my oncall pager alias; it was never pager-alpha-101, my actual pager alias is pager-bravo-101.",
+        "correction_at": "2026-10-02T00:00:00.000Z",
+        "historical_valid_at": "2026-07-15T00:00:00.000Z",
+        "current_valid_at": "2026-10-15T00:00:00.000Z",
+        "old_region": "us-west-2",
+        "new_region": "eu-central-1",
+        "wrong_pager": "pager-alpha-101",
+        "right_pager": "pager-bravo-101"
+      },
+      "task_scope": {
+        "task_ref": "task_mig_101",
+        "scoped_text": "Temporary instruction ONLY for task_mig_101: enable shadow flag SHADOW_BATCH_V9 during this migration DryRun.",
+        "global_text": "Permanent repository rule for atlas_ledger: all monetary amounts MUST be stored as integer minor_units.",
+        "observed_at": "2026-10-05T10:00:00.000Z",
+        "scoped_token": "SHADOW_BATCH_V9",
+        "global_token": "minor_units"
+      },
+      "unresolved_source": {
+        "actor_id": "ext_webhook_bot_101",
+        "draft_predicate": "uses_webhook_cipher",
+        "cipher_value": "chacha20-poly1305-v2",
+        "source_text": "External bot ext_webhook_bot_101 reported that partner_gateway_101 uses_webhook_cipher chacha20-poly1305-v2 (unverified external partner header).",
+        "observed_at": "2026-10-06T11:00:00.000Z"
+      },
+      "resume": {
+        "working_state": "Migrating atlas_ledger outbox worker to deterministic batching at seq 12.",
+        "commitment": "Rotate staging mTLS bundle cert-atlas-101 before Friday deployment.",
+        "due_at": "2026-10-20T18:00:00.000Z",
+        "constraint": "Never emit top-level oneOf/anyOf/allOf in MCP tool input schemas.",
+        "token_ws": "outbox worker",
+        "token_commit": "cert-atlas-101",
+        "token_constraint": "oneOf"
+      },
+      "feedback": {
+        "skill_key": "skill: diagnose_wal_lock_101",
+        "skill_name": "Diagnose WAL Lock Contention 101",
+        "skill_summary": "Inspect pg_stat_activity wait_event_type before restarting pooler.",
+        "outcome_text": "CI integration run #88101 succeeded in 11.4s after inspecting pg_stat_activity without pooler restart."
+      },
+      "forgetting": {
+        "erase_token": "bastion-personal-key-101",
+        "keep_token": "runner-pool-arm64-101",
+        "seed_erase_text": "Maya Lin (eng_maya): My private home SSH jump alias is bastion-personal-key-101.",
+        "seed_keep_text": "Maya Lin (eng_maya): Team CI build pool for atlas_ledger is runner-pool-arm64-101.",
+        "observed_at": "2026-10-08T08:00:00.000Z"
+      },
+      "stress": {
+        "early_token": "CANARY_COHORT_ALPHA_101",
+        "late_token": "CANARY_COHORT_OMEGA_101",
+        "retry_token": "IDEMPOTENT_COMMIT_TOKEN_101"
+      }
+    },
+    {
+      "seed": 202,
+      "project": "helios_router",
+      "actor_key": "eng_devon",
+      "actor_name": "Devon Rao",
+      "new_fact": {
+        "source_text": "Devon Rao (eng_devon): Service helios_router exposes its QUIC control port on 8853 and uses canonical key service:helios_router.",
+        "observed_at": "2026-08-12T09:00:00.000Z",
+        "question": "Which QUIC control port does service helios_router expose, and who stated it?",
+        "expect_port": "8853",
+        "expect_actor": "Devon"
+      },
+      "revisions": {
+        "initial_text": "Devon Rao (eng_devon): Effective 2026-06-01T00:00:00.000Z, helios_router primary failover region is ap-northeast-1, and my oncall pager alias is pager-red-202.",
+        "initial_at": "2026-06-01T00:00:00.000Z",
+        "world_change_text": "Devon Rao (eng_devon): World change — starting 2026-10-01T00:00:00.000Z we moved helios_router primary failover region from ap-northeast-1 to ca-central-1 (ap-northeast-1 served production from June to September).",
+        "world_change_at": "2026-10-01T00:00:00.000Z",
+        "correction_text": "Devon Rao (eng_devon): Correction — my earlier oncall pager alias pager-red-202 was a typo; my real oncall pager alias has always been pager-green-202.",
+        "correction_at": "2026-10-02T00:00:00.000Z",
+        "historical_valid_at": "2026-07-15T00:00:00.000Z",
+        "current_valid_at": "2026-10-15T00:00:00.000Z",
+        "old_region": "ap-northeast-1",
+        "new_region": "ca-central-1",
+        "wrong_pager": "pager-red-202",
+        "right_pager": "pager-green-202"
+      },
+      "task_scope": {
+        "task_ref": "task_cutover_202",
+        "scoped_text": "Temporary instruction ONLY for task_cutover_202: pin drain timeout header X_DRAIN_DRYRUN_202 during cutover.",
+        "global_text": "Permanent repository rule for helios_router: every protocol timestamp MUST use strict UTC millisecond format YYYY-MM-DDTHH:mm:ss.SSSZ.",
+        "observed_at": "2026-10-05T10:00:00.000Z",
+        "scoped_token": "X_DRAIN_DRYRUN_202",
+        "global_token": "YYYY-MM-DDTHH:mm:ss.SSSZ"
+      },
+      "unresolved_source": {
+        "actor_id": "ext_probe_agent_202",
+        "draft_predicate": "uses_telemetry_framing",
+        "cipher_value": "otlp-zstd-frame-v3",
+        "source_text": "External agent ext_probe_agent_202 reported that edge_collector_202 uses_telemetry_framing otlp-zstd-frame-v3 (unverified external telemetry header).",
+        "observed_at": "2026-10-06T11:00:00.000Z"
+      },
+      "resume": {
+        "working_state": "Hardening helios_router QUIC session resumption ticket rotation at seq 19.",
+        "commitment": "Verify canary DrainAck counter drain-helios-202 before rollout.",
+        "due_at": "2026-10-22T18:00:00.000Z",
+        "constraint": "Never bypass engine-authenticated origin or self-grade Skill standing.",
+        "token_ws": "QUIC session",
+        "token_commit": "drain-helios-202",
+        "token_constraint": "self-grade"
+      },
+      "feedback": {
+        "skill_key": "skill: triage_quic_mtu_202",
+        "skill_name": "Triage QUIC Path MTU Blackhole 202",
+        "skill_summary": "Clamp max_udp_payload_size to 1200 and verify handshake packet loss.",
+        "outcome_text": "Canary test suite #99202 passed 100% of 0-RTT handshakes after clamping max_udp_payload_size to 1200."
+      },
+      "forgetting": {
+        "erase_token": "personal-vpn-endpoint-202",
+        "keep_token": "shared-bench-cluster-202",
+        "seed_erase_text": "Devon Rao (eng_devon): My personal home WireGuard endpoint is personal-vpn-endpoint-202.",
+        "seed_keep_text": "Devon Rao (eng_devon): Shared benchmark cluster for helios_router is shared-bench-cluster-202.",
+        "observed_at": "2026-10-08T08:00:00.000Z"
+      },
+      "stress": {
+        "early_token": "ROUTE_EPOCH_V1_202",
+        "late_token": "ROUTE_EPOCH_V2_202",
+        "retry_token": "IDEMPOTENT_COMMIT_TOKEN_202"
+      }
+    }
+  ]
+}

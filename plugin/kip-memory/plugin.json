@@ -1,8 +1,9 @@
 {
   "name": "kip-memory",
+  "disabled": true,
   "displayName": "KIP 2.0 Persistent Memory",
   "description": "Native KIP 2.0 cognitive persistent memory for Antigravity backed by Anda Brain and @ldclabs/kip-mcp.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": {
     "name": "LDC Labs",
     "url": "https://github.com/ldclabs/KIP"

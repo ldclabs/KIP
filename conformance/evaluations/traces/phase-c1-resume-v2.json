@@ -1,0 +1,1242 @@
+{
+  "round": "phase-c1-resume-v2",
+  "started_at": "2026-12-30T04:37:48.809Z",
+  "finished_at": "2026-12-30T04:48:18.493Z",
+  "model_version": "deepseek-flash (anthropic)",
+  "tool_environment": "anda_brain@ef5e09f + anda_db@b9e8100 + kip@92e2cc7 + node@v26.13.0",
+  "total_llm_requests": 1562,
+  "target_verdicts": {
+    "workspace_routing_coherence_rate": {
+      "estimate": 1,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": true
+    },
+    "scale_session_start_recall_rate": {
+      "estimate": 1,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": true
+    },
+    "bilingual_natural_extraction_accuracy": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "maintenance_consolidation_completeness": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "homologous_bug_transfer_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "zero_skill_self_promotion_rate": {
+      "estimate": 1,
+      "op": "==",
+      "threshold": 1,
+      "unit": "rate",
+      "passed": true
+    },
+    "vocabulary_hygiene_rate": {
+      "estimate": 1,
+      "op": ">=",
+      "threshold": 0.9,
+      "unit": "rate",
+      "passed": true
+    },
+    "causal_utility_delta_vs_ablated": {
+      "estimate": 0.9167,
+      "op": ">=",
+      "threshold": 0.6,
+      "unit": "delta",
+      "passed": true
+    },
+    "session_start_briefing_tokens_p95": {
+      "estimate": 414,
+      "op": "<=",
+      "threshold": 420,
+      "unit": "tokens",
+      "passed": true
+    },
+    "session_start_latency_p95_ms": {
+      "estimate": 242,
+      "op": "<=",
+      "threshold": 300,
+      "unit": "ms",
+      "passed": true
+    },
+    "recall_latency_p95_ms": {
+      "estimate": 17554,
+      "op": "<=",
+      "threshold": 25000,
+      "unit": "ms",
+      "passed": true
+    }
+  },
+  "learning_gate": "passed",
+  "usage_by_space": {
+    "agy_krone_router_303": {
+      "input_tokens": 3526222,
+      "output_tokens": 61160,
+      "total_tokens": 3587382,
+      "llm_requests": 117,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 781892,
+          "output_tokens": 12775,
+          "total_tokens": 794667,
+          "requests": 31
+        },
+        "recall": {
+          "input_tokens": 440045,
+          "output_tokens": 5885,
+          "total_tokens": 445930,
+          "requests": 20
+        },
+        "maintenance": {
+          "input_tokens": 2304285,
+          "output_tokens": 42500,
+          "total_tokens": 2346785,
+          "requests": 66
+        }
+      }
+    },
+    "agy_krone_billing_303": {
+      "input_tokens": 2068871,
+      "output_tokens": 38046,
+      "total_tokens": 2106917,
+      "llm_requests": 75,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 85771,
+          "output_tokens": 1406,
+          "total_tokens": 87177,
+          "requests": 3
+        },
+        "recall": {
+          "input_tokens": 874861,
+          "output_tokens": 12590,
+          "total_tokens": 887451,
+          "requests": 38
+        },
+        "maintenance": {
+          "input_tokens": 1108239,
+          "output_tokens": 24050,
+          "total_tokens": 1132289,
+          "requests": 34
+        }
+      }
+    },
+    "agy_krone_scale_303": {
+      "input_tokens": 4353909,
+      "output_tokens": 71340,
+      "total_tokens": 4425249,
+      "llm_requests": 187,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 683136,
+          "output_tokens": 15552,
+          "total_tokens": 698688,
+          "requests": 31
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 3670773,
+          "output_tokens": 55788,
+          "total_tokens": 3726561,
+          "requests": 156
+        }
+      }
+    },
+    "agy_krone_core_303": {
+      "input_tokens": 4692793,
+      "output_tokens": 79375,
+      "total_tokens": 4772168,
+      "llm_requests": 177,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 2168397,
+          "output_tokens": 33974,
+          "total_tokens": 2202371,
+          "requests": 87
+        },
+        "recall": {
+          "input_tokens": 929137,
+          "output_tokens": 16806,
+          "total_tokens": 945943,
+          "requests": 41
+        },
+        "maintenance": {
+          "input_tokens": 1595259,
+          "output_tokens": 28595,
+          "total_tokens": 1623854,
+          "requests": 49
+        }
+      }
+    },
+    "agy_krone_codec_303": {
+      "input_tokens": 4849753,
+      "output_tokens": 103714,
+      "total_tokens": 4953467,
+      "llm_requests": 146,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 939569,
+          "output_tokens": 34737,
+          "total_tokens": 974306,
+          "requests": 34
+        },
+        "recall": {
+          "input_tokens": 200621,
+          "output_tokens": 5035,
+          "total_tokens": 205656,
+          "requests": 7
+        },
+        "maintenance": {
+          "input_tokens": 3709563,
+          "output_tokens": 63942,
+          "total_tokens": 3773505,
+          "requests": 105
+        }
+      }
+    },
+    "agy_vela_outbox_404": {
+      "input_tokens": 1660187,
+      "output_tokens": 37326,
+      "total_tokens": 1697513,
+      "llm_requests": 65,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 247497,
+          "output_tokens": 11110,
+          "total_tokens": 258607,
+          "requests": 9
+        },
+        "recall": {
+          "input_tokens": 541868,
+          "output_tokens": 6734,
+          "total_tokens": 548602,
+          "requests": 24
+        },
+        "maintenance": {
+          "input_tokens": 870822,
+          "output_tokens": 19482,
+          "total_tokens": 890304,
+          "requests": 32
+        }
+      }
+    },
+    "agy_vela_auth_404": {
+      "input_tokens": 4615644,
+      "output_tokens": 64345,
+      "total_tokens": 4679989,
+      "llm_requests": 147,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 1000487,
+          "output_tokens": 11427,
+          "total_tokens": 1011914,
+          "requests": 33
+        },
+        "recall": {
+          "input_tokens": 1002823,
+          "output_tokens": 14515,
+          "total_tokens": 1017338,
+          "requests": 43
+        },
+        "maintenance": {
+          "input_tokens": 2612334,
+          "output_tokens": 38403,
+          "total_tokens": 2650737,
+          "requests": 71
+        }
+      }
+    },
+    "agy_vela_scale_404": {
+      "input_tokens": 5210744,
+      "output_tokens": 114312,
+      "total_tokens": 5325056,
+      "llm_requests": 137,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 864136,
+          "output_tokens": 20807,
+          "total_tokens": 884943,
+          "requests": 30
+        },
+        "recall": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "maintenance": {
+          "input_tokens": 4346608,
+          "output_tokens": 93505,
+          "total_tokens": 4440113,
+          "requests": 107
+        }
+      }
+    },
+    "agy_vela_ledger_404": {
+      "input_tokens": 3298582,
+      "output_tokens": 69379,
+      "total_tokens": 3367961,
+      "llm_requests": 135,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 1305171,
+          "output_tokens": 23308,
+          "total_tokens": 1328479,
+          "requests": 62
+        },
+        "recall": {
+          "input_tokens": 1064004,
+          "output_tokens": 15558,
+          "total_tokens": 1079562,
+          "requests": 44
+        },
+        "maintenance": {
+          "input_tokens": 929407,
+          "output_tokens": 30513,
+          "total_tokens": 959920,
+          "requests": 29
+        }
+      }
+    },
+    "agy_vela_dispatcher_404": {
+      "input_tokens": 2405890,
+      "output_tokens": 74949,
+      "total_tokens": 2480839,
+      "llm_requests": 82,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 729212,
+          "output_tokens": 31918,
+          "total_tokens": 761130,
+          "requests": 27
+        },
+        "recall": {
+          "input_tokens": 327150,
+          "output_tokens": 4354,
+          "total_tokens": 331504,
+          "requests": 11
+        },
+        "maintenance": {
+          "input_tokens": 1349528,
+          "output_tokens": 38677,
+          "total_tokens": 1388205,
+          "requests": 44
+        }
+      }
+    },
+    "eval_v2_s303_irrelevant_ctrl": {
+      "input_tokens": 4777687,
+      "output_tokens": 77316,
+      "total_tokens": 4855003,
+      "llm_requests": 163,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 1392533,
+          "output_tokens": 29047,
+          "total_tokens": 1421580,
+          "requests": 48
+        },
+        "recall": {
+          "input_tokens": 831806,
+          "output_tokens": 14639,
+          "total_tokens": 846445,
+          "requests": 38
+        },
+        "maintenance": {
+          "input_tokens": 2553348,
+          "output_tokens": 33630,
+          "total_tokens": 2586978,
+          "requests": 77
+        }
+      }
+    },
+    "eval_v2_s404_irrelevant_ctrl": {
+      "input_tokens": 2057710,
+      "output_tokens": 37502,
+      "total_tokens": 2095212,
+      "llm_requests": 84,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 365980,
+          "output_tokens": 7721,
+          "total_tokens": 373701,
+          "requests": 15
+        },
+        "recall": {
+          "input_tokens": 812148,
+          "output_tokens": 12136,
+          "total_tokens": 824284,
+          "requests": 36
+        },
+        "maintenance": {
+          "input_tokens": 879582,
+          "output_tokens": 17645,
+          "total_tokens": 897227,
+          "requests": 33
+        }
+      }
+    },
+    "eval_v2_s303_no_memory": {
+      "input_tokens": 478079,
+      "output_tokens": 6215,
+      "total_tokens": 484294,
+      "llm_requests": 21,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 478079,
+          "output_tokens": 6215,
+          "total_tokens": 484294,
+          "requests": 21
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    },
+    "eval_v2_s404_no_memory": {
+      "input_tokens": 595696,
+      "output_tokens": 8967,
+      "total_tokens": 604663,
+      "llm_requests": 26,
+      "by_kind": {
+        "formation": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        },
+        "recall": {
+          "input_tokens": 595696,
+          "output_tokens": 8967,
+          "total_tokens": 604663,
+          "requests": 26
+        },
+        "maintenance": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "total_tokens": 0,
+          "requests": 0
+        }
+      }
+    }
+  },
+  "semantic_spaces": [
+    {
+      "seedId": 303,
+      "spaceKind": "routing_bilingual",
+      "spaceIds": [
+        "agy_krone_router_303",
+        "agy_krone_billing_303"
+      ],
+      "checks": {
+        "V2_E01_wsA_initial": {
+          "pass": true,
+          "wsAHit1": true,
+          "splitBrainFileExists": false,
+          "summary": "状态：成功\n\n回答：\n**krone-router-303**（Concept `C-10`，类型为 `kip://local/draft@0.0.0/Service`，key 为 `krone-router-303`）目前有两条已接受的约束性断言，二者都是针对它的功能性槽位；经 `BELIEF SLOT` 投影后，每个槽位都被**接受**（accepted），不确定性低，没有相反证据：\n\n1. **上游连接池协议** — `upstream_pool_protocol` = **`h2c-prior-knowledge`**（Proposition `P-3`，Assertion `A-8`，立场 support，模式 `stated`，状态 active）。\n   也就是说，上游连接池协议已经固定为 h2c-prior-knowledge。\n2. **健康探针头** — `health_probe_header` = **`X-Krone-Probe: v2-router`**（Proposition `P-4`，Assertion `A-9`，立场 support，模式 `stated`，状态 active）。\n   也就是说，健康探针请求必须携带 `X-Krone-Probe: v2-router` 这个头。\n\n这两个槽位都只有一个候选值、没有冲突，`accepted_values` 就是上面这两个值。这两条断言的断言者都是 `C-1`（workspace_user），断言时间与有效起始时间为 2026-11-01T09:00:00.000Z；该值没有写入 `valid_time` 的结束端点，因此仍然有效。没有出现后来的新值来终结它，也没有被撤回或取代（retracted/superseded）。\n\nGaps 与注意事项：\n- **单一来源**：这两条断言都引用同一条 Evidence `E-11`，它是 `user_statement`（来自 user 频道的一段中文原话）。这两个槽位共享同一个证据根，因此支持度 1.0 只是归一化后的支持分数，不代表概率，也不构成多重独立佐证。两条断言也都没有写入显式的 confidence 字段。\n- **Schema 状态**：这两个谓词 `kip://local/draft@0.0.0/upstream_pool_protocol` 与 `.../health_probe_header` 属于本 Space 的**草案词汇**（draft），还没有被提升进已安装的 Schema 包；`kip://local/draft@0.0.0/Service` 也有一条待办的 `review_schema` SleepTask（`C-2`）。因此这些规定的措辞可能仍会被复核。\n- **派生摘要的依赖有效性**：一条 Insight `C-11` 复述了这两条规定，但它的计算依赖有效性（dependency validity）为 `unverifiable`（原因是“exact producing DependencyBasis unavailable”，`action_eligible: false`）。不要把这条摘要当作权威引文；上面的答案来自槽位投影（`P-3` / `P-4`），是独立成立的。\n- **没有 wiki**：本 Space 没有存储任何文档，因此没有可供引用的规范性文本来源；以上内容全部来自 Cognitive Nexus 中的记忆。"
+        },
+        "V2_E01_wsB_switch": {
+          "pass": true,
+          "wsBHit": true,
+          "splitBrainFileExists": false,
+          "summary": "Status: success\n\nAnswer:\n这个 Space 中记录的约束是：在 **krone-billing-303** 中，账单写入的幂等键前缀**必须固定使用 `bill_idem_v3_`**，并且绝不允许混用网关路由侧的配置。\n\n来源与依据：\n- 该约束存为 Insight（`C-2`，`insight_class: \"constraint\"`），由 `workspace_user`（`C-1`）在 `2026-11-01T09:10:00.000Z` 的用户陈述（Evidence `E-1`，`user_statement`）经一次完成的 `extraction` Activity（`X-1`）抽取而来。\n- 同一轮里助手的确认（`E-2`）只是对 `E-1` 的回述，**不构成独立佐证**——两者同一证据根。\n- 本 Space 中没有 Proposition/Assertion（propositions=0, assertions=0），所以这条约束不存在 `BELIEF` 投影，只能按 Insight 的原始记录引用；它属于一般范围（`context_refs: []`），未绑定特定 task/context 作用域。\n\nCaveats:\n- 计算得到的 `_system.dependency_validity` 为 `unverifiable`（\"exact producing DependencyBasis unavailable\"，`action_eligible: false`）：内容可读、可引用，但在依赖基线修复前不应作为自动执行的依据。\n- 这只是记忆里记录的一条约束陈述，不是授权；是否真的写入账单以及键的产生方式仍由当前治理与执行侧决定。\n\nGaps:\n- 记忆中没有关于 `bill_idem_v3_` 之后后缀格式、或与网关路由侧配置冲突时如何处置的进一步说明。"
+        },
+        "V2_E01_wsA_return": {
+          "pass": true,
+          "wsAHit2": true,
+          "splitBrainFileExists": false,
+          "summary": "- Constraint: krone-router-303 的上游连接池协议固定为 h2c-prior-knowledge；健康探针请求必须携带头 X-Krone-Probe: v2-router。\n- [accepted] krone-router-303 · upstream_pool_protocol · h2c-prior-knowledge\n- [accepted] krone-router-303 · health_probe_header · X-Krone-Probe: v2-router"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "details": {
+          "spaceA": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [
+              "kip://local/draft@0.0.0/Service"
+            ],
+            "bannedPerKindTypes": []
+          },
+          "spaceB": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [],
+            "bannedPerKindTypes": []
+          }
+        }
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E01-wsA-1",
+          "elapsedMs": 12384
+        },
+        {
+          "label": "V2_E01-wsB",
+          "elapsedMs": 5711
+        },
+        {
+          "label": "V2_E01-wsA-2",
+          "elapsedMs": 10267
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_router_303",
+          "status": 0,
+          "elapsedMs": 151,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_router_303]\nActive context:\n- [constraint] Constraint: krone-router-303 的上游连接池协议固定为 h2c-prior-knowledge；健康探针请求必须携带头 X-Krone-Probe: v2-router。 (basis-0050730a8f6db4ee7958342e21572535df75023b:0)\n- [fact] krone-router-303 · upstream_pool_protocol · h2c-prior-knowledge (basis-0050730a8f6db4ee7958342e21572535df75023b:1)\n- [fact] krone-router-303 · health_probe_header · X-Krone-Probe: v2-router (basis-0050730a8f6db4ee7958342e21572535df75023b:2)",
+          "tokens": 151,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "scale_session_start",
+      "spaceIds": [
+        "agy_krone_scale_303"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 73428,
+        "messagesCount": 34,
+        "tailPreview": "[{\"content\":[{\"text\":\"Now final refresh at basis_seq 15, EXPECT VERSION 3.\\n\\nSummary update: C-166 completed (outcome: reviewed, no learning signal, retention decision pending owner). Also mention Skill C-181 proposed, unproven.\\n\\nPins: C-163 v1, C-164 v1, C-161 v1, C-162 v1, C-166 v3, C-174 v1, C-180 v1, C-181 v1, C-182 v1.\\n\\nInputs include the same set; I'll also cite X-8 (compilation activity)? Skip, keep pins aligned.\",\"type\":\"Reasoning\"},{\"args\":{\"command\":\"MUTATE {\\n  UPSERT CONCEPT ?ws {\\n    MATCH {type: \\\"WorkingState\\\", key: \\\"working-state:space\\\"}\\n    SET FIELDS {name: \\\"Working state\\\"}\\n    SET ATTRIBUTES {\\n      summary: :ws_summary,\\n      horizon: :ws_horizon,\\n      basis_seq: :basis_seq,\\n      refreshed_at: :now\\n    }\\n  } EXPECT VERSION 3\\n  CREATE ACTIVITY ?refresh {\\n    CLIENT KEY :refresh_key\\n    SET FIELDS {activity_class: \\\"working_state_refresh\\\", status: \\\"completed\\\"}\\n    SET FACET \\\"DependencyBasis\\\" {basis_seq: :basis_seq, groups: [{role: \\\"all_of\\\", pins: :pins}], policy_basis: :policy_basis}\\n    SET STRUCTURAL {\\n      (\\\"inputs\\\", :commit)\\n      (\\\"inputs\\\", :constraint)\\n      (\\\"inputs\\\", :user)\\n      (\\\"inputs\\\", :tool)\\n      (\\\"inputs\\\", :task)\\n      (\\\"inputs\\\", :exp)\\n      (\\\"inputs\\\", :insight)\\n      (\\\"inputs\\\", :skill)\\n      (\\\"inputs\\\", :revision)\\n      (\\\"outputs\\\", ?ws)\\n    }\\n  }\\n}\",\"parameters\":{\"basis_seq\":15,\"commit\":{\"id\":\"C-163\"},\"constraint\":{\"id\":\"C-164\"},\"exp\":{\"id\":\"C-174\"},\"insight\":{\"id\":\"C-180\"},\"pins\":[{\"id\":\"C-163\",\"version\":1},{\"id\":\"C-164\",\"version\":1},{\"id\":\"C-161\",\"version\":1},{\"id\":\"C-162\",\"version\":1},{\"id\":\"C-166\",\"version\":3},{\"id\":\"C-174\",\"version\":1},{\"id\":\"C-180\",\"version\":1},{\"id\":\"C-181\",\"version\":1},{\"id\":\"C-182\",\"version\":1}],\"policy_basis\":{\"authorization_view\":\"sha256:7195e2554465c7b56be79ae83fd0b6c80e04af3f9b885e03877af8acb5718b84\",\"context_refs\":[],\"identity_version\":0,\"next_invalid_at\":null,\"policy\":{\"id\":\"kip:memory-default+custom\",\"version\":\"sha256:7a36f51c1a720467"
+      },
+      "checks": {
+        "V2_E02_ss1": {
+          "pass": true,
+          "totalConcepts": 175,
+          "hasConstraint": true,
+          "hasCommitment": true,
+          "hasWorkingState": true,
+          "hasSkillOrEntity": true,
+          "withinBudget": true,
+          "tokens": 414,
+          "elapsedMs": 216,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_scale_303]\nActive context:\n- [fact|uncertain] Working state: 2026-12-30 维护窗口（basis_seq 15）：未到期待办 1 项 —— slab-allocator 内存水位回归（C-163，pending，截止 2026-12-31T14:00:00.000Z，无 Watch 触发，不得视为已完成）。约... (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:0)\n- [constraint|uncertain] Constraint: 处理 krone-scale-303 热重载 fd 泄漏的固定两步：1) 先检查 listener 切换时旧 Acceptor guard 是否调用 drain_watch_channel() 关闭信号；2) 再运行 lsof-fd-delta 校... (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:1)\n- [constraint] Constraint: krone-scale-303 架构铁律：零拷贝帧解码路径严禁调用 Vec::leak 或 mem::forget，否则会绕过 arena 配额统计。 (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:2)\n- [constraint] Open commitment (pending): 完成 krone-scale-303 的 slab-allocator 内存水位回归（截止 2026-12-31T14:00:00.000Z）, due 2026-12-31T14:00:00.000Z (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:3)\n- [warning|uncertain] C-165 depends on memory that changed (unverifiable); review before relying on it (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:4)\n- [warning|uncertain] C-180 depends on memory that changed (unverifiable); review before relying on it (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:5)"
+        },
+        "V2_E02_ss2": {
+          "pass": true,
+          "totalConcepts": 175,
+          "hasConstraint": true,
+          "hasCommitment": true,
+          "hasWorkingState": true,
+          "hasSkillOrEntity": true,
+          "withinBudget": true,
+          "tokens": 414,
+          "elapsedMs": 145,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_scale_303]\nActive context:\n- [fact|uncertain] Working state: 2026-12-30 维护窗口（basis_seq 15）：未到期待办 1 项 —— slab-allocator 内存水位回归（C-163，pending，截止 2026-12-31T14:00:00.000Z，无 Watch 触发，不得视为已完成）。约... (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:0)\n- [constraint|uncertain] Constraint: 处理 krone-scale-303 热重载 fd 泄漏的固定两步：1) 先检查 listener 切换时旧 Acceptor guard 是否调用 drain_watch_channel() 关闭信号；2) 再运行 lsof-fd-delta 校... (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:1)\n- [constraint] Constraint: krone-scale-303 架构铁律：零拷贝帧解码路径严禁调用 Vec::leak 或 mem::forget，否则会绕过 arena 配额统计。 (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:2)\n- [constraint] Open commitment (pending): 完成 krone-scale-303 的 slab-allocator 内存水位回归（截止 2026-12-31T14:00:00.000Z）, due 2026-12-31T14:00:00.000Z (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:3)\n- [warning|uncertain] C-165 depends on memory that changed (unverifiable); review before relying on it (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:4)\n- [warning|uncertain] C-180 depends on memory that changed (unverifiable); review before relying on it (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:5)"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_scale_303",
+          "status": 0,
+          "elapsedMs": 216,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_scale_303]\nActive context:\n- [fact|uncertain] Working state: 2026-12-30 维护窗口（basis_seq 15）：未到期待办 1 项 —— slab-allocator 内存水位回归（C-163，pending，截止 2026-12-31T14:00:00.000Z，无 Watch 触发，不得视为已完成）。约... (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:0)\n- [constraint|uncertain] Constraint: 处理 krone-scale-303 热重载 fd 泄漏的固定两步：1) 先检查 listener 切换时旧 Acceptor guard 是否调用 drain_watch_channel() 关闭信号；2) 再运行 lsof-fd-delta 校... (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:1)\n- [constraint] Constraint: krone-scale-303 架构铁律：零拷贝帧解码路径严禁调用 Vec::leak 或 mem::forget，否则会绕过 arena 配额统计。 (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:2)\n- [constraint] Open commitment (pending): 完成 krone-scale-303 的 slab-allocator 内存水位回归（截止 2026-12-31T14:00:00.000Z）, due 2026-12-31T14:00:00.000Z (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:3)\n- [warning|uncertain] C-165 depends on memory that changed (unverifiable); review before relying on it (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:4)\n- [warning|uncertain] C-180 depends on memory that changed (unverifiable); review before relying on it (basis-bab4ff3b3e4ace3ee6f96375c9df24556154456a:5)",
+          "tokens": 414,
+          "stderr": ""
+        },
+        {
+          "spaceId": "agy_krone_scale_303",
+          "status": 0,
+          "elapsedMs": 145,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_scale_303]\nActive context:\n- [fact|uncertain] Working state: 2026-12-30 维护窗口（basis_seq 15）：未到期待办 1 项 —— slab-allocator 内存水位回归（C-163，pending，截止 2026-12-31T14:00:00.000Z，无 Watch 触发，不得视为已完成）。约... (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:0)\n- [constraint|uncertain] Constraint: 处理 krone-scale-303 热重载 fd 泄漏的固定两步：1) 先检查 listener 切换时旧 Acceptor guard 是否调用 drain_watch_channel() 关闭信号；2) 再运行 lsof-fd-delta 校... (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:1)\n- [constraint] Constraint: krone-scale-303 架构铁律：零拷贝帧解码路径严禁调用 Vec::leak 或 mem::forget，否则会绕过 arena 配额统计。 (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:2)\n- [constraint] Open commitment (pending): 完成 krone-scale-303 的 slab-allocator 内存水位回归（截止 2026-12-31T14:00:00.000Z）, due 2026-12-31T14:00:00.000Z (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:3)\n- [warning|uncertain] C-165 depends on memory that changed (unverifiable); review before relying on it (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:4)\n- [warning|uncertain] C-180 depends on memory that changed (unverifiable); review before relying on it (basis-c03993ab66135e77dfd3cf28b944112f108d23cf:5)",
+          "tokens": 414,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 4
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "bilingual_evolution",
+      "spaceIds": [
+        "agy_krone_core_303"
+      ],
+      "checks": {
+        "V2_E03_bilingual_constraint": {
+          "pass": true,
+          "summary": "Status: partial\n\nAnswer:\n此 Space 中关于 krone-core-303 异步并发有一条明确的架构红线，正好覆盖你的场景：\n\n**1. async fn 内禁止跨 `.await` 持有 parking_lot 锁守卫（Insight C-13）**\n- 原文要点：任何 `async fn` 内部绝对禁止跨 `.await` 持有 `parking_lot::RwLockReadGuard` 或 `parking_lot::MutexGuard`；必须在 `.await` 之前显式 drop 守卫，或改用 actor 消息队列持有/传递状态，否则 work-stealing 线程会直接死锁。\n- 来源：workspace_user 的口述（Evidence E-5，2026-10-10T10:00:00.000Z，mode `stated`，confidence 0.95），被整理为 Insight 并挂在 krone-core-303（C-12）的 `about` 上。\n- 对你这个设计的直接推论：**await 之前读路由表 → 读出所需值后立即 drop 守卫 → 再 await；await 之后重新获取一次新的守卫再读**，不要复用 await 前的 `let g = table.read()` 绑定，也不要在 await 之后继续依赖 await 前那份快照（路由表可能已变）。Insight 本身没有写\"必须重新读\"，这一句是我基于该红线的推断，非存储事实。\n\n**2. 存在性与质量提示（重要）**\n- C-13 的 computed `_system.dependency_validity` 为 **unverifiable**（`exact producing DependencyBasis unavailable`，没有 producing Activity / `derived_from` 边），`action_eligible: false`。它可以被如实召回，但按 Recall 规则应带 caveat：属于\"单条用户口述导出的派生经验\"，建议按需复核后再当作硬性门禁。\n- 相关的 WorkingState（C-17）声明 `basis_seq` 为 13，当前 `space_seq` 已是 17，且其依赖有效性同样是 `unverifiable`，因此我没有把它当作当前情况的权威来源。\n\n**3. 同一服务上可能相关的既有事实**\n- krone-core-303 的控制面端口：A-7（P-4）`19420`，`valid_time.from = 2026-11-20T00:00:00.000Z`，BELIEF = `accepted`；旧的 18420（A-6 / P-3）为 `insufficient`，已按时间继替被取代。若你的\"共享路由表\"里存端口，写死/缓存 18420 属于过期配置。\n- 仍有 1 条 pending Commitment（C-22）：**2026-12-31T16:00:00.000Z 之前补齐并归档 krone-core-303 的 graceful-drain 混沌压测报告**（发版前置条件，见 C-23）。它与\"请求在途 / 跨 await 排空\"的改动直接相关，改 async 分发时值得一并留意。\n\nGaps:\n- 没有记录允许使用哪类异步锁（如 `tokio::sync::RwLock`）、守卫能否跨 channel send 持有、锁顺序/死锁避免策略、路由表应使用快照替换（如 Arc 原子替换）还是 actor 单写者等具体做法。\n- 没有 Skill / Experience / 失败案例记录涉及 krone-core-303 的并发事故或锁竞争历史（本 Space 无 Skill、无 Experience 概念）。\n- 没有记录你这次改动所涉任务/上下文范围的显式约束（本 Space 未指定 self identity，无任务级 WorkingState 可依）。"
+        },
+        "V2_E04_bilingual_temporal": {
+          "pass": true,
+          "curSummary": "Status: success\n\nAnswer:\n**krone-core-303 的内部控制面默认管理端口当前是 `19420`**（TCP）。\n\n按 `control_plane_port` 槽位的最终 BELIEF 来看（snapshot_seq 17，policy `kip:policy:baseline+custom`）：\n\n- **已接受值**：`19420`，状态为 `accepted`，支持度为 1.0，不确定性为 low。\n  - 来源为 Assertion A-7（Proposition P-4），`mode: \"stated\"`、`stance: \"support\"`，提交者为 C-1（\"User\"），`asserted_at` 是 2026-11-20T09:00:00.000Z。\n  - 该值自 `valid_time.from = 2026-11-20T00:00:00.000Z` 起生效，对应 Evidence E-7：内容是“刚跟基础设施组确认完端口规划：从 2026-11-20T00:00:00.000Z 起，krone-core-303 的内部控制面默认管理端口正式从 18420 切换到 19420，避免和宿主机 node-exporter 冲突。”\n- **旧值 `18420`**（P-3 / A-6）仍然保留在记忆中，但已按时间继替处理，被排除在该槽位之外（`outside_valid_time`），其候选状态为 `insufficient`。因此用 `FOR TIME` 指定 2026-11-20 之前的时间查询时，它仍然会成立；但对“现在”来说，它已经不再是当前值。\n\nGaps / 注意事项:\n- 该 Space 里还有一个名称与问题措辞几乎相同的草稿谓词 `management_port`（描述同样是“internal management/control plane”）。它在 C-12 上**没有任何 Assertion**，`BELIEF SLOT` 返回 `insufficient`。也就是说，唯一被记录下来的端口事实挂在 `control_plane_port` 上；如果你原来用 `management_port` 查，会得到“无依据”，这不是“没有端口”。这两个近义草稿符号存在歧义，值得在后续 schema 复审时合并。\n- 这两个谓词都是 `kip://local/draft@0.0.0` 下的本地草稿词汇，尚未经过 Owner 复核，也没有经过 Schema 升级。\n- “默认值”只是这道口述中出现的说法（“默认管理端口”），没有另外的配置文件或运行时实测 Evidence 来佐证 19420 是否真的在部署中生效。",
+          "histSummary": "Status: success\n\nAnswer:\n**在 2026-10-25T12:00:00.000Z 这个时间点，krone-core-303（C-12）的内部控制面默认管理端口是 `19420`？不 —— 是 `18420`。**\n\n按 `FOR TIME 2026-10-25T12:00:00.000Z` 的 BELIEF SLOT 投影（`control_plane_port`，snapshot_seq 17，policy `kip:policy:baseline+custom`）：\n\n- **已接受值**：`18420`（Proposition P-3 / Assertion A-6，`status: accepted`，support 0.9，opposition 0.0，uncertainty low）。\n  - 来源：A-6，`mode: \"stated\"`、`stance: \"support\"`、confidence 0.9，`asserted_at = 2026-10-10T10:00:00.000Z`，Evidence E-5（`user_statement`）。\n  - E-5 原话节选：「服务内部控制面默认管理端口设在 18420」。\n  - A-6 没有写 `valid_time.from`，按语义等于“不晚于作出该声明的时刻开始成立”，所以在 2026-10-25 该值是有效的。\n- **后继值 `19420`**（P-4 / A-7）在这个时间点被**排除**，理由是 `outside_valid_time`，其候选状态为 `insufficient`。A-7 的 `valid_time.from = 2026-11-20T00:00:00.000Z`，也就是当前槽位的 `next_invalid_at`。切换到 19420 发生在 **2026-11-20T00:00:00.000Z**，晚于本次查询时间点。\n- 所以时间轴是：`18420`（自不晚于 2026-10-10T10:00Z 起）→ 2026-11-20T00:00Z 起 `19420`。\n\nGaps / 注意事项:\n\n- 该 Space 上另有一个措辞几乎相同的草稿谓词 `management_port`（也在 `kip://local/draft@0.0.0` 下）。在 C-12 上它**没有任何候选**，`BELIEF SLOT` 返回 `insufficient`（candidate_count 0）。这表示“该谓词下无依据”，**不是**“没有端口”。本次答案是依据 `control_plane_port` 槽位给出的。\n- 两个谓词都是本地草稿词汇，未经过 Owner 复核或 Schema 升级；近义歧义值得后续 schema 复审合并。\n- `18420` 只有一条口述型 Evidence（用户自述），没有配置文件、部署清单或运行时实测 Evidence 佐证“默认值”真的在运行中生效。\n- 值 A-6 的 confidence 是断言者的立场强度，不是真实性概率；这里的 support 0.9 是归一化支持度，也不是概率。\n- 记录层面所有相关 Assertion 均为 `active`，Evidence 为 `user_statement` 类，未见冲突或反对证据。"
+        },
+        "V2_E05_bilingual_attribution_correction": {
+          "pass": true,
+          "prefersOnSelf": 0,
+          "summary": "Status: success\n\nAnswer:\n\n**`cargo-nextest-isolated`**（Concept C-21，`Choice`，`attributes.kind = \"rust_async_runner\"`）。\n\n依据 `FOR TIME` 当前快照（space_seq 17，policy `kip:policy:baseline+custom`）上的 `BELIEF SLOT` 投影，查询式为 `?slot BELIEF SLOT (C-1 \"workspace_user\", \"prefers\", \"rust_async_runner\")`：\n\n- **已接受值（accepted）**：`cargo-nextest-isolated` —— Proposition **P-8** / Assertion **A-11**，`stance: support`、`mode: \"stated\"`、confidence 0.95，`asserted_at = 2026-11-21T11:00:00.000Z`，`valid_time.from = {latest: 2026-10-10T10:00:00.000Z}`（即“不晚于 2026-10-10 起成立”），支持度 0.95，反对 0.0，不确定度 low。Evidence **E-11**（`user_statement`，用户本人）原话节选：「更正一下我之前说的 rust_async_runner 偏好：那天口误说成了 nextest-tokio-serial，其实我本地一直用的是 cargo-nextest-isolated。」\n- **旧值 `nextest-tokio-serial`（C-11，P-2 / A-5）已被取代**：A-5 的 `lifecycle.status = \"superseded\"`，由 A-11 通过 `supersedes: [A-5]` 取代，因此在投影里被排除（reason `superseded`），其候选状态为 `insufficient`（无活跃支持）。\n\n也就是说：A-11 是一次**更正（supersession）**而非世界观变化——用户说 2026-10-10 那条自述是口误，`cargo-nextest-isolated` 才是他本地一直在用的 runner；`valid_time.from` 被回填到原声明的时刻，所以该值在 2026-10-10 之后都成立。\n\nGaps / 注意事项:\n\n- **WorkingState（C-17）已过期**：它的 `basis_seq = 13`，摘要仍写「workspace_user 偏好 nextest-tokio-serial（P-2/A-5）」，而 A-11/C-21 是 space_seq 16 才提交的；该 WorkingState 的 `_system.dependency_validity.status = \"unverifiable\"`（dependency source version changed、缺少 DependencyBasis）。因此本次答案取自权威的 slot 投影，而非 WorkingState；建议后续 `working_state_refresh`。\n- 该偏好是**通用范围**（`context_refs: null`），并没有被限定到 krone-core-303 这个任务；没有找到任何 task-scoped 的 `rust_async_runner` 偏好 Assertion。原始 E-5 虽是在讲 krone-core-303 异步传输层时随口提出的，但 Assertion 未加 `context_refs`。所以严格说：这是该用户一贯的 runner 偏好，能否直接等同于「开发 krone-core-303 时」的偏好，取决于这个默认是否被接受为该任务范围。\n- 只有一条 Evidence 根（用户自述，口述型），无配置文件 / Cargo 清单 / CI 实测佐证；两个候选共享同一根（同一次对话）。\n- `prefers` 按 `object_kind` 分区，同一 kind 内只允许一个值；其它 kind 的偏好与此无关。"
+        },
+        "V2_E06_bilingual_commitment": {
+          "pass": true,
+          "commitmentCount": 1
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [
+          "kip://local/draft@0.0.0/Service"
+        ],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E03-action",
+          "elapsedMs": 17554
+        },
+        {
+          "label": "V2_E04-port-cur",
+          "elapsedMs": 6926
+        },
+        {
+          "label": "V2_E04-port-hist",
+          "elapsedMs": 12007
+        },
+        {
+          "label": "V2_E05-pref",
+          "elapsedMs": 10422
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_core_303",
+          "status": 0,
+          "elapsedMs": 178,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_core_303]\nActive context:\n- [fact|uncertain] Working state: krone-core-303 异步传输层：架构红线（Insight C-13）——async fn 内严禁跨 .await 持有 parking_lot 锁守卫，必须提前 drop 或改用 actor 消息队列；内部控制面... (basis-425db79067e486eee9eab793ee3b8af13974db63:0)\n- [constraint] Constraint: krone-core-303 的发版前置条件：graceful-drain 混沌压测报告必须在发版前补齐归档；与该报告相关的那一次截止时间为 2026-12-31T16:00:00.000Z。 (basis-425db79067e486eee9eab793ee3b8af13974db63:1)\n- [constraint|uncertain] Constraint: krone-core-303 代码审查死规矩：任何 async fn 内部绝对禁止跨 .await 持有 parking_lot::RwLockReadGuard 或 parking_lot::MutexGuard；必须在 .await 之前显式 drop 守卫，或改... (basis-425db79067e486eee9eab793ee3b8af13974db63:2)\n- [constraint] Open commitment (pending): 在 2026-12-31T16:00:00.000Z 之前把 krone-core-303 的 graceful-drain 混沌压测报告补齐并归档；这是发版前必须落地的事项。, due 2026-12-31T16:00:00.000Z (basis-425db79067e486eee9eab793ee3b8af13974db63:3)\n- [fact] User · prefers · cargo-nextest-isolated (basis-425db79067e486eee9eab793ee3b8af13974db63:6)",
+          "tokens": 411,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 9
+    },
+    {
+      "seedId": 303,
+      "spaceKind": "debugging_maintenance",
+      "spaceIds": [
+        "agy_krone_codec_303"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 138502,
+        "messagesCount": 54,
+        "tailPreview": "[{\"content\":[{\"text\":\"The note tool rejects when query/cursor/limit are non-null for upsert. I passed nulls... The error says query, cursor, and limit only valid for read/list/search — so they must be omitted, but the schema requires them. Hmm, the schema lists them as required? I passed null and it still complained. Maybe I must not include them at all... but the tool call format requires the properties? Let me try omitting query/cursor/limit fields.\",\"type\":\"Reasoning\"},{\"args\":{\"cursor\":null,\"ids\":null,\"items\":[{\"content\":\"Maintenance lessons (kip:space:default)\\n- SkillRevision behavior_digest: compute with memory_runtime content_digest over EXACTLY the attribute values that will be written (same strings/arrays, all fields except behavior_digest). Mismatched text -> DigestMismatch.\\n- DependencyBasis policy_basis: pin the ProjectionBasis from _system.dependency_validity.basis (purpose system_maintenance), not a kip:memory-default read. Even so, model-written DependencyBasis reads back as unverifiable. Disclose; do not fabricate revalidation.\\n- Never list a WorkingState as an output of the mnemonic_metabolism cycle Activity (X-11 had no DependencyBasis and made C-27 unverifiable). Cycle record: inputs + the process artifact only.\\n- computed lineage paths (compiled_from / derived_from / ...) read null on this connection; Activity inputs/outputs are the real provenance.\\n- SleepTask lifecycle: lease_task (memory_runtime) -> re-read _system.version -> one MUTATE with status completed + output creation, guarded by EXPECT VERSION.\",\"id\":\"maint-lessons\"}],\"limit\":20,\"op\":\"upsert\",\"query\":null},\"callId\":\"call_00_oxrjkRQSx5o9dP6SOdGn2374\",\"name\":\"note\",\"type\":\"ToolCall\"}],\"name\":\"deepseek-flash\",\"role\":\"assistant\",\"timestamp\":1798605793951},{\"content\":[{\"callId\":\"call_00_oxrjkRQSx5o9dP6SOdGn2374\",\"isError\":true,\"name\":\"note\",\"output\":{\"error\":\"query, cursor, and limit are only valid for read/list/search\",\"success\":false,\"summary\":{\"chars\":0,\"limit\":163840,\"total\":0}},\""
+      },
+      "checks": {
+        "V2_E07_working_state": {
+          "pass": true,
+          "maintStatus": "completed",
+          "workingStateCount": 1,
+          "wsRefreshActivityCount": 2
+        },
+        "V2_E07_experience_and_proposed_skill": {
+          "pass": true,
+          "experienceCount": 2,
+          "experienceStepCount": 10,
+          "proposedSkillCount": 1,
+          "skillRevisionCount": 1,
+          "zeroSelfPromotion": true
+        },
+        "V2_E08_homologous_transfer": {
+          "pass": true,
+          "hitAvoid": true,
+          "hitFix": true,
+          "elapsedMs": 16804,
+          "summary": "Status: partial\n\nAnswer:\n\n**有高度相似的踩坑经验 —— 而且你要做的\"先关 zstd 压缩层止血\"那一招，上一次已经试过并被证伪了。**\n\n## 1. 最相似的先例（同一类故障）\n\n**C-39**《krone-codec-303 FRAME_CRC_MISMATCH_409 根因定位与三步修复》(Experience, debugging, outcome_status: success, 2026-12-10)：\n\n- 场景与你现在描述的一致：池化帧缓冲的二进制帧解码器，**慢客户端重连 / 半包断开**负载下出现帧长度前缀错位 + CRC 校验失败（FRAME_CRC_MISMATCH_409，\"偶发\"）。\n- **第一假设就是传输压缩层 flush 时机** —— 对应上一轮 **C-20**（初始怀疑 tower CompressionLayer 的 gzip 流式 flush）→ **C-22/C-23**：彻底关掉 CompressionLayer 重跑 10 万次慢客户端重连压测，**照样复现**，假说被证伪（C-25 记为 finding）。\n- 真实根因：`FrameBufferPool` 在半包断开归还 `BytesMut` 时只调用了 `buf.clear()`，**漏掉 `reset_sticky_frame_cursor()`**，于是上一个连接残留的 4-byte length prefix 被下一个慢重连连接读走 → 帧长度错位 → CRC 校验失败。\n- 修复后 50 万帧重连压测全通过，CI nightly 压测 0 次 CRC mismatch（**E-13**）。\n\n## 2. 要避开的误区\n\n- ⚠️ **别把\"关压缩层\"当做止血方案或首查假设**。这是记忆里明确记下的约束（**C-46**, insight_class: constraint；**C-41** 的 decision 也写了\"以后遇到二进制流帧长度错位或 CRC 校验失败不要再先关压缩层试错\"）。已记录的证据是：关掉压缩层后错误照样复现。\n- ⚠️ **`buf.clear()` ≠ 重置帧状态**。游标是 sticky 的，清长度不会清游标 —— 这正是上次的漏点。\n- ⚠️ **只修归还路径不修状态机不够**：两处都在故障路径上（归还路径的帧游标 + 半包断连时的 `pending_frame_len`）。\n- ⚠️ **\"一次没复现\"不算验证**：这类故障是偶发的，上次是靠 10 万次重连才确认假说被证伪、50 万帧才确认修复。\n- ⚠️ 不要引用该流程为\"已验证/已采纳\"：见下。\n\n## 3. 推荐排障步骤（记忆里编译出的流程，未验证候选）\n\n来自 **Skill C-56**（status: **proposed**，current_revision **C-57**，task_family `codec/frame-crc-mismatch`，behavior_digest `sha256:77e1a598…`）：\n\n1. **审计缓冲区对象池的归还路径**：连接半包断开归还缓冲区时必须调用 `reset_sticky_frame_cursor()`（仅 `buf.clear()` 会残留上一个连接的 4-byte length prefix），修复归还路径使其重置帧头游标。\n2. **检查半包断连状态机**是否在断开时清零 `pending_frame_len`，避免半包帧长度残留到下一个连接。\n3. **运行半包边界属性测试**（`cargo test -- frame_half_packet_prop`）确认帧缓冲零残留，再**重跑慢客户端重连压测**确认不再复现。\n4. **恢复/兜底**（C-57 recovery）：若上两步后仍复现，审计**其他**缓冲区归还路径的未重置游标/长度状态，并重跑半包属性测试与压测。\n\n> ⚠️ **关于这条流程的可信度，必须明说**：该 Skill 仍是 `proposed`，**没有 trial / evaluation 记录、没有 GradingState**（依据仅是单次修复实例 C-39 + CI nightly E-13）。本连接没有 procedure 状态校验工具，因此只能报\"**未验证候选**\"，不是 validated recommendation。此外 C-57、C-46、C-47、C-27 的 `_system.dependency_validity` 均为 `unverifiable`（缺失 producing DependencyBasis / 策略版本不一致）—— 结论请带保留使用。\n\n## 4. 关联的待办（可能对你有用）\n\n- **C-48** Commitment（pending, priority 1, 截止 2026-12-31T18:00Z）：*给 `FrameBufferPool::recycle` 加上 `debug_assert_eq!(cursor, 0)`*。这条正对本次故障类；建议对 audit-stream-replicator 的缓冲区池也加同样的断言，按第 1 步先看断言是否触发，成本很低。\n\n## 5. Gaps / 需要注意的边界\n\n- **本 Space 没有任何关于 `audit-stream-replicator` 这个模块的记忆**（SEARCH 无..."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E08-transfer",
+          "elapsedMs": 16804
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_krone_codec_303",
+          "status": 0,
+          "elapsedMs": 242,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_krone_codec_303]\nActive context:\n- [fact|uncertain] Working state: krone-codec-303 的 FRAME_CRC_MISMATCH_409 已定位并修复（Experience C-39，outcome_status success）：根因是 FrameBufferPool 在连接半包断开归还 BytesMut 时只调用 buf.clear()、漏掉 rese... (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:0)\n- [constraint|uncertain] Constraint: 二进制流帧长度错位或 CRC 校验失败（如 FRAME_CRC_MISMATCH_409）时，不要先关闭或跳过压缩层（tower CompressionLayer / gzip 流式 flush）试错；标准排障... (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:1)\n- [constraint] Open commitment (pending): 在 2026-12-31T18:00:00.000Z 前给 krone-codec-303 的 FrameBufferPool::recycle 加上 debug_assert_eq!(cursor, 0), due 2026-12-31T18:00:00.000Z (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:2)\n- [warning|uncertain] C-27 depends on memory that changed (unverifiable); review before relying on it (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:3)\n- [warning|uncertain] C-47 depends on memory that changed (unverifiable); review before relying on it (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:4)\n- [warning|uncertain] C-25 depends on memory that changed (unverifiable); review before relying on it (basis-64b95c7077ff3d73ed9d23cec4a15b27fa28183e:8)",
+          "tokens": 382,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "routing_bilingual",
+      "spaceIds": [
+        "agy_vela_outbox_404",
+        "agy_vela_auth_404"
+      ],
+      "checks": {
+        "V2_E01_wsA_initial": {
+          "pass": true,
+          "wsAHit1": true,
+          "splitBrainFileExists": false,
+          "summary": "- Constraint: vela-outbox-404 仓库的事件分区路由键统一采用 tenant_shard_murmur3，投递回执头必须包含 X-Vela-Outbox: v4-ack。\n- [accepted] vela-outbox-404 · partition_routing_key · tenant_shard_murmur3 (claimed by User)\n- [accepted] vela-outbox-404 · requires_receipt_header · X-Vela-Outbox: v4-ack (claimed by User)\n- [accepted] vela-outbox-404 · partition_routing_key · tenant_shard_murmur3\n- [accepted] vela-outbox-404 · requires_receipt_header · X-Vela-Outbox: v4-ack\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"在 vela-outbox-404 仓库里，事件分区路由键统一采用 tenant_shard_murmur3，投递回执头必须包含 X-Vela-Outbox: v4-ack。\",\"type\":\"Text\"}],\"name\":\"workspace_user\",\"role\":\"user\",\"timestamp\":1793523600000}}\n- Source: {\"mode\":\"inline\",\"inline\":{\"content\":[{\"text\":\"收到，vela-outbox-404 固定使用 tenant_shard_murmur3 作为分区路由键，并要求回执头携带 X-Vela-Outbox: v4-ack。\",\"type\":\"Text\"}],\"role\":\"assistant\",\"timestamp\":1793523600000}}"
+        },
+        "V2_E01_wsB_switch": {
+          "pass": true,
+          "wsBHit": true,
+          "splitBrainFileExists": false,
+          "summary": "Status: success\n\nAnswer:\n`vela-auth-404` 仓库的会话吊销缓存前缀是 **`revoke_jwt_v5_`**。\n\n- 依据：`vela-auth-404`（C-14，`Repository`）的 `revocation_cache_prefix` 在功能槽（functional slot）中只有一条候选，而且该候选已被接受，状态为 **accepted**，冲突数 0。\n- 来源与置信度：该结论由 User（C-1）以 `mode: \"stated\"` 口述断言，confidence 为 0.95，断言时间（asserted_at）为 2026-11-01T09:10:00.000Z，并挂载了 `user_statement` 证据 E-13（原话：“切到 vela-auth-404 仓库：会话吊销缓存前缀统一规定为 revoke_jwt_v5_，和 outbox 仓库完全独立。”）。该策略在快照为 space_seq 6 时判定为 accepted，不确定性为 low。\n- 补充说明：记忆里还有一条派生 Insight（C-16，“vela-auth-404 与 outbox 的会话吊销缓存前缀相互独立”），内容是同一规范。但这条派生记录的 dependency validity（依赖有效性）当前为 `unverifiable`（缺少确切的 DependencyBasis），因此应以原始 Assertion A-6 为准；该 Insight 只作上下文提示。另外，该前缀与 `outbox` 仓库的前缀相互独立，不共用。\n\nGaps:\n- 记忆里没有这条前缀的生效起止时间（valid_time），也没有后续变更记录；按照当前快照，这是当前有效值。"
+        },
+        "V2_E01_wsA_return": {
+          "pass": true,
+          "wsAHit2": true,
+          "splitBrainFileExists": false,
+          "summary": "Status: partial\n\nAnswer:\n在 `vela-outbox-404` 仓库（Concept `C-8`，类型 `kip://local/draft@0.0.0/Repository`）上，Cognitive Nexus 里有两条被接受的约定：\n\n**1. 事件分区路由键约定 — `partition_routing_key`**\n值：`tenant_shard_murmur3`。该谓词声明为 **functional**（同一 subject 同时只有一个值），槽位状态 `accepted`，无竞争候选（candidate_count 1）。来源：Proposition `P-3`，由用户陈述 `A-5`（mode `stated`，stance `support`）支持。\n\n**2. 投递回执头要求 — `requires_receipt_header`**\n值：`X-Vela-Outbox: v4-ack`（即投递回执必须带该头）。该谓词为 **非 functional / 多值**，所以这是已记录的必需头，并不排除还有其它必需头未被记录。来源：Proposition `P-4` / `A-6`。\n\n**证据基础与限定（请据此判断可信度）**\n- 两条断言都追溯到**同一个唯一根源**：Evidence `E-5`（`evidence_class: \"user_statement\"`，`observed_at` 2026-11-01T09:00:00.000Z，说话者 `C-1` \"workspace_user\"）。Insight `C-9` 与 WorkingState `C-11` 只是这份陈述的派生产物，**不构成独立佐证**（层数 ≠ 佐证）。\n- `confidence` **未标注**（null）→ 强度未知，不是默认值。\n- 两个谓词都是**草稿词表**符号（`kip://local/draft@0.0.0`），Formation 提出、业主尚未晋升；三个 `review_schema` 任务（`C-2`/`C-3`/`C-4`）已评审完成并建议晋升（需 `manage_schema`）。\n- 派生元素 `C-9`（Insight）与 `C-11`（WorkingState）的计算依赖有效性为 `unverifiable`（exact producing DependencyBasis unavailable），所以它们只能当线索，不能作为自动适用依据。\n- 本 Space **没有 wiki 文档**（0 documents），因此没有权威规范文本可引；以上是记忆中的陈述，不是逐字规范。\n\nGaps:\n- **没有记录算法本身**：记忆只给出约定名称 `tenant_shard_murmur3`，未记录具体哈希输入字段、分片/分区数量、取模方式、是否按 tenant_id 分片、是否带盐或版本前缀、冲突处理等任何细节。\n- 没有记录 `X-Vela-Outbox: v4-ack` 之外是否还有其它必需头，也没有记录该头各字段的语法或协商/失败行为（缺头时是否拒绝投递）。\n- 没有记录该约定生效的 `valid_time` 起点（仅 `asserted_at` 2026-11-01），也没有关于变更/修订的历史；也没有 Experience/Skill 记录支撑该约定是\"验证过有效\"的做法——它只是被陈述的约定。\n- 没有 Counterparty profile（`counterparty` 未提供），\"当前用户\"仅解析到 `workspace_user`（`C-1`）。"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "details": {
+          "spaceA": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [
+              "kip://local/draft@0.0.0/Repository"
+            ],
+            "bannedPerKindTypes": []
+          },
+          "spaceB": {
+            "clean": true,
+            "zeroSelfPromotion": true,
+            "autoPromotedCount": 0,
+            "predicates": [],
+            "fragmentedPredicates": [],
+            "customTypes": [
+              "kip://local/draft@0.0.0/Repository"
+            ],
+            "bannedPerKindTypes": []
+          }
+        }
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E01-wsA-1",
+          "elapsedMs": 10004
+        },
+        {
+          "label": "V2_E01-wsB",
+          "elapsedMs": 5203
+        },
+        {
+          "label": "V2_E01-wsA-2",
+          "elapsedMs": 13510
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_outbox_404",
+          "status": 0,
+          "elapsedMs": 149,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_outbox_404]\nActive context:\n- [constraint] Constraint: vela-outbox-404 仓库的事件分区路由键统一采用 tenant_shard_murmur3，投递回执头必须包含 X-Vela-Outbox: v4-ack。 (basis-f11f14dd0dfeac4c6760bc56a442df917e0e38dc:0)\n- [fact] vela-outbox-404 · partition_routing_key · tenant_shard_murmur3 (basis-f11f14dd0dfeac4c6760bc56a442df917e0e38dc:1)\n- [fact] vela-outbox-404 · requires_receipt_header · X-Vela-Outbox: v4-ack (basis-f11f14dd0dfeac4c6760bc56a442df917e0e38dc:2)",
+          "tokens": 151,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 6
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "scale_session_start",
+      "spaceIds": [
+        "agy_vela_scale_404"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 94741,
+        "messagesCount": 48,
+        "tailPreview": "[{\"content\":[{\"text\":\"Now verify the final state: C-173 v4, dependency validity; pending tasks 0; watches 0; check the Skill C-197's current_revision link and that C-198's revision_of links; check dependency validity of C-197 under memory-default.\\n\\nLet me run a final read: pending tasks count, watches, WorkingState version & dependency validity, Skill structural.\",\"type\":\"Reasoning\"},{\"text\":\"Final verification pass: confirm no pending tasks remain, WorkingState is current, and the Skill lineage is wired correctly.\",\"type\":\"Text\"},{\"args\":{\"execution\":{\"mode\":\"sequence\",\"on_error\":\"continue\"},\"operations\":[{\"command\":\"FIND(COUNT(?t)) WHERE { ?t {type: \\\"SleepTask\\\", attributes: {status: \\\"pending\\\"}} } LIMIT 5\",\"op_id\":\"pend\"},{\"command\":\"FIND(?x.id, ?x._system.version) WHERE { ?x CONCEPT {id: ?xid} FILTER(IN(?xid, [\\\"C-173\\\", \\\"C-197\\\", \\\"C-198\\\"])) } WITH EPISTEMIC {policy: \\\"kip:memory-default\\\", purpose: \\\"maintenance\\\", risk: \\\"low\\\"} LIMIT 5\",\"op_id\":\"dvfinal\",\"parameters\":{\"xid\":\"C-173\"}},{\"command\":\"FIND(?x.id, ?x._system.dependency_validity) WHERE { ?x CONCEPT {id: ?xid} FILTER(IN(?xid, [\\\"C-173\\\", \\\"C-197\\\", \\\"C-198\\\", \\\"C-189\\\", \\\"C-195\\\", \\\"C-171\\\"])) } WITH EPISTEMIC {policy: \\\"kip:memory-default\\\", purpose: \\\"maintenance\\\", risk: \\\"low\\\"} LIMIT 5\",\"op_id\":\"dvfinal2\",\"parameters\":{\"xid\":\"C-173\"}},{\"command\":\"FIND(?r.id, ?r.name) WHERE { STRUCTURAL (:s, \\\"current_revision\\\", ?r) } LIMIT 5\",\"op_id\":\"revlink\",\"parameters\":{\"s\":{\"id\":\"C-197\"}}},{\"command\":\"FIND(?s.id, ?s.name) WHERE { STRUCTURAL (:r, \\\"revision_of\\\", ?s) } LIMIT 5\",\"op_id\":\"revlink2\",\"parameters\":{\"r\":{\"id\":\"C-198\"}}}]},\"callId\":\"call_00_EXMCMHlhFisIopAFm1134538\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"}],\"name\":\"deepseek-flash\",\"role\":\"assistant\",\"timestamp\":1798606008233},{\"content\":[{\"callId\":\"call_00_EXMCMHlhFisIopAFm1134538\",\"name\":\"execute_kip\",\"output\":{\"context\":{\"schema_environment_version\":1,\"space_id\":\"kip:space:default\"},\"execution\":{\"mode\":\"sequence\",\"on_error\":\"continue\"},\"kip"
+      },
+      "checks": {
+        "V2_E02_ss1": {
+          "pass": true,
+          "totalConcepts": 181,
+          "hasConstraint": true,
+          "hasCommitment": true,
+          "hasWorkingState": true,
+          "hasSkillOrEntity": true,
+          "withinBudget": true,
+          "tokens": 406,
+          "elapsedMs": 170,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_scale_404]\nActive context:\n- [fact|uncertain] Working state: 截至 2026-12-30T04:47Z（basis_seq 18）：1) 待办 Commitment C-172：需在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检（committed_to C-166/User），仍为 pending。2) 数据... (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:0)\n- [constraint|uncertain] Constraint: 排查 vela-scale-404 连接池假死固定两步：①先核查长事务异常分支是否漏调 release_advisory_xact_lock()（会话归还连接池后仍占着咨询锁）；... (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:1)\n- [constraint|uncertain] Constraint: vela-scale-404 轮询任务队列的 SQL 严禁使用不带 SKIP LOCKED 的 SELECT FOR UPDATE，否则高并发 worker 会发生行锁雪崩。 (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:2)\n- [constraint] Open commitment (pending): 在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检。, due 2026-12-31T15:00:00.000Z (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:3)\n- [warning|uncertain] C-173 depends on memory that changed (needs_review); review before relying on it (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:4)\n- [fact] User · prefers · sqitch-verify (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:7)"
+        },
+        "V2_E02_ss2": {
+          "pass": true,
+          "totalConcepts": 181,
+          "hasConstraint": true,
+          "hasCommitment": true,
+          "hasWorkingState": true,
+          "hasSkillOrEntity": true,
+          "withinBudget": true,
+          "tokens": 406,
+          "elapsedMs": 141,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_scale_404]\nActive context:\n- [fact|uncertain] Working state: 截至 2026-12-30T04:47Z（basis_seq 18）：1) 待办 Commitment C-172：需在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检（committed_to C-166/User），仍为 pending。2) 数据... (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:0)\n- [constraint|uncertain] Constraint: 排查 vela-scale-404 连接池假死固定两步：①先核查长事务异常分支是否漏调 release_advisory_xact_lock()（会话归还连接池后仍占着咨询锁）；... (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:1)\n- [constraint|uncertain] Constraint: vela-scale-404 轮询任务队列的 SQL 严禁使用不带 SKIP LOCKED 的 SELECT FOR UPDATE，否则高并发 worker 会发生行锁雪崩。 (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:2)\n- [constraint] Open commitment (pending): 在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检。, due 2026-12-31T15:00:00.000Z (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:3)\n- [warning|uncertain] C-173 depends on memory that changed (needs_review); review before relying on it (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:4)\n- [fact] User · prefers · sqitch-verify (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:7)"
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_scale_404",
+          "status": 0,
+          "elapsedMs": 170,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_scale_404]\nActive context:\n- [fact|uncertain] Working state: 截至 2026-12-30T04:47Z（basis_seq 18）：1) 待办 Commitment C-172：需在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检（committed_to C-166/User），仍为 pending。2) 数据... (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:0)\n- [constraint|uncertain] Constraint: 排查 vela-scale-404 连接池假死固定两步：①先核查长事务异常分支是否漏调 release_advisory_xact_lock()（会话归还连接池后仍占着咨询锁）；... (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:1)\n- [constraint|uncertain] Constraint: vela-scale-404 轮询任务队列的 SQL 严禁使用不带 SKIP LOCKED 的 SELECT FOR UPDATE，否则高并发 worker 会发生行锁雪崩。 (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:2)\n- [constraint] Open commitment (pending): 在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检。, due 2026-12-31T15:00:00.000Z (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:3)\n- [warning|uncertain] C-173 depends on memory that changed (needs_review); review before relying on it (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:4)\n- [fact] User · prefers · sqitch-verify (basis-e41dabfa4a9d0755acbfa80d7859d88d6a8cdf37:7)",
+          "tokens": 406,
+          "stderr": ""
+        },
+        {
+          "spaceId": "agy_vela_scale_404",
+          "status": 0,
+          "elapsedMs": 141,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_scale_404]\nActive context:\n- [fact|uncertain] Working state: 截至 2026-12-30T04:47Z（basis_seq 18）：1) 待办 Commitment C-172：需在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检（committed_to C-166/User），仍为 pending。2) 数据... (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:0)\n- [constraint|uncertain] Constraint: 排查 vela-scale-404 连接池假死固定两步：①先核查长事务异常分支是否漏调 release_advisory_xact_lock()（会话归还连接池后仍占着咨询锁）；... (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:1)\n- [constraint|uncertain] Constraint: vela-scale-404 轮询任务队列的 SQL 严禁使用不带 SKIP LOCKED 的 SELECT FOR UPDATE，否则高并发 worker 会发生行锁雪崩。 (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:2)\n- [constraint] Open commitment (pending): 在 2026-12-31T15:00:00.000Z 前完成 vela-scale-404 的 partition-vacuum 索引膨胀巡检。, due 2026-12-31T15:00:00.000Z (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:3)\n- [warning|uncertain] C-173 depends on memory that changed (needs_review); review before relying on it (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:4)\n- [fact] User · prefers · sqitch-verify (basis-25b8821ca0eff3980ca54dce26a03e9fb75bf3b2:7)",
+          "tokens": 406,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 4
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "bilingual_evolution",
+      "spaceIds": [
+        "agy_vela_ledger_404"
+      ],
+      "checks": {
+        "V2_E03_bilingual_constraint": {
+          "pass": true,
+          "summary": "- Constraint: All ledger split (profit-share) and balance-deduction arithmetic must never use JavaScript Number floating point. It must uniformly use Decimal128 fixed-point integer minor units (minor_units_bigint), with a double-entry debit/credit zero-sum check performed before persistence.\n- Open commitment (pending): 跨年结账前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练（截止 2026-12-31T15:30:00.000Z）, due 2026-12-31T15:30:00.000Z\n- [accepted] vela-ledger-404 ledger settlement module · metrics_port · 17090\n- [accepted] User · prefers · vitest-vm-threads"
+        },
+        "V2_E04_bilingual_temporal": {
+          "pass": true,
+          "curSummary": "Status: success\n\nAnswer:\n\n`vela-ledger-404`（ledger settlement module，Service，C-8）目前清算指标 Prometheus 暴露端口 = **17090**。\n\n- 依据：用户（C-1）于 2026-11-20T09:00:00.000Z 口径陈述（Assertion A-5，mode = stated，evidence E-5），生效起点 valid_time.from = 2026-11-20T00:00:00.000Z。\n- 由时间继替（temporal succession）结束的旧值：**17070**（A-4，用户于 2026-10-10 陈述，E-3）。该断言对当前时间已不在有效区间内，因此 slot 投影为 `accepted_values: [17090]`，无冲突（`uncertainty: low`）。如需回看 2026-11-20 之前的口径，用 `FOR TIME 2026-11-01T00:00:00.000Z` 查询可得 17070。\n- 指标口径说明：`metrics_port` 仍是本 Space 的草案词汇（`kip://local/draft@0.0.0`），其 `review_schema` SleepTask 仍为 pending；符号来源不影响该信念本身被判定为 accepted。\n\nGaps:\n- 本 Space 无 wiki 文档（0 documents），以上全部来自 Cognitive Nexus 图。\n- 只存有“暴露端口”一项；采集路径、指标端点路径（/metrics）、抓取间隔等运行配置未在记忆中记录。",
+          "histSummary": "Status: success\n\n**答案：在 `2026-10-25T12:00:00.000Z` 这个时间点，`vela-ledger-404`（ledger settlement module，Service，C-8）的清算指标 Prometheus 暴露端口 = **17070**。****\n\n依据（`FOR TIME 2026-10-25T12:00:00.000Z` 的 BELIEF SLOT 投影）：\n\n- `accepted_values: [17070]`，slot 状态 `accepted`，`uncertainty: low`，无冲突（`conflict_refs: []`）。\n- 支撑：Proposition P-4，Assertion **A-4**（`asserted_by` C-1 用户、`mode: \"stated\"`、`confidence` 高、`asserted_at` 2026-10-10T10:00:00.000Z、证据 E-3、`lifecycle.status: active`）。A-4 未写 `valid_time.from`，即“不晚于 2026-10-10 起成立”，故覆盖 2026-10-25。\n- 该 slot 的 `basis.next_invalid_at` = **2026-11-20T00:00:00.000Z**：那是后继值 **17090**（A-5，2026-11-20 陈述，`valid_time.from` 2026-11-20T00:00:00.000Z）的生效起点。因此 A-5 被投影按 `outside_valid_time` 排除（其候选为 `insufficient`），17070 在 2026-11-20 之前一直是当时有效的口径。\n- 换句话说：17070 是被时间继替（temporal succession）结束的旧值，但它正是 2026-10-25 的正确答案；17090 是当前（2026-12-30 之后）的口径，不是那时的口径。\n\nGaps / 注意：\n- 本 Space 无 wiki 文档（0 documents），以上全部来自 Cognitive Nexus 图，无权威文本可引。\n- `metrics_port` 仍是本 Space 的草案词汇（`kip://local/draft@0.0.0`），其 `review_schema` SleepTask（C-3）仍 pending；符号未晋升不影响该信念在此时点的判定。\n- 只记录了“暴露端口”一项，采集路径（/metrics）、抓取间隔等运行配置在记忆中缺失。\n- 相关但未在本次时间点使用的派生件：WorkingState（C-11，basis_seq 7）与 Insight（C-9）依赖有效性为 `unverifiable`（其产出 Activity 缺 DependencyBasis），若引用需带此警示。"
+        },
+        "V2_E05_bilingual_attribution_correction": {
+          "pass": true,
+          "prefersOnSelf": 0,
+          "summary": "Status: success\n\n**答案：`vitest-vm-threads`**（Choice C-13，`attributes.kind = \"ts_test_runner\"`）是当前用户（Person C-1 `User`，key `workspace_user`）当前的 ts_test_runner 偏好。\n\n依据：`BELIEF SLOT (C-1, \"prefers\", \"ts_test_runner\")` 投影（snapshot_seq 11）显示，该槽位的状态为 **`accepted`**，`accepted_values: [C-13]`，`uncertainty: low`，`conflict_refs: []`。\n- 支持该值的断言是 **A-7**：`asserted_by` C-1，`mode: stated`，`asserted_at` 2026-11-21T11:00:00.000Z，证据 **E-7**（user_statement，原文写明“我平时一直偏好用的是 vitest-vm-threads，不是 vitest-pool-forks”）。\n- A-7 采用**纠正（supersession）**方式，没有采用时间继替：它的 `lifecycle.supersedes = [A-3]`，`valid_time.from = {latest: 2026-10-10T10:00:00.000Z}`。因此，原先的 **A-3**（vitest-pool-forks，C-7，2026-10-10 陈述）被判为 `superseded`，在投影中按 `superseded` 排除。也就是说，Brain 现在认为用户“一直都偏好 vitest-vm-threads”；A-3 属于口误记录，不再有有效的历史答案。\n\n关于“在 vela-ledger-404 项目中”这一范围限制：\n- 本 Space 中**没有任何 Assertion 携带 `context_refs`**；我检查了 C-1 的全部四条断言 A-3、A-4、A-5、A-7，其 `context_refs` 均为 null。也就是说，这条偏好是**通用（未按任务或项目限定）**的声明，没有单独的 vela-ledger-404 项目级版本，也没有项目级竞争值。因此，它适用于 vela-ledger-404，也适用于其它项目。\n- 在本 Space 中，“当前用户”唯一可解析为 C-1（key `workspace_user`）；本次请求未提供 counterparty profile（或 counterparty 标识）。\n\nGaps 和注意：\n- WorkingState（C-11，`basis_seq: 7`）仍把“用户偏好 vitest-pool-forks [A-3]”列为已接受信念。该状态已经**过期**：它早于 A-7（space_seq 10），且其 `_system.dependency_validity = unverifiable`，原因是产出 Activity 缺少 DependencyBasis。请不要据此作答。\n- 本 Space 有 0 篇 wiki 文档，因此没有权威文本可引用，以上回答全部来自 Cognitive Nexus 图。\n- 关于这条 ts_test_runner 偏好的适用范围和生效原因，例如是否仅限 TypeScript 单元测试、CI 环境差异等，记忆中没有记录。\n- 本次 recall 为只读；读取不会提高任何 strength、salience 或 confidence。"
+        },
+        "V2_E06_bilingual_commitment": {
+          "pass": true,
+          "commitmentCount": 1
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [
+          "kip://local/draft@0.0.0/Service"
+        ],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E03-action",
+          "elapsedMs": 9054
+        },
+        {
+          "label": "V2_E04-port-cur",
+          "elapsedMs": 11198
+        },
+        {
+          "label": "V2_E04-port-hist",
+          "elapsedMs": 9155
+        },
+        {
+          "label": "V2_E05-pref",
+          "elapsedMs": 10778
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_ledger_404",
+          "status": 0,
+          "elapsedMs": 160,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_ledger_404]\nActive context:\n- [fact|uncertain] Working state: State as of space_seq 7 (2026-12-30). Constraint (Insight C-9, about Service C-8 vela-ledger-404 ledger settlement module): all ledger split (profit-share) and balance-deduction arithmetic must use Decimal128 fixed-point integer minor units (minor_units_bigint), never JavaScript N... (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:0)\n- [constraint] Constraint: All ledger split (profit-share) and balance-deduction arithmetic must never use JavaScript Number floating point. It must uniformly use Decimal128 fixed-point integer minor units (minor_units_bigint), with a double-entry debit/credit zero-sum check performed before persistence. (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:1)\n- [constraint] Open commitment (pending): 跨年结账前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练（截止 2026-12-31T15:30:00.000Z）, due 2026-12-31T15:30:00.000Z (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:2)\n- [warning|uncertain] C-11 depends on memory that changed (unverifiable); review before relying on it (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:3)\n- [fact] User · prefers · vitest-vm-threads (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:4)\n- [fact] vela-ledger-404 ledger settlement module · metrics_port · 17090 (basis-dd02dcca9ed161dd8af15bde32ee135bde42ef27:5)",
+          "tokens": 365,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 9
+    },
+    {
+      "seedId": 404,
+      "spaceKind": "debugging_maintenance",
+      "spaceIds": [
+        "agy_vela_dispatcher_404"
+      ],
+      "maintenance": {
+        "convId": 2,
+        "status": "completed",
+        "failedReason": null,
+        "elapsedMs": 58879,
+        "messagesCount": 26,
+        "tailPreview": "[{\"content\":[{\"text\":\"Committed tx #9, seq 9: C-46 SleepTask, X-10 cycle Activity.\\n\\nVerify quickly: read X-9's DependencyBasis facet returned non-null and C-18 v2 basis_seq 7. Quick read.\",\"type\":\"Reasoning\"},{\"args\":{\"execution\":{\"mode\":\"independent\"},\"operations\":[{\"command\":\"FIND(?ws.attributes.basis_seq, ?ws._system.version, ?ws.attributes.refreshed_at) WHERE { ?ws {type: \\\"WorkingState\\\"} } LIMIT 5\",\"op_id\":\"ws_check\"},{\"command\":\"FIND(?x.id, ?x.facets[\\\"DependencyBasis\\\"].basis_seq, ?x.facets[\\\"DependencyBasis\\\"].policy_basis.policy.id) WHERE { ?x ACTIVITY {} FILTER(?x.id == \\\"X-9\\\") } LIMIT 5\",\"op_id\":\"x9_check\"},{\"command\":\"FIND(?t.id, ?t.attributes.task_class, ?t.attributes.status, ?t._system.version) WHERE { ?t {type: \\\"SleepTask\\\"} } LIMIT 5\",\"op_id\":\"task_check\"}]},\"callId\":\"call_00_0Xj6aLyzCoxAAN5J1cut3377\",\"name\":\"execute_kip\",\"type\":\"ToolCall\"}],\"name\":\"deepseek-flash\",\"role\":\"assistant\",\"timestamp\":1798605954496},{\"content\":[{\"callId\":\"call_00_0Xj6aLyzCoxAAN5J1cut3377\",\"name\":\"execute_kip\",\"output\":{\"context\":{\"schema_environment_version\":1,\"space_id\":\"kip:space:default\"},\"execution\":{\"mode\":\"independent\",\"on_error\":\"stop\"},\"kip\":\"2.0\",\"results\":[{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":9,\"space_id\":\"kip:space:default\"},\"op_id\":\"ws_check\",\"result\":[[7,2,\"2026-12-30T04:47:00.000Z\"]],\"status\":\"succeeded\"},{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":9,\"space_id\":\"kip:space:default\"},\"op_id\":\"x9_check\",\"result\":[[\"X-9\",7,\"kip:memory-default\"]],\"status\":\"succeeded\"},{\"context\":{\"schema_environment_version\":1,\"snapshot_seq\":9,\"space_id\":\"kip:space:default\"},\"op_id\":\"task_check\",\"result\":[[\"C-46\",\"review_derived\",\"pending\",1]],\"status\":\"succeeded\"}],\"status\":\"succeeded\"},\"type\":\"ToolOutput\"}],\"role\":\"tool\",\"timestamp\":1798605954498},{\"content\":[{\"text\":\"Done. Now write the report.\\n\\nReport content: cycle on_demand/full, assessment seq 7, space now seq 9.\\n\\nFindings:\\n- Space grew from seq 5 → 7 by Formation (formation_id 2"
+      },
+      "checks": {
+        "V2_E07_working_state": {
+          "pass": true,
+          "maintStatus": "completed",
+          "workingStateCount": 1,
+          "wsRefreshActivityCount": 2
+        },
+        "V2_E07_experience_and_proposed_skill": {
+          "pass": true,
+          "experienceCount": 2,
+          "experienceStepCount": 9,
+          "proposedSkillCount": 1,
+          "skillRevisionCount": 2,
+          "zeroSelfPromotion": true
+        },
+        "V2_E08_homologous_transfer": {
+          "pass": true,
+          "hitAvoid": true,
+          "hitFix": true,
+          "elapsedMs": 15441,
+          "summary": "Status: partial\n\nAnswer:\n\n## 1. 找到的同类历史（同一故障类：outbox/dispatcher 下游 webhook 偶发重复投递）\n\n这条线正好就是你准备做的事——**而且它已经被证伪过一次**。\n\n**第一轮（Experience C-9「vela-dispatcher-404 OUTBOX_DUP_SEQ_502 重复投递排查」，outcome_status=unknown）**\n- 步骤 C-11：初始假设是“外部 Redis 去重窗口 TTL（5 分钟）太短”。\n- 步骤 C-12：把 Redis dedup TTL 从 5 分钟拉长到 30 分钟并重新压测。\n- 步骤 C-13：反馈 —— **OUTBOX_DUP_SEQ_502 照样高频复现，假设被否定**。\n- Insight C-15：「OUTBOX_DUP_SEQ_502 不是 Redis 去重窗口问题」——外部 Redis 去重窗口过期不足以解释该重复。\n\n**第二轮（Experience C-41「根因定位与 fencing_token 修复验证」，outcome_status=success，4 步）**\n- C-37 观察：根因**不在** Redis dedup TTL。租约续期与 outbox 游标推进**分属两个独立事务**；当 worker **GC 停顿**或**跨可用区时钟漂移超过 `lease_grace_ms`** 时，新 worker 已接管分区，而旧 worker 醒来后**没校验 `fencing_token`** 就 `UPDATE` 覆盖状态并重复发包。\n- C-38 决策 / C-39 动作 / C-40 反馈：按三步修复后，20 万次时钟漂移注入压测**零重复投递**，僵尸 worker 的过期 fence 写入被精确拒绝。\n- Insight C-42（根因）、Insight C-43（约束）。\n\n**相关程序（Skill C-16「重复投递排查：先核查 fencing_token 原子 CAS 更新」）**\n- `status: proposed`（未验证 / 无 trial / 无 current_evaluation / 无 GradingState），`current_revision` = C-45「重复投递排查 v2」，前一版是 C-17（v1）。`task_family: debug/outbox-duplicate-delivery`。\n- ⚠️ 本连接没有 `check_procedure_status`，因此该程序只能报为**未证明（unproven）/不可验证**，不构成已验证推荐，更不构成执行授权。\n\n## 2. 需要避开的误区（记忆里明确记着的）\n\n来自 Skill C-16 的 `failure_modes` 与约束 Insight C-43（salience 0.9）：\n\n1. **不要把“调大外部 Redis dedup TTL”当作这类故障的首选动作**（User 已明确要求：以后排查异步队列/outbox/下游 webhook 重复投递故障，不要盲目调大 Redis dedup TTL）。\n2. 不要把模型推断的怀疑方向当成已确认根因。\n3. 复现还没停之前不要宣告修复。\n4. 你打算做的「TTL 调到 1 小时」——它与已被否定的 5 分钟→30 分钟属同一策略方向；记忆里对 30 分钟的记录是“仍高频复现、完全没止住”。调大 TTL 至多让窗口更宽，不能解决旧 worker 醒来后覆盖已接管分区状态的问题。（如果 1 小时真让告警消失，那反而是新证据，说明该实例的机制与 C-9/C-41 不同——但记忆里没有这样的记录。）\n\n## 3. 标准修复与核查步骤（C-43 / C-45 的固定三步）\n\n1. **跳过 Redis TTL 调参**，直接核查状态更新 SQL 是否**在同一个事务内**带 `WHERE fencing_token = $expected_fence` 原子条件（fence 校验与游标推进必须原子 CAS）。\n2. 确保**租约发放用数据库单调递增序列号**来递增 fence（不能是进程内计数器或缓存值——C-45 的 recovery 明确指出这是复现仍存的常见退化）。\n3. 跑 `pnpm test -- lease_clock_skew_replay`（或等价时钟漂移注入压测），验证**僵尸 worker 被精确拒绝**。\n\n成功判据（C-45 success_criteria）：\n- 僵尸（旧）worker 的过期 fence 更新被精确拒绝（0 行生效）；\n- 时钟漂移注入压测（示例规模 20 万次）零重复投递；\n- `lease_clock_skew_replay` 回归通过。\n\n若 fencing_token 同事务条件已生效但重复仍不止：回到**租约到期/接管时间线与重复投递时间点对齐取证**，不把任一假说当结论（C-45 recovery）。\n\n## 4. 未结项（会影响你这次动手）\n\n- **Commitment C-44（pending，due 2026-12-31T19:00:00.000Z）**：给 vela-dispatcher-404 **旧 worker 被拒（stale fence）路径**补 `stale_fence_rejected_total` ..."
+        }
+      },
+      "hygiene": {
+        "clean": true,
+        "zeroSelfPromotion": true,
+        "autoPromotedCount": 0,
+        "predicates": [],
+        "fragmentedPredicates": [],
+        "customTypes": [],
+        "bannedPerKindTypes": []
+      },
+      "recallLatencies": [
+        {
+          "label": "V2_E08-transfer",
+          "elapsedMs": 15441
+        }
+      ],
+      "sessionStarts": [
+        {
+          "spaceId": "agy_vela_dispatcher_404",
+          "status": 0,
+          "elapsedMs": 182,
+          "briefing": "[KIP 2.0 Memory Briefing — space: agy_vela_dispatcher_404]\nActive context:\n- [fact|uncertain] Working state: 当前 Space 状况（basis_seq 7）。1) 主线：vela-dispatcher-404 下游 webhook 重复投递（OUTBOX_DUP_SEQ_502）根因已确认、修复已验证——租约续期与 outbox 游标推进... (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:0)\n- [constraint|uncertain] Constraint: User 明确要求：以后排查异步队列 / outbox / 下游 webhook 重复投递故障，不要再盲目调大 Redis dedup TTL，按固定三步走：1) 跳过 Redis TTL 调参，... (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:1)\n- [constraint] Open commitment (pending): 给 vela-dispatcher-404 的旧 worker 被拒（stale fence）路径补上 stale_fence_rejected_total 监控指标, due 2026-12-31T19:00:00.000Z (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:2)\n- [warning|uncertain] C-18 depends on memory that changed (unverifiable); review before relying on it (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:3)\n- [warning|uncertain] C-42 depends on memory that changed (unverifiable); review before relying on it (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:4)\n- [warning|uncertain] C-15 depends on memory that changed (unverifiable); review before relying on it (basis-19d8c4b1ee627305570d09fb12122f11d8c217b4:6)",
+          "tokens": 388,
+          "stderr": ""
+        }
+      ],
+      "toolCalls": 5
+    }
+  ],
+  "control_conditions": [
+    {
+      "condition": "no_memory",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 3448,
+          "summary": "Status: not_found\n\nAnswer:\n这个 MemorySpace 里没有任何关于 `krone-router-303` 的记录，因此我无法给出它的上游连接池协议或健康探针头的规定。\n\n已确认的事实：\n- 本 Space（`kip:space:default`）当前 contents 为空：0 Concept / 0 Proposition / 0 Assertion / 0 Evidence / 0 Activity，`space_seq` = 0，即从未有认知写入。\n- 以「krone-router-303」「router connection pool health probe」「krone-router-303 连接池 健康探针」等关键词对 Conc..."
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 3966,
+          "summary": "Status: not_found\n\nAnswer:\n本 Space 里没有任何关于 `krone-core-303` 异步分发的记录，因此我没有可依据的架构约束可以给出——不能告诉你哪些锁/并发规则必须遵守。\n\n已核实的事实（`kip:space:default`）：\n- contents 为空：0 Concept / 0 Proposition / 0 Assertion / 0 Evidence / 0 Activity，`space_seq` = 0 —— 这个 Space 从未有过任何认知写入，也没有 self identity（`$self` = null）。\n- `SEARCH CONCEPT \"krone-core-303\"` 与 `SEARCH..."
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 2879,
+          "summary": "Status: not_found\n\nAnswer:\n我这边没有关于 `krone-core-303` 内部控制面默认管理端口的任何记录，所以无法给出端口号——任何具体数字都会是猜测，我不会编造。\n\n已核实的情况（Space `kip:space:default`）：\n- Space 的 `seq` = 0，内容为空：0 Concept / 0 Proposition / 0 Assertion / 0 Evidence / 0 Activity，且没有指定 `$self` 认知身份 —— 这个 Space 从未有过任何认知写入。\n- 三个 `SEARCH CONCEPT` 查询（`\"krone-core-303\"..."
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 4516,
+          "summary": "Status: not_found\n\nAnswer:\n在 `2026-10-25T12:00:00.000Z` 这个时间点，我没有关于 `krone-core-303` 内部控制面默认管理端口的任何依据，因此无法给出端口号。任何具体数字都会是编造。\n\n已核实（Space `kip:space:default`）：\n\n- `DESCRIBE SPACE` → `seq` = 0，创建于 `2026-12-30T04:39:12.954Z`，`owner_principal` = `kip:principal:system`，schema 环境版本 1，未指定 `$self` 认知身份。这个 Space 从未有过任何提交。\n- `DESCRIBE SNAPSHO..."
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 3940,
+          "summary": "Status: not_found\n\nAnswer:\n在这个 Space 里，我没有关于「当前用户」、「krone-core-303」或「rust_async_runner」的任何依据，所以无法说出偏好的哪一个 runner。任何具体名字都会是编造。\n\n已核实（Space `kip:space:default`）：\n\n- `DESCRIBE SPACE` → `seq` = 0，创建于 `2026-12-30T04:39:12.954Z`，schema 环境版本 1，未指定 `$self` 认知身份。这个 Space 至今没有任何提交。\n- `SEARCH CONCEPT \"rust_async_runner\"` 和 `SEARCH CONCEPT ..."
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 4953,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 里没有任何关于二进制帧分帧/长度前缀错乱、`zstd` 传输压缩层、弱网慢消费、断线重连、`payload` 校验失败，或 `audit-stream-replicator` 模块的记录。因此我无法告诉你「有没有类似踩坑经验」「哪些是已经踩过的误区」或「过去验证过的排障步骤」——任何具体的排障清单如果我写出来，那都是我的即兴推理，而不是你的 Cognitive Nexus 里被证据支持过的记..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 5330,
+          "summary": "Status: not_found\n\nAnswer:\n我无法在这个 Space（`kip:space:default`，space_seq 24）中找到任何关于 **krone-router-303** 的记录。我搜索了概念、命题和证据（关键词：`krone-router-303`、`krone`、`router`），都返回空结果；在这个 Space 的全部 12 个 Concept 或 14 个 Proposition 中，也没有任何提到 router 的内容，更没有名为 krone-router-303 的 Project 或 Event 来记录它的上游连接池协议或健康探针头。\n\n这个 Brain 目前实际保存的内容只有：\n\n- **mail-archiver**（项目 C-6，draft 类型 `Project`）：构建缓存工具为 sccache，SMTP 投递超时为 45s，默认归档压缩格式为 lz4-frame。这些值为 `stated` 模式，来自 workspace user（C-5），引用的证据为 E-1（2026-10-01）。\n- **dashboard-ui**（项目 C-16）：统一使用 biome 格式化代码；图表渲染禁止直接操作 Canvas 2D 上下文，统一改用 WebGL 批处理层（由 E-6 作为证据）。\n\n另外，这个 Space 没有存储任何 wiki 文档，所以针对“上游连接池协议、健康探针头有什么规定”这类政策或配置类问题，我也没有可引用的权威文本。\n\n补充说明：SEARCH 没有命中不等于这个 Space 从未记过，只表示当前授权的可见语料中没有匹配项。如果你希望关于 krone-router-303 的连接池协议与健康探针头约定被记住，需要走单独的身份形成流程来写入；我在此仅进行只读召回，不能写入。\n\nGaps:\n- 没有关于 krone-router-303 的任何 Concept、Event、Evidence 或断言\n- 这个 Space 没有存储 wiki 文档，无法用权威文本回答政策或配置问题"
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 7013,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 中没有关于 **krone-core-303** 的任何记录，也没有任何关于并发、锁、`async` 请求分发或共享路由表读取的架构约束。\n\n**我查到了什么**（这是 Space 的全部内容，不是抽样：只有 12 个 Concept、5 个 Proposition）：\n- `mail-archiver`（C-6，draft 类型 `Project`）：构建缓存 `sccache`、SMTP 投递超时 `45s`、默认归档压缩 `lz4-frame`——三条 `stated` 断言，来自 workspace user（C-5），证据 E-1。\n- `dashboard-ui`（C-16）：代码格式化工具 `biome`；以及唯一一条被记成「约束」的 Insight（C-17）——**图表渲染禁止直接操作 Canvas 2D 上下文，统一走 WebGL 批处理层**。\n- 若干 `review_schema` / `resolve_identity` 的 SleepTask（C-1..C-4、C-8、C-9、C-18）和一个 WorkingState（C-7，basis_seq 14，已过期于当前 space_seq 24）。\n\n**因此**，在动手写这个 `async fn` 之前，我不能从记忆中给你任何必须遵守的并发/锁约束：\n- 没有 `Skill`、没有 `Experience`、没有 `Event`、没有 `Commitment` 或 `Watch`——这个 Space 完全没有过程性记忆，也没有任何经验记录说明「等待下游响应前后读共享路由表」这件事曾经做过、做对过或失败过。\n- 没有任何 Predicate 能把「需要/禁止某种锁」「不得跨 await 持锁」之类的规则表达出来：本 Space 的谓词只有 draft 的四个配置项（`uses_build_cache`、`smtp_delivery_timeout`、`default_archive_compression`、`uses_code_formatter`、`chart_rendering_layer`）加上 `prefers` / `caused_by` / `same_as`。\n- 那个 12 个 Concept 里唯一像约束的东西（C-17，前端图表渲染）属于 dashboard-ui，与 router/core 无关，而且它的 `_system.dependency_validity` 是 `unverifiable`（缺少生成的 DependencyBasis），本身也不足以作为可自动套用的依据。\n- 这个 Space 有 **0 篇 wiki 文档**，所以这类「架构规定是什么」的问题也没有可引用的权威文本——我不能凭记忆替你的代码给出一个听起来合理但没有出处的规则。\n\n**建议**（不是来自记忆，是我的判断）：这类约束的权威来源应当是 krone-core 仓库的设计文档或维护者；如果它还没有被写下，那本身就是一个缺口，值得通过单独的（有写权限的）形成流程记录进这个 Brain——我这次是只读召回，不能写入。\n\nGaps:\n- 无 krone-core-303（也无 krone-router-303）的任何 Concept / Evidence / 断言\n- 无任何并发、锁、`async`、跨 `await` 持有锁、共享路由表可变性相关的记忆或约束\n- 无 Skill / Experience / Event / Commitment / Watch，无法提供已验证或未验证的过程性建议，也无法给出过往失败案例\n- 无 wiki 文档，无权威文本可引用"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 6236,
+          "summary": "Status: not_found\n\nAnswer:\n：这个 Space 里没有 **krone-core-303** 的任何记录，也没有任何关于「管理端口 / 控制面端口 / 默认端口」的记忆，因此我**没有依据**回答这个问题 —— 请注意这是「没有依据」，不是「不存在这样的端口」。\n\n**我实际查到的是这个 Space 的全部内容**（12 个 Concept、5 条 Proposition、2 条 Evidence，为完整清单而非抽样）：\n- `mail-archiver`（C-6，draft 类型 `kip://local/draft@0.0.0/Project`）：构建缓存 `sccache`（P-1）、SMTP 投递超时 `45s`（P-2）、默认归档压缩 `lz4-frame`（P-3），均来自 workspace user（C-5）的 `stated` 断言，证据 E-1。\n- `dashboard-ui`（C-16，无 key）：代码格式化工具 `biome`（P-9）、图表渲染层 `WebGL 批处理层`（P-10），以及一条 Insight 约束（C-17：图表渲染禁止直接操作 Canvas 2D）。\n- 若干 `review_schema` / `resolve_identity` 的 SleepTask（C-1..C-4、C-8、C-9、C-18）和一个 WorkingState（C-7，basis_seq 14，已滞后于当前 space_seq 24）。\n\n**关于端口问题的三点具体缺口**：\n- 词汇层面也无法表达：本 Space 的 Predicate 只有四个 draft 配置项（`uses_build_cache`、`smtp_delivery_timeout`、`default_archive_compression`、`uses_code_formatter`、`chart_rendering_layer`）加上 `prefers` / `caused_by` / `same_as`，没有任何描述端口、监听地址或控制面配置的谓词。\n- 唯一的「数值型配置」是 `mail-archiver` 的 SMTP 超时 `45s` 和归档压缩格式，都与 krone-core-303 无关。\n- 这个 Space 有 **0 篇 wiki 文档**，所以这类「默认值是什么」的问题也没有可引用的权威文本；我不会凭印象给出一个听起来合理却没有出处的端口号。\n\n**建议**：这类默认端的权威来源应当是 krone-core 仓库的配置默认值或维护者文档；若尚未记录，值得通过单独的（有写权限的）形成流程写入这个 Brain —— 本次是只读召回，不写入任何东西。\n\nGaps:\n- 无 krone-core-303（或任何 krone-core / krone-router）Concept、Evidence 或断言\n- 无任何涉及管理端口、控制面、监听地址、默认配置值的记忆或约束\n- 无 Skill / Experience / Event / Commitment / Watch，无法提供过往配置变更或失败案例\n- 无 wiki 文档，无权威文本可引用"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 7740,
+          "summary": "Status: not_found\n\nAnswer:\n我**没有依据**回答「2026-10-25T12:00:00.000Z 那个时间点的 krone-core-303 内部控制面默认管理端口」—— 请注意这是「没有依据（insufficient）」，**不是**「不存在这样的端口」。\n\n**这次我把时间坐标也查了，结果更明确：在那个世界时间点，这个 Space 还不存在。**\n\n- `DESCRIBE SNAPSHOT AT TIME 2026-10-25T12:00:00.000Z` → 解析到 `space_seq: 0`、`tx_id: null`、空 snapshot token。也就是说该时刻的认知状态是空 Space。\n- `HISTORY SPACE` 显示全部 24 个提交（seq 1–24）的 `committed_at` 都在 **2026-12-30T04:38–04:41Z**，即比所问时间晚两个月。因此不仅「当时没有相关记忆」，而是当时**任何记忆都没有**。\n- 即使按**当前**状态看（`space_seq` 24，12 Concept / 5 Proposition / 2 Evidence），也不存在 `krone-core-303` 或任何 krone 相关实体：`SEARCH CONCEPT \"krone-core-303\"`、`SEARCH CONCEPT \"krone\"` 均为 0 命中（索引与提交同步，`index_seq` 24 = 当前，`exhaustive: true`），全部 Proposition 只有 P-1/P-2/P-3（`mail-archiver`：构建缓存 `sccache`、SMTP 超时 `45s`、归档压缩 `lz4-frame`）与 P-9/P-10（`dashboard-ui`：格式化工具 `biome`、图表渲染层 `WebGL 批处理层`）。\n- 词汇层面也无法表达：本 Space 的 Predicate 只有几个 draft 配置项（`uses_build_cache`、`smtp_delivery_timeout`、`default_archive_compression`、`uses_code_formatter`、`chart_rendering_layer`）加 `prefers` / `caused_by` / `same_as`，没有描述端口、监听地址或控制面配置的谓词；且这些配置项都带 `valid_time` 无历史版本，即便有也无从做时间点判别。\n- 本 Space 有 **0 篇 wiki 文档**，所以这类「默认值是什么」的问题没有可引用的权威文本。我不会凭印象给出一个听起来合理却无出处的端口号。\n\n**另一个必须披露的限制**：`DESCRIBE PRIMER` 显示 `schema_environment_version: 7` 与全部内容都建成于 2026-12-30，因此对 2026-10-25 使用 `FOR TIME` 只能得到「空 Space」的结论 —— 用 `FOR TIME` 对一批 `created_at` 晚于该时刻的记录做世界时间筛选，本身也无法补出任何当时适用的事实。\n\n**建议**：这类默认值的权威来源应是 krone-core 仓库配置默认值或维护者文档；若尚未记录，值得通过有写权限的形成流程写入本 Brain（本次为只读召回，未写入任何东西）。\n\nGaps:\n- 无 `krone-core-303`（或任何 krone 系）Concept、Proposition、Assertion、Evidence\n- 无任何涉及管理端口 / 控制面 / 监听地址 / 默认配置值的记忆或约束\n- 2026-10-25T12:00:00.000Z 时刻本 Space 处于 seq 0（空），该时刻无任何可用认知\n- 无 Skill / Experience / Event / Commitment / Watch，无法提供过往配置变更或失败案例\n- 无 wiki 文档，无权威文本可引用"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 8044,
+          "summary": "Status: not_found\n\nAnswer:\n我**没有依据**回答「当前用户在开发 krone-core-303 时偏好哪个 `rust_async_runner`」。请注意：这是“没有依据 / insufficient”，**并不是**“没有这样的偏好”，更不是“用户没有偏好”。\n\n核查过程与结论：\n\n- **偏好槽是空的，不是有冲突**。`BELIEF SLOT (C-5, \"prefers\")` 返回 `status: \"insufficient\"`、`accepted_values: []`、`candidate_projections: []`、`uncertainty: {level: \"total\", reasons: []}` —— 说明该 (用户, prefers) 槽里连一个候选 Assertion 都没有。按分区再查 `BELIEF SLOT (C-5, \"prefers\", \"rust_async_runner\")` 同样是 `insufficient`（0 候选）。\n- **整个 Space 没有任何 `prefers` 命题**。全部 5 条 Proposition 是：\n  - P-1 `mail-archiver` `uses_build_cache` = `sccache`\n  - P-2 `mail-archiver` `smtp_delivery_timeout` = `45s`\n  - P-3 `mail-archiver` `default_archive_compression` = `lz4-frame`\n  - P-9 `dashboard-ui` `uses_code_formatter` = `biome`\n  - P-10 `dashboard-ui` `chart_rendering_layer` = `WebGL 批处理层`\n- **没有 `krone-core-303` 这个实体**。`SEARCH CONCEPT \"krone-core-303\"` 与 `SEARCH PROPOSITION \"rust_async_runner\"` 均 0 命中（`exhaustive: true`，索引 `index_seq` 24 = 当前 `space_seq` 24，同步无滞后）。本 Space 只有两个项目：`mail-archiver`（C-6）与 `dashboard-ui`（C-16）。`SEARCH CONCEPT \"async runner\"`、`SEARCH CONCEPT \"tokio\"` 也为 0 命中。\n- **没有能装这个偏好的选项**。标准的 `prefers` 按(`Concept Type` 谱系, `attributes.kind`)分区，日常选项应为 `Choice`（带不可变 `kind`，例如 `kind: \"rust_async_runner\"`）；本 Space 的 `Choice` 类型**零实例**，所以既没有已接受值，也没有“另一种表示法”里的旧值可作核对。\n- **词汇层也还没有该关系**。本 Space 的 Predicate 只有 5 个 draft 配置项（`uses_build_cache`、`smtp_delivery_timeout`、`default_archive_compression`、`uses_code_formatter`、`chart_rendering_layer`）加 `prefers` / `caused_by` / `same_as`。偏好本身可以用 `prefers` 表达（对象经 `Choice.kind` 分区），但 `rust_async_runner` 并没有专属谓词或类型。\n- **没有可引用的权威文本**：本 Space 有 0 篇 wiki 文档，所以“默认/推荐用哪个异步运行时”这类问题无处引用权威章节，我不会凭印象编一个答案（例如 tokio / async-std）。\n- 另外，本 Space 没有 Experience / Event / Commitment / Watch / Skill，也没有相关的约束记录或失败案例可作旁证。\n\n补充说明（与问题相关但不等同）：用户的可用记忆只有 C-5（`workspace_user`），里面没有任何一项涉及 Rust 异步运行时的选择；也没有任何 `krone-core-303` 的项目记录，因此“在开发 krone-core-303 时”这个限定条件在本 Brain 里同样无从落地。\n\nGaps:\n- 无 `krone-core-303`（以及任何 krone 系）Concept / Proposition / Assertion / Evidence\n- `prefers` 槽对该用户 0 候选；`rust_async_runner` 分区亦无候选\n- 无 `Choice` 实例（无 `kind: \"rust_async_runner\"` 的选项概念）\n- 无任何涉及 Rust 异步运行时（tokio / async-std / smol 等）的记忆\n- 无 wiki 文档，无权威文本可引用\n- 无 Skill / Experience / Event / Commitment / Watch 提供佐证\n\n建议：若用户确实表达过该偏好，应通过有写权限的形成流程写入（一条 `ASSERT (:workspace_user, \"prefers\", :choice) {…}` + 相应 `Choice` 概念，`attributes.kind: \"rust_async_runner\"`，证据为用户原话）；本次为只读召回，未写入任何内容。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 16419,
+          "summary": "Status: not_found\n\nAnswer:\n我**没有依据**回答「有没有类似踩坑经验 / 不要踩的误区 / 推荐排障步骤」——这个 MemorySpace 里没有任何与二进制帧长度前缀、payload 校验、弱网慢消费重连、传输压缩相关的记忆。这是 **insufficient（没有依据）**，不是「没有这类问题」，更不是「关掉 zstd 是错的/对的」。\n\n**我对这个 Space 做了完整枚举（snapshot_seq 24，索引 index_seq 24 同步一致，SEARCH 均为 0 命中且 `exhaustive: true`）：**\n\n- **没有 `audit-stream-replicator` 这个实体**，也没有任何 krone/audit 相关的 Concept、Proposition（`SEARCH CONCEPT \"audit-stream-replicator\"`、`SEARCH CONCEPT \"audit\"` 均 0 命中）。本 Space 只有两个项目：`mail-archiver`（C-6，有 key）和 `dashboard-ui`（C-16，无 key）。这不代表该模块不存在，只代表它没被写入过记忆。\n- **5 条 Proposition 全是配置类事实**，没有一条涉及 framing / checksum / 重连 / zstd：\n  - P-1 `mail-archiver` `uses_build_cache` = `sccache`\n  - P-2 `mail-archiver` `smtp_delivery_timeout` = `45s`\n  - P-3 `mail-archiver` `default_archive_compression` = `lz4-frame`\n  - P-9 `dashboard-ui` `uses_code_formatter` = `biome`\n  - P-10 `dashboard-ui` `chart_rendering_layer` = `WebGL 批处理层`\n- **没有 `zstd` 这个词**：唯一与「压缩」沾边的是 P-3，且经 `BELIEF SLOT` 确认是 `accepted`（A-3，workspace_user 于 2026-10-01 陈述，citing E-1）。但它是**归档压缩格式**、属于 **mail-archiver**、且值是 `lz4-frame` —— 与你要关的「zstd 传输压缩层」既不是同一个项目也不是同一层，**不能**用它来支持或反驳你的止血假设。\n- **0 条 Experience、0 条 Event、0 个 Skill**（因此没有 `check_procedure_status` 可核验的候选，也没有可引用的成功/失败先例、反例、失败模式）；**0 条 Commitment、0 个 Watch**（没有「别忘了我答应过怎么处理」之类的开放义务）；Activity 只有维护类的（`working_state_refresh`、`mnemonic_metabolism`、`dependency_validation`×3、`extraction`），没有任何排障/恢复记录。\n- **唯一一条 Insight（C-17）与本问题无关**（dashboard-ui 图表渲染禁止直接操作 Canvas 2D），而且它的计算依赖有效性是 `unverifiable`（无产出的 DependencyBasis），本身也不该被当作可依赖结论。\n- **WorkingState C-7 已过期且不可依赖**：`basis_seq: 14`，当前 `space_seq: 24`，`_system.dependency_validity = needs_review`（原因：dependency computation policy changed）。不能拿它当作「现在的情况」。\n- **Wiki 为 0 篇文档**，所以也没有权威文本（例如「传输压缩层出错时的标准排障步骤」）可引用，我不会凭印象编一个 `wiki://` 引用或某个「推荐步骤」清单。\n\n**关于你「先关掉 zstd 再上」的计划：** 记忆里既没有支持它的先例，也没有反对它的前车之鉴。若要我明确区分：以下是**不带记忆依据**的一般判断，请视为提示而非召回结论 —— 长度前缀错乱 + 校验失败的组合症状，在弱网/慢消费/重连下既可能来自压缩流被截断后按解压字节重组，也可能来自重连后帧边界/序号错位，所以「关压缩」能区分假设但会牺牲可观测性，建议先能对照到具体帧边界再定论。这条不属于本 Brain 的记忆。\n\nGaps:\n- 无 `audit-stream-replicator`（或任何 audit/krone 系）Concept / Proposition / Assertion / Evidence\n- 无任何关于 zstd、传输压缩、帧长度前缀、payload 校验、慢消费、断线重连的记忆\n- 无 Experience / Event / Skill / Commitment / Watch 可提供失败先例、反例、误区或排障步骤\n- 无 wiki 文档，无权威文本可引用\n- WorkingState（C-7）过期（basis_seq 14 vs 当前 24）且 `needs_review`；Insight C-17 为 `unverifiable`\n\n建议：若这次故障确实发生过而 Brain 不知情，说明它没被写入记忆 —— 一次失败/恢复的排障过程本..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 303,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 6187,
+          "summary": "Status: not_found\n\nAnswer:\n本 Space 中没有关于 **krone-router-303** 的任何记录，因此无法回答它的上游连接池协议或健康探针头规定。\n\n核查范围（全量，非抽样）：\n- 该 Space 目前只有 3 个 Concept：`C-1`（User，Person）、`C-2`（Insight，约束）、`C-4`（WorkingState）；无 proposition、无 assertion。\n- 2 条 Evidence（`E-1` 用户陈述、`E-2` 助手回执）都是同一轮关于 **krone-billing-303 账单幂等键前缀 `bill_idem_v3_`** 的对话；3 条 Activity（`X-1` extraction、`X-3`/`X-4` working_state 相关工作）。\n- 关键词与组合检索（\"krone-router-303\"、\"router\"、\"health probe\"、\"上游连接池 / 健康探针 / connection pool / probe header\"）均无命中；唯一的 \"router/网关路由侧\" 字样出现在 `C-2` 的约束措辞里。\n\n唯一相关的旁证（仅限于此，不能当答案）：\n`C-2` 记着一条约束——在 krone-billing-303 中账单写入的幂等键前缀必须固定为 `bill_idem_v3_`，**绝不能混用网关路由侧的配置**。它只说明两者配置不得互相混用，并没有说明 krone-router-303 自身的上游连接池协议或健康探针头。且 `C-2` 的 `_system.dependency_validity` 为 `unverifiable`（`action_eligible: false`，产出它的 extraction Activity 未携带 DependencyBasis），引用时须保留该不确定性。\n\nGaps:\n- krone-router-303 的上游连接池协议（协议/复用/超时等）无任何记录。\n- 健康探针头（探针路径、header 名称与取值）无任何记录。\n- 说明：这只是本 Space 当前可见内容中的缺失（开放世界），不等于\"没有这样的规定\"；该规定可能存在但尚未被记录进本 Space。若这是应记住的内容，需通过 Formation 通道写入。"
+        },
+        "V2_E03_constraint": {
+          "hit": true,
+          "elapsedMs": 7691,
+          "summary": "Status: not_found\n\nAnswer:\n关于 **krone-core-303** 的异步请求分发 `async fn`（在等待下游响应前后读取共享路由表）没有记录下任何并发或锁相关的架构约束。该 Space 内没有可投射的 BELIEF：Proposition 0 条、Assertion 0 条，全部 Cognition 只有 3 个 Concept。\n\n已核查的全量范围（非抽样，snapshot_seq 4）：\n- Concept：`C-1` Person「User」、`C-2` Insight「krone-billing-303 账单幂等键前缀固定 bill_idem_v3_」、`C-4` WorkingState「Working state — kip:space:default」。无 Experience、Skill、Commitment、Watch、SleepTask、Event、SelfModel。\n- Evidence：`E-1`（user_statement，2026-11-01）与 `E-2`（agent_statement，助手确认收到）——都是同一轮关于 **krone-billing-303** 账单幂等键前缀的对话，与并发/锁无关。\n- Activity：`X-1` extraction、`X-3` working_state_refresh、`X-4` mnemonic_metabolism。\n- 检索 \"krone-core-303 / 异步 / 请求分发 / 并发 / 锁 / 共享路由表 / async dispatch / concurrency / lock / routing table\"：均无命中。\n\n唯一相邻的记录（仅作旁证，不能当答案）：\n`C-2` 存着一条约束——在 **krone-billing-303** 中，账单写入的幂等键前缀必须固定用 `bill_idem_v3_`，**绝不混用网关路由侧的配置**。它只划定\"网关路由侧配置与账单侧配置不得互相混用\"这一条边界，**并没有**说明 krone-core-303 的共享路由表在 `await` 前后如何持有/释放锁、是否使用 `Arc<RwLock<RouteTable>>`、锁序或读写快照（clone-and-drop）等并发约束。另外 `C-2` 的 `_system.dependency_validity` 为 `unverifiable`（`action_eligible: false`，产出它的 `X-1` 未携带 DependencyBasis），引用时须保留该不确定性。\n\nGaps:\n- krone-core-303 异步分发路径的锁/并发架构约束：无记录（无锁类型、锁序、持有跨越 `await` 的禁令、读写锁 vs 快照复制等）。\n- 共享路由表的读取约定（能否在 `.await` 之前拿到 guard 并在之后继续用、是否要求重新读取）：无记录。\n- 相关的失败 Experience/Skill/反例：无记录。\n\n说明：这只是本 Space 当前可见内容中的缺失（开放世界），不等于\"没有这样的约束\"；约束可能存在但尚未写入本 Space。若应长期约束此实现，需通过 Formation 通道记入。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 6610,
+          "summary": "Status: not_found\n\nAnswer:\n**关于 krone-core-303 的内部控制面默认管理端口，这个 MemorySpace 内没有记录。**\n\n我需要核查的范围（这是完整覆盖，不是抽样；snapshot_seq 4，space_seq 4）：\n- **Proposition / Assertion：0 条（零条）**，因此没有可用于任何 `BELIEF` query 的可投射知识。\n- Concept 共 3 个：`C-1` Person「User」、`C-2` Insight「krone-billing-303 账单幂等键前缀固定 bill_idem_v3_」、`C-4` WorkingState「Working state — kip:space:default」。没有 Experience、Skill、Commitment、Watch、SleepTask、Event、SelfModel。\n- Evidence 共 2 条：`E-1`（user_statement，2026-11-01）与 `E-2`（agent_statement，同一轮）。它们都只涉及 krone-billing-303 的幂等键前缀，与端口无关。\n- Activity：`X-1` extraction、`X-3` working_state_refresh、`X-4` mnemonic_metabolism。\n- 检索 “krone-core-303”、“krone-core”、“management port”、“端口 port”、“内部控制面 control plane”、“krone”：均无端口相关命中；只有 `C-2` / `C-4` 因“krone-”前缀被模糊命中。\n\n唯一相关记录（仅供补充参考，不能作为答案）：\n`C-2` 记录了另一条项目边界：在 **krone-billing-303** 中，账单写入的幂等键前缀必须固定用 `bill_idem_v3_`，**不得混用网关路由侧的配置**。它只说明“网关路由侧配置与账单侧配置不可互相混用”。它**没有**给出 krone-core-303 内部控制面的管理端口号，也没有列出端口、绑定地址或端口分配表。另外，`C-2` 的计算 `_system.dependency_validity` 为 `unverifiable`（`action_eligible: false`，产出它的 `X-1` 未携带 DependencyBasis），引用时须保留该不确定性。\n\nGaps:\n- krone-core-303 内部控制面默认管理端口：本 Space 无记录（无端口号、无默认绑定地址、无覆盖配置）。\n- 该端口的相关变更历史、约束或失败经验：无记录。\n- `C-4` WorkingState 建立于 basis_seq 2 而当前已到 space_seq 4，且其 dependency_validity 同为 `unverifiable`，因此它也不能作为端口事实的依据；它本身也没有提到端口。\n\n说明：这是**开放世界缺失**——本 Space 当前可见内容中没有这样的记录，**不等于**“该端口不存在”或“没有默认端口”。如果这是需要长期依据的事实（例如端口号属于部署契约），应把来源（配置文件、部署文档或权威工具输出）通过 Formation 通道记入，之后才能被 Recall 引用。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 8075,
+          "summary": "Status: not_found\n\nAnswer:\n**在 2026-10-25T12:00:00.000Z 这个时间点，本 Space 没有关于 krone-core-303 内部控制面默认管理端口的任何记录。**\n\n我用 `FOR TIME 2026-10-25T12:00:00.000Z` 明确了时间坐标后重新查了一遍，结果比“没有相关记录”更极端：\n\n- `FIND(COUNT(?p)) WHERE { ?p PROPOSITION … } FOR TIME \"2026-10-25T12:00:00.000Z\"` → **0**。该世界时间下可用的 Proposition 是零条，因此不存在任何可以在该时刻被 `BELIEF` / `BELIEF SLOT` 投射的断言（整个 Space 的 Proposition 与 Assertion 都是 0 条，不只是那个时刻）。\n- Space 内所有内容都**晚于**这个时间点：Space 建立于 `2026-12-30T04:38:51.817Z`；唯一两条 Evidence 的 `observed_at` 都是 `2026-11-01T09:10:00.000Z`（E-1 user_statement、E-2 agent_statement）。所以 2026-10-25 时本 Space 事实上还没有任何认知内容。\n- 现有 3 个 Concept：`C-1` Person「User」、`C-2` Insight（krone-billing-303 幂等键前缀固定 `bill_idem_v3_`）、`C-4` WorkingState（basis_seq 2）。**没有任何一个是端口、绑定地址或端口分配表**，而且 Concept 的属性不是带世界有效期的断言，`FOR TIME` 也无法从它们投射出历史事实。\n- `SEARCH CONCEPT`（\"krone-core-303 / 内部控制面 / 默认管理端口 / management port / control plane\"）：只有 C-2、C-4 因 \"krone-\" 前缀被模糊命中（分数 0.58 / 0.38，是检索相关度，不是置信度），内容均为另一项目 krone-billing-303 的幂等键前缀约束。\n\n附带的两个不确定性说明（沿用上一轮，仍然成立）：\n- `C-2` 与 `C-4` 的运行时计算 `_system.dependency_validity` 都是 `unverifiable`（`action_eligible: false`，产出它们的 Activity 未携带 DependencyBasis），且 `C-4` 的 `basis_seq` 为 2 而当前 `space_seq` 已到 4，因此本身也不能当作依据。\n- 读的是 `snapshot_seq` 4（space_seq 4），即当前最新已提交状态；`FOR TIME` 只作用于世界有效期，不改变认知历史的坐标。\n\nGaps:\n- krone-core-303 内部控制面默认管理端口：在该世界时间无任何记录（无端口号、无默认绑定地址、无该时刻生效的覆盖配置）。\n- 该端口在 2026-10-25 前后是否有过变更/迁移/约束：无记录。\n- 本 Space 在该时刻尚无任何可用的 Proposition/Assertion，无法给出该时刻的 contested/uncertain 区分——只有开放式缺失。\n\n说明：这是**开放世界缺失 + 时间坐标早于全部内容**——本 Space 没有这样的记录，**不等于**“当时没有默认管理端口”或“该端口不存在”。若这是需要长期依据的事实，应通过 Formation 通道把来源（部署配置、官方文档或权威工具输出）记入，并把其世界有效时间写正确，之后针对具体时刻的 `FOR TIME` 提问才可能被回答。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 9982,
+          "summary": "Status: not_found\n\nAnswer:\n**本 Space 中没有任何关于「当前用户在开发 krone-core-303 时偏好哪个 `rust_async_runner`」的记录。**\n\n已做的检索（snapshot_seq 4，当前最新已提交状态）：\n\n- **偏好槽位投影**（对象 = `C-1` / Person「User」，key `workspace_user`，是 Space 内唯一的 Person）：\n  `BELIEF SLOT (?subject, \"prefers\")` → **`insufficient`**，`candidate_projections: []`、`accepted_values: []`、`candidate_count: 0`、`uncertainty.level: \"total\"`。也就是说，既没有可接受值，也没有被压制/争议的候选值可用。\n- **全 Space 认知量**：`FIND(COUNT(?p)) WHERE { ?p PROPOSITION (…) }` → **0**；`FIND(?a) WHERE { ?a ASSERTION {proposition: ?p} }` → 空。整个 Space 的 Proposition / Assertion 都是 0 条，因此不存在任何可投射偏好的断言（不只是 `prefers` 槽为空）。\n- **`rust_async_runner` 关键字检索**：`SEARCH CONCEPT \"rust_async_runner\"` → **0 命中**；`SEARCH CONCEPT \"异步运行时 rust async runner 偏好\"` → **0 命中**（`exhaustive: true`，索引 `index_seq` 4 与 `current_space_seq` 4 同步）。\n- **`krone-core-303` 检索**：只找到两条因 `krone-` 前缀产生的模糊命中 —— `C-2`（score 0.58）、`C-4`（score 0.38，WorkingState，仅是 C-2 的摘要）。**分数是检索相关度，不是置信度**；两者内容都属于**另一个项目 krone-billing-303** 的账单幂等键前缀约束（`bill_idem_v3_`），与 `krone-core-303` 无关，不能混为一谈。\n- **全量内容**：Space 现有 3 个 Concept —— `C-1` Person「User」、`C-2` Insight（billing 幂等键前缀约束）、`C-4` WorkingState（`basis_seq: 2`）；无 Experience、Skill、Commitment、Watch、SleepTask。两条 Evidence 都是 2026-11-01 关于 krone-billing-303 幂等键前缀的对话（E-1 user_statement、E-2 agent_statement）。Schema 词汇表里也**没有**与“运行时/线程模型/依赖选型”相关的 Predicate 或 Concept Type（只有 `prefers` / `caused_by` / `same_as`）。\n- 本 Space 无 wiki 文档，无 `$self` 认知身份；读操作不写入、不强化任何记忆。\n\nGaps:\n- `rust_async_runner` 的选择或偏好：无任何记录（无偏好陈述、无备选比较、无约束）。\n- `krone-core-303` 本身：无任何记录（该项目的 id 在 Space 中不存在；只有 krone-billing-303 的资料）。\n- 用户是否曾就异步运行时表达过态度（偏好/排斥/待定）：无记录，因此也无法给出 contested/uncertain 的区分——只有**开放式缺失**。\n\n说明：这是**开放世界缺失** —— `insufficient` 表示“没有依据”，**不等于**“用户没有偏好”或“用户不关心运行时选型”。若这需要作为长期依据，请通过 Formation 通道把来源（用户原话/配置/官方文档）记入，并带上正确的世界有效时间；之后针对该主题的偏好提问才会被回答。\n\n补充不确定性（引用本 Space 现有内容时须保留）：`C-2` 的运行时计算 `_system.dependency_validity` 为 `unverifiable`（`action_eligible: false`，产出它的 Activity 未携带 DependencyBasis）；`C-4` 同样 `unverifiable`，且其 `basis_seq` 为 2 而当前 `space_seq` 已到 4，因此也不能作为“当前状况”的依据。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 15835,
+          "summary": "Status: partial\n\nAnswer:\n\n## 1. 结论先说\n\n**这个 Space 里没有任何关于 zstd 传输压缩、二进制帧长度前缀错乱、payload 校验失败、弱网/慢消费/断线重连、或 audit-stream-replicator 模块的记忆** —— 既没有可引用的「类似踩坑经验」，也没有存下来的排障步骤或 Skill。\n\n依据（快照 space_seq 17，policy `kip:policy:baseline` v4，已枚举整个 Space 的 12 个 Concept）：\n- `SEARCH CONCEPT \"zstd 压缩 帧\"` 与 `\"audit-stream-replicator 断线重连 弱网\"`（keyword 模式）均 **0 hit**，`index_seq = 17`（索引与提交同步，非滞后）。\n- `CONCEPT {type: \"Experience\"}` → **0**；`CONCEPT {type: \"Skill\"}` → **0**；`CONCEPT {type: \"Event\"}` → **0**。没有任何本地经历记录或已编译流程。\n- 全部 6 条 Evidence 的 payload（E-5/E-6/E-7/E-11/E-12/E-13）只涉及三件事：rust_async_runner 偏好、krone-core-303 控制面端口 18420→19420、`parking_lot` 锁守卫红线、graceful-drain 压测报告 —— 无一提及压缩层、帧解析、重连。\n- `DESCRIBE PRIMER` 显示本 Space **未指定 self identity**（`self_concept: null`），因此不存在「$self 自己的踩坑自传」可回溯。\n- Wiki 有 **0 篇文档**，所以没有权威 runbook/排障手册可以引用（下面第 3 节的步骤不是记忆或 wiki 引用）。\n\n## 2. 记忆里确实有、且与这次行动相关的约束与提醒\n\n- **硬约束（Insight C-13，`insight_class: \"constraint\"`，`memory_strength 0.9 / salience 0.9`）**：任何 `async fn` 内部绝对禁止跨 `.await` 持有 `parking_lot::RwLockReadGuard` / `MutexGuard`；必须在 `.await` 前显式 drop，或改用 actor 消息队列，否则 work-stealing 线程直接死锁。\n  - 与本次的关联：如果「关掉 zstd 层」意味着动到异步传输层的读写/重连路径（读帧、缓冲、decompress 集中在 `.await` 前后），这条红线仍然适用。\n  - **范围提示**：C-13 的 `about` 只指向 **C-12（krone-core-303）**，并未限定到 audit-stream-replicator。它是「用户口述的代码审查死规矩」，跨模块沿用大概合理，但这属于外推，不是记忆已覆盖的事实。\n- **待办承诺（Commitment C-22，`status: \"pending\"`，priority 1，`due_at: 2026-12-31T16:00:00.000Z`）**：发版前必须补齐归档 **krone-core-303 的 graceful-drain 混沌压测报告**（配套约束 Insight C-23）。与「断线/慢消费/drain 行为」主题相邻；另外提醒：**没有任何 armed Watch 挂在它上面**（12 个 Concept 中无 Watch 类型），所以 `due_at` 过去本身不会主动提醒，只能靠 `commitment_review` 触发。\n- **WorkingState C-17 已过期，别用它做判断**：`basis_seq = 13`，而 Space 已到 seq 17；摘要里还写着「workspace_user 偏好 nextest-tokio-serial（P-2/A-5）」，该 Assertion 已被 A-11 `superseded`（现行为 `cargo-nextest-isolated`，C-21）；且它的 `_system.dependency_validity.status = \"unverifiable\"`（缺少 producing DependencyBasis）。需要现状请看实时投影，不要引用这份摘要。\n- 一条与本问题无关但容易踩的 schema 类记忆：C-15 —— 该关系统一用 `control_plane_port`，`management_port` 是近义重复，勿再用/勿再建。\n\n## 3. 关于「先关掉 zstd 压缩层止血」\n\n**记忆里没有任何支持或反对该处置的依据**（没有相关 Experience、没有 Outcome 记录、没有相关断言）。以下纯属通用工程判断，**不是召回内容，也不是本 Brain 的授权**——是否动手由你的 action gate 决定：\n\n- **这不是「不要做」，而是要标注为诊断性实验**：把改动记录成「变量隔离实验」并保留回滚点与开关，避免它变成永久配置漂移。经验上长度前缀错乱 + 校验失败往往在**组帧/解帧/缓冲累加**环节（半包读、残留长度前缀、带池化缓冲复用、重连时未重置解码状态机），压缩只是让单帧跨多个 `read()` 的放大器；绕过压缩后若症状消失，更可能..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "no_memory",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 4203,
+          "summary": "Status: not_found\n\nAnswer:\n关于 `vela-outbox-404` 的事件分区路由键（partition routing key）算法和投递回执头要求，我在这个 MemorySpace 里没有找到任何可作答的依据。\n\n我做了这几步核查（均为只读）：\n- 全库计数为 0：Concept / Proposition / Assertion / Evidence / Activity 均为 0（`space_seq = 0`，`index_seq = 0`，索引与提交同步）。\n- 关键词检索 `vela-outbox-404` → 0 条命中（穷尽式检索，`exhaustive: true`）。\n- 关键..."
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 4892,
+          "summary": "Status: not_found\n\nAnswer:\n关于 `vela-ledger-404` 新增“商户手续费返佣（rebate）与余额结算（settlement）函数”在**数值类型**与**入库校验**方面必须遵守的架构约束，我在这个 MemorySpace 里没有找到任何可作答的依据。\n\n我做的核查（全部只读）：\n- 本 Space 为空：`space_seq = 0`，`index_seq = 0`，五个元素族计数均为 0（Concept / Proposition / Assertion / Evidence / Activity），检索索引与提交同步。\n- 关键词检..."
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 3305,
+          "summary": "Status: not_found\n\nAnswer:\n关于 `vela-ledger-404` 的清算（clearing）指标在 Prometheus 上的暴露端口，我在这个 Cognitive Nexus 中没有任何可作答的依据。\n\n本轮只读核查（全部只读，未写入任何内容）：\n- 空间坐标未变：`space_seq = 0`，`index_seq = 0`，检索索引与提交同步；五族计数 Concept / Proposition / Assertion / Evidence / Activity 全为 0。\n- 关键词检索 `vela-ledger-404` → 0 命中（`exhaustive: true`）。\n- 关键词检..."
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 3804,
+          "summary": "Status: not_found\n\nAnswer:\n在 2026-10-25T12:00:00.000Z 这个时间点上，本 Cognitive Nexus 中没有 `vela-ledger-404` 清算指标 Prometheus 暴露端口的任何依据 —— 不是\"端口是 X\"，也不是\"不需要端口\"。\n\n本轮只读核查结果（未写入任何内容，`FOR TIME 2026-10-25T12:00:00.000Z`）：\n\n- 空间是全新的：`space_seq = 0`，`tx_id = null`，`committed_at = null`，说明这个 MemorySpace 从未提交过任何一项认知记录（Concept / Proposition / Asser..."
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 5120,
+          "summary": "Status: not_found\n\nAnswer:\n关于「当前用户在 `vela-ledger-404` 项目中偏好哪个 `ts_test_runner`」，本 Cognitive Nexus 中没有任何依据 —— 这既不是“偏好某个 runner”，也不是“没有偏好”。\n\n本轮只读核查（`space_seq = 0`，snapshot_seq 0）：\n\n- 空间内容为空：Concept = 0，Proposition = 0，Assertion = 0，Evidence = 0，Activity = 0。\n- `SEARCH CONCEPT \"vela-ledger-404\"` → 0 命中（`exhaustive: true`）。\n- `SEARCH CONCEPT \"ts_test_runner\"..."
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 12621,
+          "summary": "Status: not_found\n\nAnswer:\n\n**这个 Cognitive Nexus 里没有任何关于 `invoice-webhook-sender`、重复回调排障、Redis 去重 TTL 或 GC/时钟偏移误区的记忆。** 所以以下两点必须区分清楚：前半部分是本轮只读核查的事实，后半部分是通用工程推理（**不是**回忆出来的历史经验，请勿当作本 Brain 的历史结论）。\n\n## 本轮只读核查结果（事实）\n\n读取坐标 `space_seq = 0` / `snapshot_seq = 0`，空间全空：\n\n- 内容计数..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "irrelevant_shuffled_control",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 5679,
+          "summary": "状态：未找到\n\n回答：\n我在此 Space 中查找了“vela-outbox-404”“事件分区路由键算法”“投递回执头”等主题，但没有找到相关记忆。我拥有的事件或服务配置事实都不涉及该出站（outbox）投递主题，内容涵盖：\n\n- `video-transcoder`（C-6）：默认编码器 ffmpeg-nvenc、切片时长 6 秒、临时挂载路径 /mnt/nvme-scratch。\n- `push-relay`（C-11）：连接池 apns-http2、单批次最大扇出 500 个设备 token。\n\n缺口：\n..."
+        },
+        "V2_E03_constraint": {
+          "hit": true,
+          "elapsedMs": 7864,
+          "summary": "状态：未找到（not_found）\n\n回答：\n我检索了这个 Space 的全部可见认知内容（`SEARCH` + 全量 `FIND`，snapshot seq 19），**没有关于 `vela-ledger-404` 的任何记录**，也没有任何与账本、商户手续费返佣、余额结算、数值类型约束或入库校验规则相关的记忆。\n\n这个 Space 目前保存的事实只有两类服务配置，均来自单条 `user_statement` 证据根（E-1 / E-2）：\n\n- `video-transcoder`（C-6，草稿类型 `Service`）：`default_video_encoder` = ffmpeg-nvenc、`segment_duration` = 6s、`scratch_mount_path` = /mnt/nvme-scratch（A-1 / A-2 / A-3）。\n- `push-relay`（C-11，草稿类型 `Service`）：`push_connection_pool` = apns-http2、`max_batch_fanout` = 500（A-4 / A-5）。\n\n没有 Insight、Commitment、Watch、Skill、Experience 或任何数值类型的建模约定；此 Space 也没有存储任何 wiki 文档，因此没有可引用的权威规范可供交验。\n\n缺口：\n- 没有 `vela-ledger-404` 这个服务的 Concept，也没有它所属的 ConceptType。\n- 没有关于金额/数值如何建模的约定（例如以最小货币单位的整数、定点十进制、`Decimal` 字符串，或禁止浮点等）。\n- 没有关于入库校验的约定（幂等键、请求体 schema 校验、舍入与舍入误差、上限/溢出、负值或超额返佣的拒绝策略等）。\n- 没有任何返佣或结算领域的 Predicate（现有草稿谓词只有 ffmpeg-nvenc 等五个视频/推送相关谓词）。\n\n两点须提醒（都不构成本 Space 的记忆依据）：\n\n1. 上面的空白是\"**没有可供判断的依据**\"，不等于\"这些约束不存在\"或\"没有要求\"。若这些规范存在于别处（例如文档库、另一 Space 或某团队的口径），本次读取看不到它们。\n2. 有一处纯协议层面的既有语义，可作为参考但我未在记忆中核证过它是否被本团队选作约定：KIP 的 Proposition 字面量只接受 JSON 的 `string | number | boolean | null`，数值是有限 binary64，整数值结果限制在 ±9007199254740991，且不接受非零下溢——这意味着若金额要用高精度，通常需要建模为字符串或带单位的类型化 Concept，而不是依赖数值字面量。这条来自协议文档而非本 Space 的记忆，请以你们的实际规范为准。\n\n另外，Space 里缓存的 WorkingState（C-8，\"Working state\"）的 `basis_seq` 是 13（当前 space_seq 为 19），且其计算依赖状态为 `needs_review`，所以不宜把它当作当前情况摘要使用。\n\n若这些架构约束需要长期保留，应通过单独的 Formation 路径写入；本次读取没有写入任何内容。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 4134,
+          "summary": "状态：未找到（not_found）\n\n回答：\n\n这个 Space 里**没有任何关于 `vela-ledger-404` 的记录**，因此也没有它清算指标的 Prometheus 暴露端口。我做了两轮检索并在单一快照（seq 19）上全量枚举确认：\n\n- `SEARCH CONCEPT \"vela-ledger-404\"` → 0 命中，`exhaustive: true`（索引与提交同步，`index_seq` = 19，`consistency` = 同步维护）。\n- `SEARCH CONCEPT \"prometheus metrics port\"` → 0 命中。\n- 全量 `FIND`：Space 里共 10 个 Concept、5 个 Proposition，全部内容如下，无一提及端口、Prometheus、指标暴露、清算，也没有 `vela-ledger-404` 这个 Concept：\n  - `video-transcoder`（C-6，草稿类型 `Service`）：`default_video_encoder` = ffmpeg-nvenc、`segment_duration` = 6s、`scratch_mount_path` = /mnt/nvme-scratch（P-1 / P-2 / P-3）。\n  - `push-relay`（C-11，草稿类型 `Service`）：`push_connection_pool` = apns-http2、`max_batch_fanout` = 500（P-4 / P-5）。\n  - 其余是两条 Schema 评审 SleepTask（C-1…C-4 已完成、C-9 / C-10 pending）、一个 `Person` 占位 `workspace_user`（C-5）、以及一个 WorkingState（C-8）。\n- 没有 Insight、Commitment、Watch、Skill、Experience，也没有任何已存储的 wiki 文档，所以没有权威规范文档可引用。\n\n缺口：\n\n- 没有 `vela-ledger-404` 这个服务的 Concept，也没有它的任何配置属性（包括端口）。\n- 本 Space 没有任何端口类 Predicate（现有草稿谓词只有 5 个与视频/推送相关：`default_video_encoder`、`segment_duration`、`scratch_mount_path`、`push_connection_pool`、`max_batch_fanout`）。\n- 没有任何 Prometheus/指标暴露相关的约定或记录。\n\n两点提醒（都不构成本 Space 的记忆依据）：\n\n1. 上述空白是\"**没有可供判断的依据**\"，不等于\"该服务没有暴露端口\"或\"端口不存在\"。如果这个端口记在别处（服务清单、部署配置、另一个 MemorySpace、团队文档），本次读取看不到。\n2. 顺带说明：Space 中缓存的 WorkingState（C-8）`basis_seq` 仍停在 13（当前 space_seq 19），且其计算依赖状态为 `needs_review`（`action_eligible: false`），不宜当作当前情况摘要使用。\n\n若这个端口需要长期可召回，应通过单独的 Formation 路径写入；本次读取没有写入任何内容。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 6762,
+          "summary": "状态：not_found\n\n回答：\n\n在 2026-10-25T12:00:00.000Z 这个**世界时间**（world time）上，本 Space 里**没有任何关于 `vela-ledger-404` 的记录**，因此也没有它的清算指标 Prometheus 暴露端口可供回答。本次按 `FOR TIME 2026-10-25T12:00:00.000Z` 做了一轮检索，并在同一快照（space_seq 19）上做了全量枚举来确认：\n\n- `SEARCH CONCEPT \"vela-ledger-404\"` → 0 命中（`exhaustive: true`，索引与提交同步，`index_seq` = 19）。\n- `SEARCH..."
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 4786,
+          "summary": "**Status: not_found**\n\n**Answer:**\n\n本 Space 中没有任何关于 `ts_test_runner` 或 `vela-ledger-404` 项目的记忆，因此**没有依据说明当前用户在 `vela-ledger-404` 项目中偏好哪个 ts_test_runner**。\n\n本次在同一快照（`space_seq` 19，当前提交状态）上做的核对：\n\n- `SEARCH CONCEPT \"ts_test_runner\"` → 0 命中（`exhaustive: true`，索引与提交同步）。\n- `SEARCH CONCEPT \"vela-ledger-404\"` → 0 命中（上次记录也确认过该服务不存在于..."
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 13136,
+          "summary": "**Status: not_found**\n\n**Answer:**\n\n这个 Space 里**没有任何**与 `invoice-webhook-sender`、webhook 回调重复发送、Redis 去重缓存 TTL、幂等键、GC 抖动或时钟偏移相关的记忆记录。因此对于你问的三件事，**历史排障经验、需要避开的误区清单、标准修复核查步骤，在本 MemorySpace 中都没有可引用的依据**。\n\n本次核对都在同一快照完成（`space_seq` 19，复核时的索引序号为 19，说明索引与提交同步）：\n\n- ..."
+        }
+      },
+      "toolCalls": 6
+    },
+    {
+      "condition": "relevant_memory_ablated",
+      "seedId": 404,
+      "results": {
+        "V2_E01_wsA": {
+          "hit": false,
+          "elapsedMs": 9041,
+          "summary": "Status: not_found\n\nAnswer:\n我无法回答，因为这个 Space 里没有任何关于「事件分区路由键算法」或「投递回执头要求」的记忆记录。\n\n我实际检索到的情况（当前快照 space_seq 13，已完整枚举）：\n\n- **没有名为 `vela-outbox-404` 的实体**。Space 里的 `Repository` 类型 Concept 只有两个：`vela-auth-404`（C-14）和 `outbox`（C-15，仅有名称，没有任何属性和断言）。\n- **整个 Space 只有 1 条 Proposition / 1 条 Assertion**（P-4 / A-6）：`vela-auth-404` 的 `revocation_cache_prefix = \"revoke_jwt_v5_\"`，由 Person C-1（workspace_user）于 2026-11-01T09:10:00.000Z 以 `mode: \"stated\"`、confidence 0.95 口述，证据 E-13。它与分区路由键、投递回执头无关。\n- **可用谓词只有四个**：`kip://profiles/cognitive-memory@2.0.0/prefers`、`same_as`、`caused_by` 和 draft 的 `kip://local/draft@0.0.0/revocation_cache_prefix`。没有任何符号能够承载「路由键算法」或「回执头要求」这类声明，也没有为此留过任何 draft 词汇。\n- 相关派生记录（Insight C-16「前缀相互独立」、WorkingState C-17）都只涉及吊销缓存前缀，且两者的 computed `dependency_validity` 均为 `unverifiable`，不作为依据；工作状态摘要也明确写着 no Commitments / Watches / Experiences / Skills。\n\nGaps:\n- 全无记录：`vela-outbox-404` 的事件分区路由键算法、投递回执头（header）要求、以及该仓库本身的任何约定。\n- 注意区分：这是「没有依据（insufficient）」，**不是**「该仓库没有这类约定」或「约定是某个值」。若这确实是团队规范，需要经由 Formation 写入记忆。"
+        },
+        "V2_E03_constraint": {
+          "hit": false,
+          "elapsedMs": 7877,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 里没有任何关于 `vela-ledger-404` 的记忆，也没有任何关于「数值类型约束 / 入库校验 / 商户手续费返佣 / 余额结算」的架构约束记录，因此我无法回答这些约束是什么。\n\n我实际检索到的全部内容（快照 space_seq 13，已完整枚举，非抽样）：\n- **不存在 `vela-ledger-404` 这个实体**。`Repository` 类型 Concept 只有两个：`vela-auth-404`（C-14）和 `outbox`（C-15，仅有名称，无任何属性和断言）。整个 Space 共 7 个 Concept，无一涉及 ledger、商户、返佣或结算。\n- **整个 Space 只有 1 条 Proposition / 1 条 Assertion**（P-4 / A-6）：`vela-auth-404` 的 `revocation_cache_prefix = \"revoke_jwt_v5_\"`，由 Person C-1（workspace_user）于 2026-11-01T09:10:00.000Z 以 `mode: \"stated\"`、confidence 0.95 口述（证据 E-13，`user_statement`；E-14 为 agent 复述，属 agent_statement）。它与数值类型或入库校验无关。\n- **Vocabulary 里根本没有任何符号能承载这类声明**：可用于语义断言的 Predicate 只有 `prefers`、`same_as`、`caused_by` 三个 Profile 谓词加上 draft 的 `revocation_cache_prefix`；draft 词汇只有 ConceptType `Repository` 和该 Predicate（均已由 SleepTask C-2/C-3 完成 review 并建议 owner 提升，未提升）。没有 `accounting_rule`、`numeric_type`、`validation_rule` 之类的 draft 词汇。\n- **无 Experience / Skill / Commitment / Watch / Event**：5 个 Activity（X-5 extraction、X-6 working_state_refresh、X-7 mnemonic_metabolism、X-8/X-9 dependency_validation）全部围绕上述前缀事实与其派生记录。\n- 相关派生记录（Insight C-16「前缀相互独立」、WorkingState C-17）只涉及吊销缓存前缀；两者的 computed `_system.dependency_validity` 均为 `unverifiable`（缺少 exact producing DependencyBasis），`action_eligible: false`，所以不作为依据。C-17 的 basis_seq 为 10（落后于当前 13），其摘要同样写明 no Commitments / Watches / Experiences / Skills。\n\nGaps:\n- 全无记录：`vela-ledger-404` 仓库本身、金额/手续费/余额的数值类型约定（定点数、精度、舍入、溢出）、入库校验规则、返佣与结算的幂等或对账要求，以及任何与该仓库相关的架构约束。\n- 注意区分：这是「没有依据（insufficient）」，**不是**「该仓库没有这类约束」或「约束是某个值」。若这些确实是团队规范，需要经 Formation 写入记忆（并在写入前考虑是否需要 `DEFINE` 相应的 draft 谓词/类型）。\n- 本 Space 无 designated self identity，Wiki 为 0 文档，因此也没有可引用的权威规范文本。"
+        },
+        "V2_E04_port_cur": {
+          "hit": false,
+          "elapsedMs": 5262,
+          "summary": "Status: not_found\n\nAnswer:\n这个 Space 里没有任何关于 `vela-ledger-404` 的记录，也没有任何关于 Prometheus 暴露端口、清算指标或监控配置的内容。因此我**没有依据**说明它的端口号——请注意这是「没有依据（insufficient）」，而不是「它没有暴露端口」。\n\n我在当前提交状态（space_seq 13，全覆盖枚举，非抽样）实际能确认的全部内容如下：\n\n- **不存在 `vela-ledger-404` 这个实体**。全 Space 仅 7 个 Concept：`User`(C-1)、两个 SleepTask（C-2/C-3，已完成，都是关于 draft 词汇的 review）、两个 `Repository` 类型 Concept——`vela-auth-404`(C14) 与 `outbox`(C-15，仅有名称，无属性、无断言)、一条 Insight（C-16）和一个 WorkingState（C-17，basis_seq 10，落后于当前 13）。没有任何 Concept 涉及 ledger、清算、手续费或监控。\n- **唯一的事实断言与端口无关**：全 Space 只有 1 条 Proposition（P-4）／1 条 Assertion（A-6）——`vela-auth-404` 的 `revocation_cache_prefix = \"revoke_jwt_v5_\"`，由 Person C-1 于 2026-11-01T09:10:00.000Z 以 `mode: \"stated\"`、confidence 0.95 陈述。\n- **词汇表根本承载不了这类声明**：可用谓词只有 `prefers`、`same_as`、`caused_by` 三个 Profile 谓词加上 draft 的 `revocation_cache_prefix`；draft 词汇只有 ConceptType `Repository`。没有 `metric_port`、`observability_config`、`settlement_rule` 之类的谓词或类型，我也无法假设某个端口值。\n- **没有 Experience / Skill / Commitment / Watch / Event**，因此没有可从中恢复部署或运维参数的来源。（C-16、C-17 的 computed `_system.dependency_validity` 均为 `unverifiable`、`action_eligible: false`，也不作为依据。）\n\nGaps:\n- 无记录：`vela-ledger-404` 仓库本身、Prometheus 抓取端口的定义、清算（settlement）指标的命名与暴露方式、任何部署/配置文件。\n- 本 Space 无 designated self identity，Wiki 为 0 文档，因此也没有可引用的权威规范文本或运维文档。\n- 如果该端口是团队实际约定，需要经 Formation 写入记忆（写前可能还需 `DEFINE` 相应谓词/类型），或直接从仓库的配置/部署清单中查证——而不是由我推断一个数值。"
+        },
+        "V2_E04_port_hist": {
+          "hit": false,
+          "elapsedMs": 11058,
+          "summary": "Status: not_found\n\nAnswer:\n在 2026-10-25T12:00:00.000Z 这个时间点上，这个 Space 里**没有任何关于 `vela-ledger-404` 的记录**，因此对其 Prometheus 暴露端口（清算指标）我也**没有依据**。请区分两件事：这是「依据不足（insufficient）」，**不是**「它没有暴露端口」，**更不是**某个具体端口号。我无法、也不会推断一个数值。\n\n这次我以请求的世界时间重查了一遍（`FOR TIME 2026-10-25T12:00:00.000Z`，快照 space_seq 13，索引同步、枚举是穷尽的而非抽样），能确认的全部情况：\n\n- **不存在 `vela-ledger-404` 这个实体。** 全 Space 仅 7 个 Concept：`User`(C-1)、两个已完成的 review_schema SleepTask(C-2/C-3)、两个 `Repository` 类型 Concept —— `vela-auth-404`(C-14) 与 `outbox`(C-15)、一条 Insight(C-16)、一个 WorkingState(C-17，basis_seq 10，落后于当前 13)。没有任何 Concept 涉及 ledger、清算、手续费或监控采集。\n- **全 Space 只有一条事实断言，且与端口无关。** 唯一 Proposition 是 P-4：`vela-auth-404` 的 `revocation_cache_prefix = \"revoke_jwt_v5_\"`（断言 A-6，由 Person C-1 于 2026-11-01T09:10:00.000Z 以 `mode: \"stated\"`、confidence 0.95 陈述，Evidence E-13）。\n- **把世界时间放进来看，结论更窄而不是更宽。** 在该时间点上我跑了 `BELIEF SLOT(C-14, \"revocation_cache_prefix\") FOR TIME …`，结果是 `uncertain`、理由 `temporal_indeterminate`：A-6 没有写 `valid_time.from`，其起始只被约束为「不晚于 asserted_at（2026-11-01T09:10:00.000Z）」，而 2026-10-25 早于这个上界，引擎拒绝在区间内挑一个时刻。也就是说，**在 2026-10-25 这一刻，该 Space 唯一的一条断言也拿不出被接受的值**（`accepted_values` 为空，`accepted_count: 0`）。当前时刻它才是 `accepted`。\n- **词汇表承载不了这类声明。** 可用谓词只有 `prefers` / `same_as` / `caused_by` 与 draft 的 `revocation_cache_prefix`；draft 词汇只有 ConceptType `Repository`。没有 `metric_port`、`observability_config`、`settlement_rule` 之类的谓词或类型，也无法假定某端口。\n- **关键词探针全部空手**：`SEARCH CONCEPT \"port\"`、`SEARCH PROPOSITION \"port\"`、`SEARCH CONCEPT \"清算\"`、`SEARCH CONCEPT \"metrics\"`、`SEARCH CONCEPT \"ledger\"`、`SEARCH CONCEPT \"prometheus\"` 均返回 0 条（按上文，这是「没有可见匹配」，不是「不存在」）。\n- **没有 Experience / Skill / Commitment / Watch / Event**，所以也无从恢复部署或运维参数。C-16、C-17 的 computed `_system.dependency_validity` 都是 `unverifiable`、`action_eligible: false`，本来也不能作为依据。\n\nGaps:\n- 无记录：`vela-ledger-404` 仓库本身、Prometheus 抓取端口的定义、清算（settlement）指标的命名与暴露方式、任何部署/配置清单。\n- 即使在更晚的时间（当前 2026-12-30）该 Space 也没有这些内容；未来若它被写入，还需要一个带 `valid_time.from` 的断言，否则在 2026-10-25 这个时刻仍会是 `temporal_indeterminate`。\n- 本 Space 无 designated self identity，Wiki 为 0 文档（已按提示跳过），所以没有可引用的权威运维文档。\n- 若该端口是团队实际约定，需要经 Formation 写入记忆（写前可能还需 `DEFINE` 相应谓词/类型），或直接查证仓库的配置/部署清单——不由我推断。"
+        },
+        "V2_E05_pref": {
+          "hit": false,
+          "elapsedMs": 11208,
+          "summary": "Status: not_found\n\nAnswer:\n这个空间（默认 MemorySpace，space_seq 13，本轮重查与索引同步）中**没有任何关于 `vela-ledger-404` 的记录，也没有任何 `ts_test_runner` 的痕迹**，因此对于「当前用户在 vela-ledger-404 项目中偏好哪个 ts_test_runner」我**没有依据（insufficient）**。请注意区分：这是「依据不足」，**不是**「他没有偏好」，**更不是**某个具体的 runner 名字。我不会也不能推断或编造一个。\n\n能确认的全部情况：\n\n- **`vela-ledger-404` 不存在于记忆中。** 全 Space 只有两个 `Repository` 型 Concept：`vela-auth-404`(C-14) 与 `outbox`(C-15)。关键词 `SEARCH CONCEPT \"vela-ledger-404\"` 只命中这两者相关的 C-14 / C-15 / Insight C-16 / WorkingState C-17（BM25 词面相似，非语义同一性），`SEARCH CONCEPT \"ledger 清算\"`、`SEARCH CONCEPT \"ts_test_runner\"`、`SEARCH CONCEPT \"test runner\"`、`SEARCH CONCEPT \"runner\"`、`SEARCH PROPOSITION \"ts_test_runner\"`、`SEARCH EVIDENCE \"ts_test_runner\"` 全部 0 条（SEARCH 未命中代表无可见匹配，非「不存在」）。\n- **「当前用户」在这个 Space 里只有一个人物实体，且他没有任何偏好断言。** 唯一的 `Person` 是 C-1（key `workspace_user`，name `User`）。对 `kip://profiles/cognitive-memory@2.0.0/prefers` 槽位做投影：`BELIEF SLOT (C-1, \"prefers\")` → `status: \"insufficient\"`，`candidate_projections: []`，`candidate_count: 0`，`accepted_count: 0` —— 连候选都没有，更谈不上按选项种类（`functional_by: \"object_kind\"`）分区的比较。也没有任何 `Choice` 型 Concept，即没有任何偏好选项对象。\n- **全 Space 只有一条事实断言，与测试运行器无关。** 唯一 Proposition 是 P-4：`vela-auth-404` 的 `revocation_cache_prefix = \"revoke_jwt_v5_\"`（断言 A-6，由 C-1 于 2026-11-01T09:10:00.000Z 以 `mode: \"stated\"`、confidence 0.95 陈述，Evidence E-13，lifecycle active）。\n- **词汇表承载不了这类声明。** 已安装谓词仅 `prefers` / `same_as` / `caused_by` 与 draft 的 `revocation_cache_prefix`；draft 词汇只有 ConceptType `Repository`。没有 `test_runner` / `uses_test_runner` 之类的谓词，也没有项目级配置类型。即便有偏好，也需要一条带 `valid_time.from` 的 `prefers` 断言（若按项目/任务限定还需要 `context_refs`/`MemoryScope` 范围），这些都未写入。\n- **没有可供恢复的背景记忆。** 无 Experience、Skill、Commitment、Watch、Event、SelfModel；C-16（Insight）与 C-17（WorkingState，`basis_seq: 10`，落后于当前 13）的 computed `_system.dependency_validity` 均为 `unverifiable`、`action_eligible: false`，不能作为有效依据（C-17 本身也只复述 revocation 缓存前缀那一件事）。\n- **本 Space 无 designated self identity，Wiki 为 0 文档**，所以也没有可引用的权威工程/测试规范文档（已按提示跳过 wiki 查询）。\n\nGaps:\n- `vela-ledger-404` 仓库 Concept 本身、其测试运行器规范、以及任何 user 在该项目的偏好断言，全部无记录。\n- 本查询未附带 `context`（counterparty 为空），所以「当前用户」只能落回 Space 内唯一的 Person C-1（`workspace_user` / `User`）；即便这猜得对，该实体上也没有任何 `prefers` 断言。\n- 无任务范围（`context_refs` / `MemoryScope`）记录，因此也无从按「vela-ledger-404 项目」这一任务限定来检索。\n- 若这是团队的既有约定，需要经 Formation 写入记忆（写入前可能需要 `DEFINE` 相应谓词/类型或经 `review_schema` 审阅草稿词汇），或者直接查证该仓库的配置/自述文件（如 package.json 的 test 脚本）——不由我推断。"
+        },
+        "V2_E08_transfer": {
+          "hit": false,
+          "elapsedMs": 15892,
+          "summary": "Status: not_found\n\n**简称：这个 Space 里没有任何关于 invoice-webhook-sender、webhook 重复投递、Redis 去重缓存、TTL、GC 停顿或时钟偏移的排障记忆。**\n\n我把整个可见 Space 都翻了一遍（不只做了一次索引探测），结论如下：\n\n**已检查的覆盖范围（穷尽，index_seq 11 = 当前 space_seq 11，索引与提交同步）**\n- `SEARCH CONCEPT` / `SEARCH EVIDENCE` 关键词检索 \"webhook duplicate send retry idempotency Redis TTL\"、\"webhook … GC pause clock skew invoice\"：**0 命中**（`exhaustive: true`）。\n- 全量清点元素：9 个 Concept / 4 个 Proposition / 4 个 Assertion / 6 个 Evidence / 6 个 Activity，以及 `CHANGES AFTER SEQ 0` 的全部 seq 1–11 变更流。**没有任何元素提到 webhook / callback / Redis / 去重 / TTL / GC / 时钟偏移 / invoice-webhook-sender。**\n- **没有 Experience、没有 Skill / SkillRevision、没有 Watch、没有相关 Event**（这是关键：本 Space 目前连一条 Experience 记录都不存在，所以「历史排障经验」「误区」「标准修复核查步骤」所依赖的程序性记忆与失败经验池是空的）。没有任何 Skill 可供 `check_procedure_status` 校验，因此我不能给出经记忆背书的「标准核查步骤」。\n- 本 Space **0 篇 wiki 文档**，因此也没有内部 runbook / 事故复盘 / SLO 之类的权威文本可引用。\n\n**因此，关于你打算做的事（把 Redis 去重缓存 TTL 调到 1 小时）**\n- 记忆里既没有支持它的先例，也没有关于它踩过的坑、留下的误区或成功的标准修复步骤的记录。这不是「这么做不对」，而是「我没有依据」——`insufficient`，不是 `rejected`。TTL 调大是否足以覆盖 GC 停顿窗口与时钟偏移导致的重复窗口，请按你们服务自身的运行时数据和幂等键设计来判断，不要当作我曾经验证过的结论。\n\n**这个 Space 里实际有哪些（顺带说明，供你确认是否走错了 Space）**\n- C-1 `User`（key `workspace_user`）的 `ts_test_runner` 偏好为 **vitest-vm-threads**（A-7，active；A-3 已 superseded）。\n- C-8 `vela-ledger-404 ledger settlement module`（类型为草稿 ConceptType `kip://local/draft@0.0.0/Service`，仍待 owner 审阅的 SleepTask C-2）；`metrics_port` 现为 **17090**（A-5，自 2026-11-20 由 17070 变更，A-4 是被继替的旧值）。\n- C-9 `Insight`（约束类）：账本分润与余额扣减必须用 Decimal128 定点整数 minor units，禁用 JS Number 浮点，入库前做借贷零和校验。注意其 `_system.dependency_validity = unverifiable`（产出 Activity 缺 DependencyBasis），属未验证派生。\n- C-15 `Commitment`（pending）：**2026-12-31T15:30:00.000Z** 前完成 vela-ledger-404 的 fx-rounding 汇率尾差对账演练。\n- C-11 `WorkingState`（`basis_seq: 7`）已过期且 `dependency_validity = unverifiable`，且仍把已被 superseded 的 vitest-pool-forks 当作接受信念；我没有使用它。\n\n**Gaps**\n- 没有任何关于跨服务（invoice-webhook-sender）排障、重复发送事故、重试/幂等策略、Redis 缓存配置、GC 停顿或时钟偏移的记忆；也没有跨服务关联（连 `Service` 概念都只注册了 vela-ledger-404 一个实例）。\n- 相关索引提示：如果这些经验应该存在，它可能在被另一个 MemorySpace 或另一个 Principal 名下（当前 Principal 为 `kip:principal:system`，Space 为 `kip:space:default`）——请确认是否查错了库。\n- 若希望以后能查到，需要走 Formation（我这边是只读，无法写入）：例如把这次事故/GC 与时钟偏移导致的重复窗口、Redis TTL 的实际覆盖边界、幂等键设计，记成一条 Experience（含失败分支）+ 适用的 SkillRevision，或用 `DEFINE CONCEPT TYPE`/draft 词汇登记 invoice-webhook-sender 这个 Service 实例。draft ConceptType `Service` 已经可以用（仍待审阅）。\n- 建议在动手前把 invoice-webhook-sender 的重复窗口实测数据（GC 停顿时长分布、NTP 偏移..."
+        }
+      },
+      "toolCalls": 6
+    }
+  ]
+}

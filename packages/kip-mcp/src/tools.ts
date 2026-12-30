@@ -95,7 +95,7 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'recall',
     description:
-      'Read-only KIP 2.0 memory recall. Provide `query` for open search, `target_ref` for an entity briefing or handle expansion, or `mode: "attention"` to poll attention without a query. In resume mode supply a query or target_ref. Outstanding processing receipts are included in `after`.',
+      'Read-only KIP 2.0 memory recall. Provide `query` for open search, `target_ref` for a deterministic entity briefing or handle expansion, `mode: "resume"` (without `query` or `target_ref`) for a deterministic model-free task/session resume briefing with raised attention, or `mode: "attention"` to poll attention without a query. Outstanding processing receipts are included in `after`.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -104,7 +104,8 @@ export const MEMORY_INTERFACE_TOOLS: readonly McpToolDefinition[] = [
           type: 'string',
           minLength: 1,
           maxLength: 4096,
-          description: 'Question or retrieval intent. Provide query, target_ref, or mode "attention".'
+          description:
+            'Question or retrieval intent. Provide query, target_ref, or mode "resume" / "attention".'
         },
         target_ref: {
           type: 'string',

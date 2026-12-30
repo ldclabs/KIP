@@ -33,6 +33,37 @@ const BLOCKED_SPACE_IDS = new Set([
 ])
 
 let cachedModules = null
+let cachedMemorySession = null
+
+/**
+ * Lightweight loader for hooks (`session-start.mjs`, `stop-observe.mjs`) that only
+ * need `MemorySession` without loading the full KIP parser, Ajv validator, or MCP SDK.
+ */
+export async function loadMemorySession() {
+  if (cachedMemorySession) return cachedMemorySession
+  const vendorSession = path.join(
+    PLUGIN_ROOT,
+    'vendor',
+    'node_modules',
+    '@ldclabs',
+    'kip-lang',
+    'dist',
+    'memory-session.js'
+  )
+  const repoSession = path.resolve(
+    PLUGIN_ROOT,
+    '..',
+    '..',
+    'packages',
+    'kip-lang',
+    'dist',
+    'memory-session.js'
+  )
+  const sessionPath = existsSync(vendorSession) ? vendorSession : repoSession
+  const { MemorySession } = await import(pathToFileURL(sessionPath).href)
+  cachedMemorySession = MemorySession
+  return MemorySession
+}
 
 /**
  * Resolves @ldclabs/kip-lang and @ldclabs/kip-mcp from either the installed
@@ -630,66 +661,9 @@ export async function fetchFormationStatus(baseUrl, spaceId, apiKey, timeoutMs =
   }
 }
 
-export async function queryReadonlyKip(baseUrl, spaceId, command, apiKey, timeoutMs = 2000) {
-  const enc = encodeURIComponent(spaceId)
-  try {
-    const res = await fetch(`${baseUrl}/v1/${enc}/execute_kip_readonly`, {
-      method: 'POST',
-      headers: buildHeaders(apiKey, true),
-      body: JSON.stringify({ command }),
-      signal: AbortSignal.timeout(timeoutMs)
-    })
-    if (!res.ok) return []
-    const body = await res.json().catch(() => null)
-    if (!body || body.status === 'failed') return []
-    const first = Array.isArray(body.results) ? body.results[0] : null
-    if (first && first.status === 'succeeded' && Array.isArray(first.result)) {
-      return first.result
-    }
-    return Array.isArray(body.result) ? body.result : []
-  } catch {
-    return []
-  }
-}
-
 /**
- * Executes multiple read-only KIP operations in one HTTP round-trip (`execution.mode = "independent"`).
- * Returns an array of per-operation result arrays (empty array for any failed operation).
- */
-export async function queryReadonlyKipBatch(
-  baseUrl,
-  spaceId,
-  operations,
-  apiKey,
-  timeoutMs = 2500
-) {
-  if (!Array.isArray(operations) || operations.length === 0) return []
-  const enc = encodeURIComponent(spaceId)
-  try {
-    const res = await fetch(`${baseUrl}/v1/${enc}/execute_kip_readonly`, {
-      method: 'POST',
-      headers: buildHeaders(apiKey, true),
-      body: JSON.stringify({
-        operations,
-        execution: { mode: 'independent' }
-      }),
-      signal: AbortSignal.timeout(timeoutMs)
-    })
-    if (!res.ok) return operations.map(() => [])
-    const body = await res.json().catch(() => null)
-    const results = Array.isArray(body?.results) ? body.results : []
-    return operations.map((_, idx) => {
-      const entry = results[idx]
-      return entry?.status === 'succeeded' && Array.isArray(entry.result) ? entry.result : []
-    })
-  } catch {
-    return operations.map(() => [])
-  }
-}
-
-/**
- * Mirrors anda_brain's ResolvedScope::admits semantics for Concept rows read
- * via execute_kip_readonly so task-scoped Concepts never leak across tasks.
+ * Mirrors anda_brain's ResolvedScope::admits semantics for Concept rows so
+ * task-scoped Concepts never leak across tasks in host scope checks.
  */
 export function conceptAdmittedInScope(row, scope = {}, scopeHandleById = new Map()) {
   const facets = row?.facets && typeof row.facets === 'object' ? row.facets : null
@@ -1226,6 +1200,7 @@ export function extractTranscriptTurns(transcriptPath, cursorState = null, first
 
 const EMPTY_SUMMARY_RE =
   /^(?:no (?:relevant |recorded )?(?:memories|memory|information|records|facts|items|results|prior context|active)|nothing (?:found|to report|recalled)|0 attention item\(s\) raised|empty|none\.?)/i
+const REDUNDANT_SUMMARY_RE = /^(?:-\s|scoped resume briefing\b)/i
 
 function renderItemLine(item, maxItemTokens = 76) {
   if (!item || typeof item !== 'object') return ''
@@ -1290,7 +1265,9 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, notes = [], m
   ]
   const rawSummary = typeof resumeResult?.summary === 'string' ? resumeResult.summary.trim() : ''
   const usefulSummary =
-    rawSummary.length > 0 && (resumeItems.length > 0 || !EMPTY_SUMMARY_RE.test(rawSummary))
+    rawSummary.length > 0 &&
+    !EMPTY_SUMMARY_RE.test(rawSummary) &&
+    !(resumeItems.length > 0 && REDUNDANT_SUMMARY_RE.test(rawSummary))
       ? rawSummary.replace(/\s+/g, ' ')
       : ''
 

@@ -46,6 +46,13 @@ deduplicated `BELIEF SLOT` `accepted_values`, and deciding-rule `prevailed_over`
 attribution (495 cases in 31 fixtures total, all verified by both engines at
 anda-db `01c8e47`: the Rust Nexus passes all 495, and kip-do in workerd passes
 493 and skips the two cases requiring Capsule import).
+`host-boundaries.json` adds 10 cases closing the remaining host-authenticated
+engine boundaries (`EXPORT CAPSULE` `space_seq` invariance, cross-Principal
+exposure-log erasure on `PURGE`, and a Principal holding only `propose_schema`
+authorized for `DEFINE` while denied `promote_draft` and cognitive writes), and
+`kip-do` implements `capsule_import` and `PREVIEW IMPORT CAPSULE` — bringing the
+suite to 505 cases in 32 fixtures, all 505 passing with zero skips on both the
+Rust Nexus and `kip-do` in workerd.
 
 ## Case shape
 
@@ -54,10 +61,12 @@ anda-db `01c8e47`: the Rust Nexus passes all 495, and kip-do in workerd passes
   "name": "core-truth-neutrality",
   "description": "why these cases exist",
   "packages": [ /* extra Schema Package artifacts, installed and activated */ ],
+  "principals": [ /* optional host Principals and Grants seeded before setup */ ],
   "setup":    [ "MUTATE { ... }" ],
   "cases": [
     {
       "name": "...",
+      "principal": "kip:principal:...", // optional authenticated host Principal
       "command": "FIND(?x) WHERE { ... }",
       "params":  {"p": "..."},          // optional request parameters
       "envelope": {},                   // optional extra request members
@@ -95,8 +104,9 @@ digest.
 ```js
 export default {
   async describe() { /* {kind: 'engine'|'model', name, version, capabilities, control_actions?} */ },
-  async resetSpace({ name, packages }) { /* fresh isolated Space, Profile + packages active */ },
-  async execute(request) { /* send the KIP request; return the raw response envelope */ },
+  async resetSpace({ name, packages, principals }) { /* fresh isolated Space, Profile + packages + Grants active */ },
+  async execute(request, options) { /* send the KIP request (under options?.principal when set); return the raw response envelope */ },
+  async recordExposures({ entries, principal }) { /* optional host exposure recording for exposure_log fixtures */ },
   elementIdTag(value) { /* optional: 'C' for a Concept id, ..., or null when not an id */ }
 }
 ```

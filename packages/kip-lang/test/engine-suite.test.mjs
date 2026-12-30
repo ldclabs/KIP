@@ -31,11 +31,30 @@ test('engine suite: every setup and case command is current KIP syntax or a sche
   const validateReq = ajv.getSchema('urn:kip:2.0:schema:request')
 
   for (const fixture of fixtures) {
+    const declaredPrincipals = new Set((fixture.principals ?? []).map(p => {
+      assert.equal(typeof p.principal_id, 'string', `${fixture.name} principal_id`)
+      assert.ok(Array.isArray(p.actions) && p.actions.length > 0, `${fixture.name} principal actions`)
+      return p.principal_id
+    }))
     for (const setup of fixture.setup ?? []) {
+      if (typeof setup === 'object' && setup !== null && Array.isArray(setup.record_exposures)) {
+        assert.ok(setup.record_exposures.length > 0, `${fixture.name} record_exposures`)
+        if (setup.principal !== undefined) assert.ok(declaredPrincipals.has(setup.principal), `${fixture.name} setup principal`)
+        for (const entry of setup.record_exposures) {
+          assert.equal(typeof entry.element_id, 'string', `${fixture.name} exposure element_id`)
+          assert.ok(['retrieved', 'used'].includes(entry.exposure), `${fixture.name} exposure kind`)
+          assert.ok(entry.snapshot_seq !== undefined, `${fixture.name} exposure snapshot_seq`)
+        }
+        continue
+      }
+      if (typeof setup === 'object' && setup?.principal !== undefined) {
+        assert.ok(declaredPrincipals.has(setup.principal), `${fixture.name} setup principal`)
+      }
       const errors = parse(typeof setup === 'string' ? setup : setup.command).diagnostics.filter(d => d.severity === 'error')
       assert.deepEqual(errors.map(e => e.message), [], `${fixture.name} setup`)
     }
     for (const c of fixture.cases) {
+      if (c.principal !== undefined) assert.ok(declaredPrincipals.has(c.principal), `${fixture.name}: ${c.name} principal`)
       if (SYNTAX.has(c.expect?.error)) continue
       // A case is one single operation (command | ast | control) or one batch, never both.
       const hasSingle = [c.command, c.ast, c.control].filter(v => v !== undefined).length === 1
@@ -209,7 +228,12 @@ test('engine suite: the runner passes a faithful engine and fails a wrong one', 
       describe: async () => ({ kind: 'model', name: 'scripted', version: '1', capabilities: [] }),
       resetSpace: async ({ name }) => {
         const fixture = fixtures.find(f => f.name === name)
-        queue = [...(fixture.setup ?? []).map(step => typeof step === 'string' ? null : { setup: step }), ...fixture.cases]
+        queue = [
+          ...(fixture.setup ?? [])
+            .filter(step => typeof step === 'string' || step.command !== undefined)
+            .map(step => typeof step === 'string' ? null : { setup: step }),
+          ...fixture.cases
+        ]
       },
       execute: async () => {
         const c = queue.shift()
@@ -403,4 +427,61 @@ test('engine suite: partial control_operations adapters skip unserved CONTROL ac
   }, [{ name: 'broken-control', cases: controlCases.filter(c => c.control.action === 'read_exposures') }])
   assert.equal(brokenReport.overall_status, 'FAIL')
   assert.equal(brokenReport.summary.fail, 1)
+})
+
+test('engine suite: host principals and record_exposures setup bind captured parameters and route sessions', async () => {
+  const hostBoundaries = fixtures.find(f => f.name === 'host-boundaries')
+  assert.ok(hostBoundaries)
+  const seenPrincipals = []
+  const recordedExposures = []
+  const report = await runEngineSuite({
+    describe: async () => ({
+      kind: 'engine',
+      name: 'host-seam',
+      version: '1',
+      capabilities: ['capsule_export', 'exposure_log', 'change_stream', 'control_operations', 'draft_vocabulary'],
+      control_actions: ['read_exposures', 'promote_draft']
+    }),
+    resetSpace: async ({ principals }) => {
+      assert.equal(principals.length, 3)
+    },
+    recordExposures: async ({ entries, principal }) => {
+      recordedExposures.push({ entries, principal })
+    },
+    execute: async (req, opts) => {
+      seenPrincipals.push(opts?.principal ?? null)
+      const op = req.operations[0]
+      if (op.command?.startsWith('MUTATE')) return succeeded(null)
+      if (op.command?.startsWith('FIND(?a.id')) return succeeded([['C-1', 'C-2', 'C-3']])
+      if (op.command === 'DESCRIBE PRIMER') return succeeded({ space: { seq: 4 } })
+      if (op.command?.startsWith('EXPORT CAPSULE')) {
+        return succeeded({ format: 'KIP-Cognitive-Capsule', payload: { manifest: { kind: 'snapshot', closure: 'referential' } } })
+      }
+      if (op.command?.startsWith('FIND(COUNT(?b))')) return succeeded([1])
+      if (op.command?.startsWith('CHANGES AFTER SEQ')) return succeeded([])
+      if (op.control?.action === 'read_exposures') {
+        return succeeded({
+          cursor: null,
+          next_cursor: null,
+          entries: recordedExposures.map(r => ({
+            principal_id: r.principal,
+            exposure: r.entries[0].exposure,
+            recall_ref: r.entries[0].recall_ref
+          }))
+        })
+      }
+      if (op.command?.startsWith('PURGE')) {
+        recordedExposures.length = 0
+        return succeeded(null)
+      }
+      if (opts?.principal === 'kip:principal:proposer_only' && op.command?.startsWith('DEFINE PREDICATE')) {
+        return succeeded({ ref: 'kip://local/draft@0.0.0/draft_proposed_rel' })
+      }
+      return failed('NotAuthorized')
+    }
+  }, [hostBoundaries])
+  assert.equal(report.overall_status, 'PASS', JSON.stringify(report.tests.filter(t => t.status !== 'PASS')))
+  assert.equal(report.summary.pass, hostBoundaries.cases.length)
+  assert.ok(seenPrincipals.includes('kip:principal:proposer_only'))
+  assert.ok(seenPrincipals.includes('kip:principal:reader_one'))
 })

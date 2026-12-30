@@ -287,28 +287,29 @@ test('Stop leaves out the turn in which forget ran', async () => {
   await brain.close()
 })
 
-test('SessionStart shows attention first and marks as read only what it showed', async () => {
-  const rows = Array.from({ length: 10 }, (_, i) => ({
-    id: `C-${i + 1}`,
-    schema_ref: 'kip://profiles/cognitive-memory@2.0.0/Insight',
-    attributes: { insight_class: 'constraint', summary: `rule ${i + 1} ${'with a long reason '.repeat(9)}` },
-    _system: {
-      state: 'active',
-      space_seq: 100 - i,
-      dependency_validity: { status: i === 0 ? 'needs_review' : 'current' }
-    }
+test('SessionStart calls portable recall({ mode: "resume" }), shows attention first, and marks as read only what it showed', async () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    ref: `basis-1:${i}`,
+    role: 'constraint',
+    epistemic_status: i === 0 ? 'uncertain' : 'accepted',
+    text: `Constraint: rule ${i + 1} ${'with a long reason '.repeat(9)}`
   }))
   let attention = []
+  let sawPrivateReadonlyBackdoor = false
   const brain = await mockBrain({
-    execute_kip_readonly: () => ({
-      body: { results: [[], rows, [], [], [], [], [], []].map((result) => ({ status: 'succeeded', result })) }
-    }),
-    memory: (body) => ({
-      body: {
-        status: 'succeeded',
-        result: { items: [], attention, attention_cursor: 'cursor-2', after: [], coverage: {} }
+    execute_kip_readonly: () => {
+      sawPrivateReadonlyBackdoor = true
+      return { http: 500, body: { error: { message: 'execute_kip_readonly must never be called' } } }
+    },
+    memory: (body, { seen }) => {
+      seen.recalls.push(body)
+      return {
+        body: {
+          status: 'succeeded',
+          result: { summary: '', items, attention, attention_cursor: 'cursor-2', after: [], coverage: {} }
+        }
       }
-    })
+    }
   })
   const start = async () => {
     const dir = tmp('attention')
@@ -318,13 +319,18 @@ test('SessionStart shows attention first and marks as read only what it showed',
   }
   attention = [{ ref: 'C-90', kind: 'commitment_due', summary: 'rotate the signing key today' }]
   const all = await start()
+  assert.equal(sawPrivateReadonlyBackdoor, false, 'SessionStart must never call private /execute_kip_readonly')
+  assert.equal(brain.seen.recalls[0].input.mode, 'resume')
+  assert.equal(brain.seen.recalls[0].input.query, undefined)
+  assert.equal(brain.seen.recalls[0].input.target_ref, undefined)
   assert.match(all.text, /Attention:\n- rotate the signing key today \(C-90\)\nActive context:\n/)
-  assert.match(all.text, /- \[constraint\|needs_review\] Constraint: rule 1 /)
+  assert.match(all.text, /- \[constraint\|uncertain\] Constraint: rule 1 /)
   assert.match(all.text, /- \[constraint\] Constraint: rule 2 /)
   assert.equal(all.cursor, 'cursor-2')
 
   attention = Array.from({ length: 9 }, (_, i) => ({ ref: `C-9${i}`, summary: `due ${i} ${'details '.repeat(30)}` }))
   const some = await start()
+  assert.equal(sawPrivateReadonlyBackdoor, false)
   assert.match(some.text, /\(\d more: call recall with mode "attention"\)\nActive context:\n/)
   assert.equal(some.cursor, undefined)
   await brain.close()

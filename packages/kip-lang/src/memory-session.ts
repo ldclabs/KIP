@@ -406,8 +406,8 @@ export class MemorySession {
     if (input.detail !== undefined && !VALID_RECALL_DETAILS.has(input.detail)) {
       throw new RangeError('invalid recall detail')
     }
-    if (!input.query && !input.target_ref && input.mode !== 'attention') {
-      throw new RangeError('recall needs a query, a target_ref or mode "attention"')
+    if (!input.query && !input.target_ref && input.mode !== 'attention' && input.mode !== 'resume') {
+      throw new RangeError('recall needs a query, a target_ref, or mode "attention" or "resume"')
     }
     for (const field of ['query', 'goal', 'context'] as const) {
       if (input[field] !== undefined && !isText(input[field], 4096)) throw new RangeError(`invalid recall ${field}`)

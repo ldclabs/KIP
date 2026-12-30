@@ -71,14 +71,15 @@ Brain 可以嵌入在执行动作的智能体中、使用专职模型实现、�
 | 意图 (Intent) | 输入 (Input) | 效果 (Effect) |
 | --- | --- | --- |
 | `observe` | source_ref | 捕获并解析源数据，准入有用记忆，或显式保留/延期/跳过 |
-| `recall` | query 或 target_ref；可选 mode、context、after 与预算 | 读取受限的任务简报，展开早期结果的证据，或提取注意力事项 |
+| `recall` | query、target_ref 或 mode `resume` / `attention`；可选 mode、context、after 与预算 | 读取受限的任务简报，恢复限定范围的任务状态，展开早期结果的证据，或提取注意力事项 |
 | `revise` | source_ref；可选 target_ref 与 change_kind | 使用新 Assertion 和适当区间记录更正、现实世界变迁或录入修复 |
 | `feedback` | source_ref；可选 decision_ref/attempt_ref | 保留带有实际来源的反馈；它不会自动成为评级 |
 | `forget` | target_ref 以及 mode `payload_only` 或 `semantic` | 执行有界、受治理的 ErasurePlan 并报告实际覆盖范围 |
 
 **recall.** `mode` 为 `answer`（默认）、`action`、`resume` 或 `attention`。
 
-- `resume` 限定于当前任务范围：全局 WorkingState 在所请求的范围内进行过滤或重建，绝不作为另一个任务的工作上下文提供；且恢复简报必须（MUST）包含自该任务上次注意力游标以来在该范围内引发的注意力事项。
+- `resume` 限定于当前任务范围：全局 WorkingState 在所请求的范围内进行过滤或重建，绝不作为另一个任务的工作上下文提供；且恢复简报必须（MUST）包含自该任务上次注意力游标以来在该范围内引发的注意力事项（及更新后的 `attention_cursor`）。
+- **确定性恢复简报（`mode: "resume"` 且省略 `query` 与 `target_ref`）。** 当 `recall` 请求指定 `mode: "resume"` 且同时省略 `query` 与 `target_ref` 时，适配器必须（MUST）在所请求的 `scope`、`time`（`valid_at` / `as_of_seq`）、`after` 屏障与 `budget.max_output_tokens` 约束下执行确定性、无模型参与的快速恢复简报计划（零规划大模型调用）：汇集经授权且处于作用域内的 `WorkingState`、活跃 `Commitment`（`pending` / `blocked`）、约束与常规 `Insight`、未撤销的 `Skill` 候选（未启用 `memory_learning` 提供已验证地位时标为 `unproven`）与 `SelfModel` 摘要、有界的核心主体 `BELIEF` 终态信念投影（优先外部/人类 `Person` 与 Space 本地/领域实体，其次 `$self`）、依赖有效性警示（`needs_review` / `unverifiable`），以及 `attention_cursor` 之后在作用域内引发的 `attention` 事项，返回带完整 `RecallCoverage` 与保留 `basis_ref` 的有界 `Briefing`。当 `mode: "resume"` 同时提供了 `query` 或 `target_ref` 时，适配器在恢复作用域下回答该查询或实体目标，并依然附带自 `attention_cursor` 以来的作用域内 `attention`。
 - `attention` 返回 Brain 引发的注意力 —— 触发的 Watch（`watch_fired`）与到期的承诺（`commitment_due`），作为 `AttentionItem` 返回 —— 位于请求的 `attention_cursor` 之后，并附带新游标。每个条目均由某次提交引发：`watch_fire` Activity，或记录承诺到期的 `commitment_review` Activity —— 它按承诺与到期时间设键，因此同一到期时间只会引发一次（Profile §5.7、§17）；条目的 `raised_seq` 即为该提交的 `space_seq`。条目按 `(raised_seq, ref)` 顺序投递，游标标记最后投递的条目：一次提交可以引发多个条目，因此一页可能止于某个 `raised_seq` 的中间，下一页从该条目之后继续，而绝不跳过整个序号。游标绝不越过其所在页未返回的条目，空页返回所给的原游标。到期时间的流逝本身不会引发任何事项。主动记忆正是通过此机制在无需推送通道的情况下触达业务智能体；部署环境可以（MAY）额外通过其通告的推送传输协议投递相同条目。注意力召回是只读的：宿主持有游标，且消费条目不会改变记忆中的任何状态。**注意力条目不赋予任何权限**（Profile §5.11）；对其采取行动与任何其他行动一样，必须通过行动网关与 Governance 治理。
 - `input.context` 是调用方提供的瞬态情境，绝非隐式写入。`detail: "evidence"` 在当前 Governance 治理下展开目标；它不是第六种意图，也不修改任何状态。
 - **确定性实体简报（仅传 `target_ref` 而省略 `query`）。** 当处于 `answer` 或 `action` 模式的 `recall` 请求提供实体/Concept 句柄 `target_ref` 且省略 `query`（且 `target_ref` 并非 `continuation_ref` 或既有结果展开句柄）时，适配器必须（MUST）执行确定性、无模型参与的固定简报计划，而非调用自由规划大模型：按时间倒序有界读取并去重涉及 `target_ref` 的双向 Proposition，在当前策略与作用域下计算每条命题的最终 `BELIEF` 投影，读取关联到 `target_ref`（通过 `committed_to`、`owed_to`、`involves`、`mentions`、`about`、`watches`）的已授权结构化记忆产物（`Commitment`、`Event`、`Insight` 与 `Watch`），附带支撑 `Evidence` 引用（并在存在未解析证据时补充限定范围的 `SEARCH EVIDENCE`），并在当前 Governance 治理、完整 `RecallCoverage` 及 `after` 屏障约束下返回有界 `Briefing`。未知或不可见的 `target_ref` 须存在中立地报错（`NotFoundOrNotVisible`）或返回空授权简报，严禁泄露隐藏状态。

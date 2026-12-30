@@ -183,7 +183,7 @@ describe('@ldclabs/kip-mcp server', () => {
     assert.equal(sent[1].input.query, undefined)
     assert.deepEqual(server.sessionSnapshot().outstanding, [])
 
-    // 3. attention recall -> saves cursor and forwards it on the next attention call
+    // 3. attention & query-less resume recall -> saves cursor and forwards it on subsequent attention/resume calls
     await server.handleMessage({
       jsonrpc: '2.0',
       id: 3,
@@ -198,6 +198,17 @@ describe('@ldclabs/kip-mcp server', () => {
       params: { name: 'recall', arguments: { mode: 'attention' } }
     })
     assert.equal(sent[3].input.attention_cursor, 'att:12:act-1')
+    const resumeReply = await server.handleMessage({
+      jsonrpc: '2.0',
+      id: 401,
+      method: 'tools/call',
+      params: { name: 'recall', arguments: { mode: 'resume', detail: 'brief' } }
+    })
+    assert.equal(resumeReply.result.isError, undefined)
+    assert.equal(sent[4].input.mode, 'resume')
+    assert.equal(sent[4].input.query, undefined)
+    assert.equal(sent[4].input.target_ref, undefined)
+    assert.equal(sent[4].input.attention_cursor, 'att:12:act-1')
 
     // 4. revise, feedback, forget
     for (const [id, name, args] of [

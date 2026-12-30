@@ -22,7 +22,7 @@ You interact with a **KIP 2.0 Brain / Cognitive Nexus** — an auditable, truth-
 | Intent | When to use | Key parameters |
 | --- | --- | --- |
 | `observe` | Admit a new host-captured conversation turn, tool output, or document | `source_ref` (or inline `content` when `@ldclabs/kip-mcp` stages automatically) |
-| `recall` | Retrieve facts/constraints, brief a known entity, resume a task, or poll raised attention | `query`, `target_ref` (alone = deterministic entity briefing), `mode` (`answer` / `action` / `resume` / `attention`), `detail` (`brief` / `evidence`) |
+| `recall` | Retrieve facts/constraints, brief a known entity, resume a task/session deterministically, or poll raised attention | `query`, `target_ref` (alone = deterministic entity briefing), `mode` (`answer` / `action` / `resume` [alone = deterministic model-free resume briefing] / `attention`), `detail` (`brief` / `evidence`) |
 | `revise` | Update memory when a claim was wrong, the world changed, or extraction misrecorded | `source_ref` (or inline `content`), `target_ref?`, `change_kind` (`correction` / `world_change` / `misrecorded` / `unspecified`) |
 | `feedback` | Record human or instrumented feedback with its true origin (never self-grade) | `source_ref` (or inline `content`), `decision_ref?`, `attempt_ref?` |
 | `forget` | Run a bounded, governed `ErasurePlan` and inspect real coverage | `target_ref`, `mode` (`payload_only` / `semantic`) |

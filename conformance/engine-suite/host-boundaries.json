@@ -1,0 +1,278 @@
+{
+  "name": "host-boundaries",
+  "description": "Host-authenticated boundary contracts closing the engine-suite coverage gaps: EXPORT CAPSULE binds source.snapshot_seq and allocates no space_seq (CAP-001, Spec §37.6), PURGE erases exposure-log entries recorded across multiple Principals (RT-035, Spec §60.7, §66.8), and a Principal holding only propose_schema may draft Space-local vocabulary via DEFINE while remaining unauthorized for promotion or cognitive writes (GOV-031, SCHEMA-022, SCHEMA-023, Spec §20.16, §29).",
+  "principals": [
+    {
+      "principal_id": "kip:principal:proposer_only",
+      "actions": [
+        "propose_schema"
+      ]
+    },
+    {
+      "principal_id": "kip:principal:reader_one",
+      "actions": [
+        "discover",
+        "read"
+      ]
+    },
+    {
+      "principal_id": "kip:principal:reader_two",
+      "actions": [
+        "discover",
+        "read"
+      ]
+    }
+  ],
+  "setup": [
+    "MUTATE {\n  CREATE CONCEPT ?alice { TYPE \"Person\" NAME \"Alice\" SET FIELDS { key: \"alice\" } }\n  CREATE CONCEPT ?dark { TYPE \"Choice\" NAME \"Dark\" SET FIELDS { key: \"theme:dark\" } SET ATTRIBUTES { kind: \"theme\" } }\n  CREATE CONCEPT ?temp { TYPE \"Person\" NAME \"TempSubject\" SET FIELDS { key: \"temp\" } }\n  CREATE EVIDENCE ?e1 { SET FIELDS { evidence_class: \"user_statement\", payload: \"prefers dark\", observed_at: \"2026-09-01T00:00:00.000Z\" } }\n  ASSERT (?alice, \"prefers\", ?dark) { by: ?alice, mode: \"stated\", at: \"2026-09-01T00:00:00.000Z\", evidence: ?e1 }\n}",
+    {
+      "command": "FIND(?a.id, ?d.id, ?t.id) WHERE { ?a CONCEPT {type: \"Person\", key: \"alice\"} ?d CONCEPT {type: \"Choice\", key: \"theme:dark\"} ?t CONCEPT {type: \"Person\", key: \"temp\"} }",
+      "capture": {
+        "alice": "/0/0",
+        "dark": "/0/1",
+        "temp": "/0/2"
+      }
+    },
+    {
+      "command": "DESCRIBE PRIMER",
+      "capture": {
+        "seq_before_export": "/space/seq"
+      }
+    },
+    {
+      "record_exposures": [
+        {
+          "element_id": ":temp",
+          "exposure": "retrieved",
+          "snapshot_seq": ":seq_before_export",
+          "recall_ref": "recall-reader-one"
+        }
+      ],
+      "principal": "kip:principal:reader_one"
+    },
+    {
+      "record_exposures": [
+        {
+          "element_id": ":temp",
+          "exposure": "retrieved",
+          "snapshot_seq": ":seq_before_export",
+          "recall_ref": "recall-reader-two"
+        }
+      ],
+      "principal": "kip:principal:reader_two"
+    }
+  ],
+  "cases": [
+    {
+      "name": "EXPORT CAPSULE produces a snapshot artifact from the Space",
+      "command": "EXPORT CAPSULE ?p WHERE { ?p PROPOSITION (:alice, \"prefers\", :dark) } WITH {closure: \"referential\"}",
+      "envelope": {
+        "requires": {
+          "capsule_export": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "format": "KIP-Cognitive-Capsule",
+          "payload": {
+            "manifest": {
+              "kind": "snapshot",
+              "closure": "referential"
+            }
+          }
+        }
+      },
+      "vectors": [
+        "CAP-001"
+      ]
+    },
+    {
+      "name": "EXPORT CAPSULE leaves the Space snapshot sequence unchanged",
+      "command": "FIND(COUNT(?b)) WHERE { ?b BELIEF (:alice, \"prefers\", :dark) FILTER(?b.basis.snapshot_seq == :seq_before_export) } FOR TIME \"2026-09-15T00:00:00.000Z\" WITH EPISTEMIC {policy: \"kip:memory-default\", purpose: \"answer_user\"}",
+      "envelope": {
+        "requires": {
+          "capsule_export": true
+        }
+      },
+      "expect": {
+        "result": [
+          1
+        ]
+      },
+      "vectors": [
+        "CAP-001"
+      ]
+    },
+    {
+      "name": "EXPORT CAPSULE and cross-Principal exposures emit zero Change Stream envelopes",
+      "command": "CHANGES AFTER SEQ :seq_before_export",
+      "envelope": {
+        "requires": {
+          "capsule_export": true,
+          "exposure_log": true,
+          "change_stream": true
+        }
+      },
+      "expect": {
+        "result": []
+      },
+      "vectors": [
+        "CAP-001",
+        "RT-035"
+      ]
+    },
+    {
+      "name": "audit log records exposures attributed to multiple distinct Principals",
+      "language": "CONTROL",
+      "control": {
+        "action": "read_exposures",
+        "after_seq": 0,
+        "limit": 10
+      },
+      "envelope": {
+        "requires": {
+          "control_operations": true,
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "entries": [
+            {
+              "principal_id": "kip:principal:reader_one",
+              "exposure": "retrieved",
+              "recall_ref": "recall-reader-one"
+            },
+            {
+              "principal_id": "kip:principal:reader_two",
+              "exposure": "retrieved",
+              "recall_ref": "recall-reader-two"
+            }
+          ]
+        }
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "PURGE erases the target Concept",
+      "command": "PURGE ?t WHERE { ?t CONCEPT {id: :temp} } CONFIRM \"PURGE\"",
+      "envelope": {
+        "requires": {
+          "control_operations": true,
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "operation_statuses": [
+          "succeeded"
+        ]
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "erasing an element erases its exposure records across all Principals",
+      "language": "CONTROL",
+      "control": {
+        "action": "read_exposures",
+        "after_seq": 0,
+        "limit": 10
+      },
+      "envelope": {
+        "requires": {
+          "control_operations": true,
+          "exposure_log": true
+        }
+      },
+      "expect": {
+        "result": {
+          "cursor": null,
+          "entries": [],
+          "next_cursor": null
+        }
+      },
+      "vectors": [
+        "RT-035"
+      ]
+    },
+    {
+      "name": "a Principal holding only propose_schema may extend Space-local draft vocabulary via DEFINE",
+      "principal": "kip:principal:proposer_only",
+      "command": "DEFINE PREDICATE \"draft_proposed_rel\" {\n  description: \"Drafted by a Principal holding only propose_schema.\",\n  subject: {concept_types: [\"Person\"]},\n  object: {concept_types: [\"Person\"]}\n}",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "result_contains": {
+          "ref": "kip://local/draft@0.0.0/draft_proposed_rel"
+        }
+      },
+      "vectors": [
+        "GOV-031",
+        "SCHEMA-022"
+      ]
+    },
+    {
+      "name": "a Principal holding only propose_schema cannot promote a draft symbol",
+      "principal": "kip:principal:proposer_only",
+      "language": "CONTROL",
+      "control": {
+        "action": "promote_draft",
+        "kind": "PredicateType",
+        "from": "draft_proposed_rel",
+        "to": "prefers"
+      },
+      "envelope": {
+        "requires": {
+          "control_operations": true,
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "error": "NotAuthorized"
+      },
+      "vectors": [
+        "GOV-031",
+        "SCHEMA-023"
+      ]
+    },
+    {
+      "name": "a Principal holding only propose_schema cannot write cognitive elements",
+      "principal": "kip:principal:proposer_only",
+      "command": "CREATE CONCEPT ?eve { TYPE \"Person\" NAME \"Eve\" }",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "error": "NotAuthorized"
+      },
+      "vectors": [
+        "GOV-031"
+      ]
+    },
+    {
+      "name": "a Principal holding read and discover without propose_schema cannot DEFINE draft vocabulary",
+      "principal": "kip:principal:reader_one",
+      "command": "DEFINE PREDICATE \"reader_cannot_draft\" {\n  description: \"Read authority does not confer propose_schema.\"\n}",
+      "envelope": {
+        "requires": {
+          "draft_vocabulary": true
+        }
+      },
+      "expect": {
+        "error": "NotAuthorized"
+      },
+      "vectors": [
+        "GOV-031",
+        "SCHEMA-022"
+      ]
+    }
+  ]
+}

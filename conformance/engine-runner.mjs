@@ -7,11 +7,13 @@
  * flattening and normalization so any engine can be run from this repository.
  *
  * Adapter contract:
- *   describe()                    -> {kind: 'engine'|'model', name, version, capabilities, control_actions?}
- *   resetSpace({name, packages})  -> fresh isolated Space with the Cognitive Memory
- *                                    Profile and the fixture's packages activated
- *   execute(request)              -> the raw KIP response envelope
- *   elementIdTag?(string)         -> the id's kind tag ('C', 'P', ...) or null
+ *   describe()                       -> {kind: 'engine'|'model', name, version, capabilities, control_actions?}
+ *   resetSpace({name, packages, principals}) -> fresh isolated Space with the Cognitive Memory
+ *                                    Profile, fixture packages and optional host Grants active
+ *   execute(request, options?)       -> the raw KIP response envelope (options?.principal names
+ *                                    an authenticated host Principal from fixture.principals)
+ *   recordExposures?({entries, principal?}) -> host-side exposure recording for exposure_log setup
+ *   elementIdTag?(string)            -> the id's kind tag ('C', 'P', ...) or null
  */
 import { readFile, readdir } from 'node:fs/promises'
 
@@ -168,6 +170,15 @@ export async function loadEngineSuite(directory = new URL('engine-suite/', impor
   return Promise.all(files.map(async file => JSON.parse(await readFile(new URL(file, directory), 'utf8'))))
 }
 
+function bindSetupScalar(value, parameters) {
+  if (typeof value === 'string' && /^:[A-Za-z_][A-Za-z0-9_]*$/.test(value)) {
+    const key = value.slice(1)
+    if (!Object.hasOwn(parameters, key)) throw new FixtureSetupError(`unbound setup parameter ${value}`)
+    return parameters[key]
+  }
+  return value
+}
+
 export async function runEngineSuite(adapter, fixtures) {
   const about = await adapter.describe()
   if (!['engine', 'model'].includes(about.kind)) throw new Error('adapter must disclose engine or model')
@@ -179,10 +190,30 @@ export async function runEngineSuite(adapter, fixtures) {
   fixturesLoop: for (const fixture of fixtures) {
     const parameters = Object.create(null)
     try {
-      await adapter.resetSpace({ name: fixture.name, packages: fixture.packages ?? [] })
+      await adapter.resetSpace({
+        name: fixture.name,
+        packages: fixture.packages ?? [],
+        principals: fixture.principals ?? []
+      })
       for (const setup of fixture.setup ?? []) {
+        if (typeof setup === 'object' && setup !== null && Array.isArray(setup.record_exposures)) {
+          const entries = setup.record_exposures.map(entry => ({
+            element_id: bindSetupScalar(entry.element_id, parameters),
+            exposure: entry.exposure,
+            snapshot_seq: bindSetupScalar(entry.snapshot_seq, parameters),
+            ...(entry.decision_ref !== undefined ? { decision_ref: bindSetupScalar(entry.decision_ref, parameters) } : {}),
+            ...(entry.recall_ref !== undefined ? { recall_ref: bindSetupScalar(entry.recall_ref, parameters) } : {})
+          }))
+          if (typeof adapter.recordExposures === 'function') {
+            await adapter.recordExposures({ entries, principal: setup.principal })
+          } else if (about.kind === 'engine' && (!capabilities || capabilities.has('exposure_log'))) {
+            throw new Error('engine adapter advertising exposure_log must implement recordExposures')
+          }
+          continue
+        }
         const step = typeof setup === 'string' ? { command: setup } : setup
-        const outcome = flatten(await adapter.execute(request(step.command, { ...parameters, ...step.params })), 1)
+        const execOpts = step.principal ? { principal: step.principal } : undefined
+        const outcome = flatten(await adapter.execute(request(step.command, { ...parameters, ...step.params }), execOpts), 1)
         if (outcome.error) throw new FixtureSetupError(`setup failed with ${outcome.error.code}: ${outcome.error.message}`)
         // Capture raw read values, including the engine's actual basis. Never
         // normalize IDs or manufacture snapshot/authorization coordinates.
@@ -230,7 +261,8 @@ export async function runEngineSuite(adapter, fixtures) {
             statuses.some(s => s !== 'succeeded' && s !== 'no_effect') || expect.error !== undefined))
           throw new FixtureSetupError('operation_statuses needs one success status per operation and no expected error')
         executed++
-        response = await adapter.execute(req)
+        const execOpts = testCase.principal ? { principal: testCase.principal } : undefined
+        response = await adapter.execute(req, execOpts)
         outcome = flatten(response, req.operations.length)
       } catch (error) {
         // A lost response may still have committed. An invalid case also stops the run.

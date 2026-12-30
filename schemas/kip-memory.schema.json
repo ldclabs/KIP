@@ -268,7 +268,10 @@
         {
           "properties": {
             "mode": {
-              "const": "attention"
+              "enum": [
+                "attention",
+                "resume"
+              ]
             }
           },
           "required": [

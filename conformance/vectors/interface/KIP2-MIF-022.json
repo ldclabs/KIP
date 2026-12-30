@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "id": "KIP2-MIF-022",
+  "title": "Deterministic query-less resume briefing without a planning model call",
+  "description": "Issue recall with mode \"resume\" and omit both query and target_ref under an active task scope and max_output_tokens budget. The Adapter executes a deterministic, model-free resume briefing plan returning in-scope WorkingState, open Commitments, constraint Insights, Skill/SelfModel summaries, core subject BELIEF summaries, and scoped attention since attention_cursor while enforcing scope isolation, after barriers, and output token budgets.",
+  "level": "OPTIONAL",
+  "class": "black_box",
+  "profiles": [
+    "KIP-Core",
+    "KIP-Runtime"
+  ],
+  "capabilities": [
+    "memory_interface"
+  ],
+  "fixture": {
+    "name": "core-basic",
+    "reset": true
+  },
+  "spec_refs": [
+    "KIP-2.0-Memory-Interface.md"
+  ],
+  "steps": [
+    {
+      "id": "exercise",
+      "kind": "harness",
+      "action": "exercise_memory_interface_scenario",
+      "args": {
+        "id": "KIP2-MIF-022"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/planner_llm_calls",
+      "operator": "equals",
+      "expected": 0
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/includes_working_state_commitment_constraint_and_belief",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/excludes_other_task_working_state",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/includes_scoped_attention_and_cursor",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/pending_receipt_blocks_complete_resume",
+      "operator": "equals",
+      "expected": true
+    },
+    {
+      "source": "step",
+      "step": "exercise",
+      "path": "/obeys_max_output_tokens",
+      "operator": "equals",
+      "expected": true
+    }
+  ],
+  "postconditions": [
+    {
+      "source": "state",
+      "path": "/recall_writes",
+      "operator": "equals",
+      "expected": 0
+    }
+  ]
+}

@@ -264,7 +264,7 @@ test('MIF: portable binding vectors are independently asserted and schema-valid'
   vectorAjv.addSchema(vectorSchema)
   vectorAjv.addSchema(reportSchema)
   const files = (await readdir(new URL('conformance/vectors/interface/', base))).filter(name => name.endsWith('.json'))
-  assert.equal(files.length, 21)
+  assert.equal(files.length, 22)
   const ids = new Set()
   for (const name of files) {
     const vector = await json('conformance/vectors/interface/' + name)
@@ -351,6 +351,8 @@ test('MIF-019: attention recall is read-only, cursor-ordered and repeatable', ()
   assert.equal(JSON.stringify(items), before)
   assert.ok(validate('Request')({ kip_memory: '2.0', operation: 'recall',
     input: { mode: 'attention', attention_cursor: first.attention_cursor } }), JSON.stringify(validate('Request').errors))
+  assert.ok(validate('Request')({ kip_memory: '2.0', operation: 'recall',
+    input: { mode: 'resume', attention_cursor: first.attention_cursor } }), JSON.stringify(validate('Request').errors))
   assert.equal(validate('Request')({ kip_memory: '2.0', operation: 'recall', input: { mode: 'answer' } }), false)
   const briefing = { summary: 'Attention', items: [], uncertainties: [], basis_ref: 'basis-1',
     coverage: { complete: true, scope: {}, channels: Object.fromEntries(channels.map(c => [c, 'complete'])),
@@ -462,6 +464,16 @@ test('MemorySession builds schema-valid requests for all five intents with JCS i
   assert.equal(entityBriefing.input.query, undefined)
   assert.equal(entityBriefing.input.target_ref, 'C-alice')
   assert.deepEqual(entityBriefing.input.after, ['receipt-1'])
+
+  // MIF-022: query-less and target-less mode "resume" validates cleanly for deterministic resume briefing.
+  const resumeBriefing = session.recall({ mode: 'resume', detail: 'brief' }, {
+    budget: { max_output_tokens: 420, deadline_ms: 2500 }
+  })
+  assert.ok(validate('Request')(resumeBriefing), JSON.stringify(validate('Request').errors))
+  assert.equal(resumeBriefing.input.mode, 'resume')
+  assert.equal(resumeBriefing.input.query, undefined)
+  assert.equal(resumeBriefing.input.target_ref, undefined)
+  assert.deepEqual(resumeBriefing.input.after, ['receipt-1'])
 
   // Scope normalization makes context_refs order-independent and matches Node's SHA-256 over JCS bytes.
   const k1 = deriveIdempotencyKey('observe', 'personal://alice', { context_refs: ['b', 'a'] }, { source_ref: 's1' })

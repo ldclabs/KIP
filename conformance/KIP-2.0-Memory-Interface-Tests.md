@@ -199,3 +199,11 @@ Repeat the briefing while a named receipt is still recorded. Its coverage stays 
 Expected observations: planner_llm_calls=0, includes_outgoing_and_incoming=true, claims_have_final_belief_and_visible_evidence_refs=true, pending_receipt_blocks_complete_briefing=true, hidden_target_existence_neutral=true.
 
 Durable postconditions: recall_writes=0.
+
+## KIP2-MIF-022 — Deterministic query-less resume briefing without a planning model call
+
+Issue `recall` with `mode: "resume"` and omit both `query` and `target_ref` under an active task `scope` and `budget.max_output_tokens`. The Adapter executes the deterministic fast resume briefing plan (Memory Interface §4) without calling a planning LLM, returning in-scope `WorkingState`, open `Commitment`s, constraint `Insight`s, non-revoked `Skill` / `SelfModel` summaries, bounded core subject `BELIEF` summaries, and scoped `attention` items raised since `attention_cursor` (plus the updated `attention_cursor`), while excluding out-of-task working state, enforcing `after` processing barriers, and obeying `budget.max_output_tokens`.
+
+Expected observations: planner_llm_calls=0, includes_working_state_commitment_constraint_and_belief=true, excludes_other_task_working_state=true, includes_scoped_attention_and_cursor=true, pending_receipt_blocks_complete_resume=true, obeys_max_output_tokens=true.
+
+Durable postconditions: recall_writes=0.

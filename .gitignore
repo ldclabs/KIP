@@ -15,3 +15,4 @@ dist
 # Formal-verification output: run.sh writes Alloy/TLC results under formal/.out
 .out/
 __pycache__/
+conformance/evaluations/mib/reports/*/*.report.json

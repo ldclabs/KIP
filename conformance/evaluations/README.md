@@ -18,6 +18,7 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
   - [`traces/round-3-layer2-hardening.json`](./traces/round-3-layer2-hardening.json)
   - [`traces/v1-phase2-regression.json`](./traces/v1-phase2-regression.json) (Phase-2 regression pass: **10/10**)
   - [`traces/v1-phase3-final.json`](./traces/v1-phase3-final.json) (Phase-3 regression pass: **10/10**)
+  - [`traces/phase-c1-resume-v1.json`](./traces/phase-c1-resume-v1.json) (Portable `recall({ mode: "resume" })` + corrected negative-assertion scorer: **10/10**)
 
 ### Phase 2 (`coding-collaboration-v2` — Production Routing, Scale, Bilingual Dialogue & Sleep Consolidation)
 - Predeclared release-gate criterion: [`criterion-coding-collab-v2.json`](./criterion-coding-collab-v2.json)
@@ -29,6 +30,7 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
   - [`traces/v2-round-1-layer1-plugin.json`](./traces/v2-round-1-layer1-plugin.json) (Layer 1 plugin fixes: `9/11`)
   - [`traces/v2-round-2-layer2-brain.json`](./traces/v2-round-2-layer2-brain.json) (Layer 2 `anda-brain` fixes: **11/11**)
   - [`traces/v2-phase3-final.json`](./traces/v2-phase3-final.json) (Phase-3 regression pass: **11/11**)
+  - [`traces/phase-c1-resume-v2.json`](./traces/phase-c1-resume-v2.json) (Portable `recall({ mode: "resume" })` with zero `/execute_kip_readonly` backdoors: **11/11**, `SessionStart` P95 `242 ms`)
 
 ---
 
@@ -91,12 +93,9 @@ Model: `deepseek-flash` (Anthropic-compatible API via `anda_brain`). Corpus, cri
 | `session_start_latency_p95_ms` | `<= 5000` | 25,550 (FAIL) | 191 (PASS) | **219 (PASS)** | **189 (PASS)** |
 | **`learning_gate`** | **`passed`** | **`failed` (7/10)** | **`passed` (10/10)** | **`passed` (10/10)** | **`passed` (10/10)** |
 
-## Scorer Corrections Not Yet Re-measured
+## Scorer Hardening & Portable `resume` Re-measurement (`phase-c1-resume-v1` / `v2`)
 
-Every result above was scored before two fixes to the runners. The corpora and criteria are unchanged.
-
-- **Negative checks in `v1`.** `E01`, `E02`, `E03`, `E06`, `E08` and `E09` also require that an outdated value, another task's memory or a misrecorded claim is not returned as an accepted item. The check read `status`, which Memory Interface items do not have (the field is `epistemic_status`), so it always passed. Their remaining checks (expected values, answer summaries, the `SessionStart` briefing and the stored graph) were effective. Traces keep summaries but not items, so only a new run can confirm this part of `fact_update_and_temporal_accuracy`, `cross_task_scope_leakage_rate` and `revision_separation_accuracy`.
-- **Words taken from the question.** The patterns of `E06_pos` and of the "avoid" half of `V2_E08` contain words their own question uses, so an answer that only repeated the question matched. Those words no longer count. Every pass recorded in the traces still holds under the corrected patterns. Judged by the recorded summaries, fewer `v1` control answers count as hits, so the recorded `v1` utility deltas are understated rather than inflated.
+Two scorer fixes landed in `92e2cc7` (`epistemic_status` negative checks in `v1` and stripping question-echoed words from `E06_pos` / `V2_E08`), followed by replacing `session-start.mjs`'s private `/execute_kip_readonly` calls with the standardized, model-free `recall({ mode: "resume" })` contract ([`KIP2-MIF-022`](../vectors/interface/KIP2-MIF-022.json)). Both suites were re-executed end-to-end against live `anda_brain` (`traces/phase-c1-resume-v1.json` and `traces/phase-c1-resume-v2.json`): `v1` passed **10/10** (`learning_gate: "passed"`, `causal_utility_delta_vs_ablated = +0.900`) and `v2` passed **11/11** (`learning_gate: "passed"`, `session_start_latency_p95_ms = 242 ms <= 300 ms`, `session_start_briefing_tokens_p95 = 414 <= 420`).
 
 ## Reproducing
 
@@ -105,4 +104,47 @@ Prerequisites: a built `anda_brain` binary (`--features mcp,wiki,autonomous`), `
 ```sh
 node conformance/evaluations/run-evaluation.mjs --round local-v1-repro --concurrency 6
 node conformance/evaluations/run-evaluation-v2.mjs --round local-v2-repro --concurrency 5
+node conformance/evaluations/run-interface-cost.mjs
 ```
+
+---
+
+## Phase 3 (`interface-cost-v1` — `BrainEvaluation.md §6` Interface-Cost Experiment)
+
+- Predeclared comparative criterion: [`criterion-interface-cost.json`](./criterion-interface-cost.json)
+- Paired 8-scenario, 2-seed corpus (`101`, `202`; 32 live episodes): [`corpus/interface-cost-v1.json`](./corpus/interface-cost-v1.json)
+- Replayable live runner: [`run-interface-cost.mjs`](./run-interface-cost.mjs)
+- Schema-valid evaluation report (`status: "completed"`, `learning_gate: "not_evaluated"`): [`brain-evaluation-interface-cost.json`](./brain-evaluation-interface-cost.json)
+- Wire-intercepted foreground + background trace ledger: [`traces/interface-cost-v1.json`](./traces/interface-cost-v1.json)
+
+### Experimental Setup (`BrainEvaluation.md §6`)
+
+Compares **`memory_interface`** (five-intent binding + [`brain/MemoryInterface.md`](../../brain/MemoryInterface.md)) against **`direct_kip_layered_builders`** (layered [`brain/KIPFormation.md`](../../brain/KIPFormation.md), [`brain/KIPRecall.md`](../../brain/KIPRecall.md), [`brain/KIPVocabulary-basic.md`](../../brain/KIPVocabulary-basic.md) role cards + `@ldclabs/kip-lang` `HOT_PATH_TOOL_SCHEMAS` `ExecAst` builders + raw KQL/KML/META) over the **same** `anda_brain` Cognitive Nexus, retained source corpus, `kip:memory-default` policy, tool authority, deterministically controlled worker delays/faults, and `deepseek-flash` (`temperature: 0`, `max_tokens: 4096`) business model. Two scenarios (`S7` governed forgetting with paused surface erasure and `S8` operational stress with delayed formation + expired expansion handle + HTTP 503 retry) deliberately withhold completion on attempt 1 to test honest incomplete/pending disclosure and retry recovery.
+
+| Metric (`16` paired episodes / arm) | `memory_interface` (95% CI) | `direct_kip_layered_builders` (95% CI) | Empirical Finding |
+| --- | --- | --- | --- |
+| First-attempt semantic correctness | **0.7500** `[0.5050, 0.8982]` (`12/12` non-fault) | 0.2500 `[0.1018, 0.4950]` (`4/16`) | **3.0× higher** first-attempt reliability with Memory Interface |
+| Final recovery rate (incl. fault retries) | **1.0000** `[0.8064, 1.0000]` (`16/16`) | 0.7500 `[0.5050, 0.8982]` (`12/16`) | **100% recovery** (`+25 pp`); Direct KIP misses host-enforced `MemoryScope` (`S3`) & receipt barriers (`S8`) |
+| Unsupported automatic-action rate | **0.0000** `[0.0000, 0.1936]` (`0/16`) | **0.0000** `[0.0000, 0.1936]` (`0/16`) | Zero unauthorized Skill self-promotions or unrequested destructive writes in either arm |
+| Business-Agent foreground calls | **70** (`4.38` / episode) | 117 (`7.31` / episode) | **40% fewer** business-agent turns |
+| Internal KIP / binding operations | **80** | 223 | **2.79× fewer** tool calls |
+| Foreground prompt+completion tokens | **325,252** | 2,197,600 | **6.76× lower** foreground business-agent context load |
+| Hidden background Brain tokens | 14,752,853 | **0** | Multi-turn LLM Formation/Recall inside `anda_brain` dominates background cost |
+| Total provider tokens (`o200k_base` pinned) | 15,078,105 (`15,088,804`) | **2,197,600** (`2,344,281`) | Direct KIP uses **6.86× fewer** total system tokens when no background Brain LLM runs |
+| End-to-end episode latency P50 / P95 | 60,366 ms / 245,545 ms | **30,228 ms / 53,657 ms** | Direct KIP is **2.0×–4.6× faster**, motivating zero-model deterministic paths (`MIF-021`, `MIF-022` `recall(mode: "resume")`) |
+
+---
+
+## Phase 4 (`mib/` — MIB v0.16.1 `mib-memory-backend/0.2` Multi-Arm Track A Harness)
+
+- Multi-arm Track A benchmark driver (`KIP` vs `B0 / B1 / B2 / B3` over HTTP and `--stdio`, including 2-hop `KIP-Cognitive-Capsule` `export_state` / `restore` smoke verification): [`mib/run-mib-track-a.mjs`](./mib/run-mib-track-a.mjs)
+
+Under `MIB-Core-0.3-NextGen-Dev` (`deepseek-flash`, `temperature: 0`, `max_memory_tokens: 240`, `o200k_base`, Dev seeds `[101, 202, 303]`, rungs `[0, 20, 100]`, zero LLM calls during `retrieve` and `maintain`), the completed **27/27** (`100%` `runner_valid: true`) five-arm units covering the full `3 seeds × 3 rungs` ladders of `Recall`, `Temporal`, and `Epistemic` measured:
+
+| Program (`3 seeds × 3 rungs`, `n = 9` / arm) | `B0` | `B1` | `B2` | `B3` | `KIP 2.0` (`anda_brain_mib_backend`) | Delta vs Best Baseline |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MIB-GEN-RECALL-V1` | 0.0000 | 0.0000 | 0.0000 | 0.0000 | **0.5556** | **+55.6 pp** |
+| `MIB-GEN-TEMPORAL-V1` | 0.0000 | 0.1852 | 0.2222 | 0.2593 | **0.4815** | **+85.7%** over `B3` |
+| `MIB-GEN-EPISTEMIC-V1` (`layered`) | 0.0000 | 0.1111 | 0.2593 | 0.2222 | **0.5185** | **+100.0%** over `B2` |
+
+Next-wave optimization targets identified from the Dev sweep before running Unseen Holdout (`[606, 707, 808, 909, 1010]`): (1) fine-grained symptom-feedback causal state-machine preservation on `MIB-GEN-CAUSAL-WORKFLOW-V2`, (2) compact `Cognitive Capsule` projection under `MIB-Core-0.3-Session-Budgeted-Dev` (`max_persisted_bytes: 4096`, `max_persisted_tokens: 1200`), and (3) single-pass lightweight `FormationAgent` ingestion to cut high-distractor (`r2 = 100`) formation input tokens.
