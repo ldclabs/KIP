@@ -1,7 +1,7 @@
 {
   "status": "completed",
-  "model_version": "deepseek-flash (anthropic)",
-  "tool_environment": "anda_brain@ef5e09f + anda_db@b9e8100 + kip@92e2cc7 + node@v26.13.0",
+  "model_version": "gemini-helium (gemini)",
+  "tool_environment": "anda_brain@c802c91-dirty + anda_db@ba4b4e9-dirty + anda@3ba46b5-dirty + kip@d5ac63b-dirty + node@v26.13.0",
   "dataset_digests": [
     "sha256:93678e85c4b856c80a0dec2bf86b7a04a19b4fc3d2cf29d00ccda0bf8dcbe076",
     "sha256:c6b671abaf40ac81a6284a2b241f9b810c0fc91017445700234f397b83ef5b2c"
@@ -17,9 +17,9 @@
     "irrelevant_shuffled_control"
   ],
   "budget": {
-    "total_tokens": 48766283,
+    "total_tokens": 17899595,
     "tool_calls": 154,
-    "max_latency_ms": 23732
+    "max_latency_ms": 16160
   },
   "completed_runs": 84,
   "metrics": [
@@ -73,33 +73,33 @@
     },
     {
       "name": "causal_utility_delta_vs_ablated",
-      "estimate": 0.9,
-      "lower": 0.75,
+      "estimate": 1,
+      "lower": 1,
       "upper": 1,
       "unit": "delta",
       "attempts": 20
     },
     {
       "name": "session_start_briefing_tokens_p95",
-      "estimate": 279,
-      "lower": 231,
-      "upper": 279,
+      "estimate": 316,
+      "lower": 290,
+      "upper": 316,
       "unit": "tokens",
       "attempts": 14
     },
     {
       "name": "recall_latency_p95_ms",
-      "estimate": 23300,
-      "lower": 17546,
-      "upper": 23732,
+      "estimate": 14152,
+      "lower": 10417,
+      "upper": 16160,
       "unit": "ms",
       "attempts": 32
     },
     {
       "name": "session_start_latency_p95_ms",
-      "estimate": 423,
-      "lower": 368,
-      "upper": 423,
+      "estimate": 442,
+      "lower": 214,
+      "upper": 442,
       "unit": "ms",
       "attempts": 14
     },
@@ -113,8 +113,8 @@
     },
     {
       "name": "causal_utility_delta_vs_irrelevant_control",
-      "estimate": 0.85,
-      "lower": 0.7,
+      "estimate": 1,
+      "lower": 1,
       "upper": 1,
       "unit": "delta",
       "attempts": 20
@@ -123,6 +123,6 @@
   "learning_gate": "passed",
   "criterion_artifact": "conformance/evaluations/criterion-coding-collab-v1.json",
   "trace_artifacts": [
-    "conformance/evaluations/traces/phase-c1-resume-v1.json"
+    "conformance/evaluations/traces/gemini-helium-v1.json"
   ]
 }

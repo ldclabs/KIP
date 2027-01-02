@@ -27,10 +27,33 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const KIP_ROOT = path.resolve(HERE, '..', '..')
 const ANDA_BRAIN_ROOT = path.resolve(KIP_ROOT, '..', 'anda-brain')
 const ANDA_DB_ROOT = path.resolve(KIP_ROOT, '..', 'anda-db')
+const ANDA_ROOT = path.resolve(KIP_ROOT, '..', 'anda')
 const ANDA_BRAIN_BIN =
   process.env.ANDA_BRAIN_BIN || path.join(ANDA_BRAIN_ROOT, 'target', 'release', 'anda_brain')
-const INSTALLED_PLUGIN =
+let INSTALLED_PLUGIN =
   process.env.KIP_PLUGIN_DIR || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'kip-memory')
+
+function stageIsolatedPlugin(tmpDir) {
+  if (process.env.KIP_PLUGIN_DIR) return process.env.KIP_PLUGIN_DIR
+  const stagedDir = path.join(tmpDir, 'isolated-plugin', 'kip-memory')
+  const installer = path.join(KIP_ROOT, 'plugin', 'kip-memory', 'scripts', 'install-local.mjs')
+  const res = spawnSync(process.execPath, [installer, stagedDir], {
+    cwd: KIP_ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  })
+  if (res.status !== 0) {
+    throw new Error(`Failed to stage isolated plugin at ${stagedDir}: ${res.stderr || res.stdout}`)
+  }
+  spawnSync(process.execPath, ['./hooks/session-start.mjs'], {
+    cwd: stagedDir,
+    input: '{}',
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, KIP_HOOK_DISABLED: '1' }
+  })
+  return stagedDir
+}
 
 const CRITERION_REL = 'conformance/evaluations/criterion-coding-collab-v2.json'
 const CORPUS_REL = 'conformance/evaluations/corpus/coding-collaboration-v2.json'
@@ -143,7 +166,7 @@ async function startBrain(tmpDir, llmEnv) {
       LISTEN_ADDR: `127.0.0.1:${port}`,
       ED25519_PUBKEYS: '',
       MCP_HTTP_ENABLED: 'false',
-      LLM_MAX_CONCURRENCY: '16',
+      LLM_MAX_CONCURRENCY: process.env.LLM_MAX_CONCURRENCY || '5',
       ANDA_BRAIN_CONFORMANCE_HARNESS: 'true',
       MODEL_FAMILY: llmEnv.MODEL_FAMILY,
       MODEL_API_BASE: llmEnv.MODEL_API_BASE,
@@ -492,6 +515,16 @@ async function waitReceiptSettled(baseUrl, spaceId, receiptRef, label, timeoutMs
         const elapsedMs = Date.now() - started
         console.error(`[eval-v2] settled ${spaceId}/${label}: ${progress.phase} (${elapsedMs}ms)`)
         return { progress, elapsedMs }
+      }
+      if (
+        typeof progress?.reason === 'string' &&
+        /status:\s*(?:401|402|403)\b|Payment Required|prepayment credits are depleted/i.test(
+          progress.reason
+        )
+      ) {
+        throw new Error(
+          `Non-retryable provider billing/auth error on ${spaceId}/${label} (${receiptRef}): ${progress.reason}`
+        )
       }
     }
     await sleep(300)
@@ -1431,9 +1464,10 @@ async function main() {
     )
   }
   assert.ok(llmEnv.MODEL_API_KEY, 'MODEL_API_KEY must be set in ../anda-brain/.env or environment')
-  assert.ok(existsSync(path.join(INSTALLED_PLUGIN, 'plugin.json')), `Plugin not installed at ${INSTALLED_PLUGIN}`)
 
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), `kip-eval-v2-${round}-`))
+  INSTALLED_PLUGIN = stageIsolatedPlugin(tmpDir)
+  assert.ok(existsSync(path.join(INSTALLED_PLUGIN, 'plugin.json')), `Plugin not staged at ${INSTALLED_PLUGIN}`)
   const brain = await startBrain(tmpDir, llmEnv)
   const startedAt = new Date().toISOString()
 
@@ -1686,7 +1720,7 @@ async function main() {
     const report = {
       status: 'completed',
       model_version: `${llmEnv.MODEL_NAME} (${llmEnv.MODEL_FAMILY})`,
-      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + kip@${gitRevision(KIP_ROOT)} + node@${process.version}`,
+      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + anda@${gitRevision(ANDA_ROOT)} + kip@${gitRevision(KIP_ROOT)} + node@${process.version}`,
       dataset_digests: [sha256File(corpusPath), sha256File(criterionPath)],
       seeds,
       conditions: criterion.conditions,

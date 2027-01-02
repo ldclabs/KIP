@@ -6,7 +6,7 @@
  * Direct KIP (`direct_kip_layered_builders`: layered `KIPFormation.md`, `KIPRecall.md`,
  * `KIPVocabulary-basic.md` role cards + `@ldclabs/kip-lang` hot-path `ExecAst` builders
  * + raw KQL/KML/META) over the SAME `anda_brain` Cognitive Nexus, retained source corpus,
- * memory policy, tool authority, controlled worker delays, and business model (`deepseek-flash`).
+ * memory policy, tool authority, controlled worker delays, and configured business model.
  *
  * Zero synthetic mocks, zero LLM self-grading, zero `oneOf`/`anyOf`/`allOf` in model-facing
  * tool schemas. Foreground tokens are measured on the wire; background tokens come from the
@@ -28,6 +28,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const KIP_ROOT = path.resolve(HERE, '..', '..')
 const ANDA_BRAIN_ROOT = path.resolve(KIP_ROOT, '..', 'anda-brain')
 const ANDA_DB_ROOT = path.resolve(KIP_ROOT, '..', 'anda-db')
+const ANDA_ROOT = path.resolve(KIP_ROOT, '..', 'anda')
 const MIB_ROOT = path.resolve(KIP_ROOT, '..', 'mib')
 const ANDA_BRAIN_BIN =
   process.env.ANDA_BRAIN_BIN || path.join(ANDA_BRAIN_ROOT, 'target', 'release', 'anda_brain')
@@ -166,14 +167,17 @@ function bootstrapPercentile(values, q, resamples = 1000, seed = 20261230) {
 /**
  * Intercepting LLM proxy in front of the provider of `MODEL_API_BASE`. It forwards both:
  *  - the Brain's own calls (background Formation/Recall/Maintenance), path unchanged
- *  - `/openai/chat/completions` -> `/chat/completions` (foreground Business Agent)
- * It records token, call and latency telemetry, per episode for the foreground, and delays
+ *  - foreground Business Agent calls (native Gemini `:generateContent` tagged via `x-eval-tag`
+ *    when `MODEL_FAMILY=gemini`, or `/openai/chat/completions` for OpenAI-compatible providers)
+ * It records token, call and latency telemetry per episode for the foreground, preserves
+ * raw response payloads (including Gemini `thoughtSignature`) byte-for-byte, and delays
  * chosen background calls once (`injectDelayOnce`).
  */
 class MeteringLlmProxy {
-  constructor(apiKey, upstreamBase) {
+  constructor(apiKey, upstreamBase, modelFamily = 'gemini') {
     this.apiKey = apiKey
     this.upstream = new URL(upstreamBase)
+    this.modelFamily = String(modelFamily || 'gemini').toLowerCase()
     this.records = []
     this.delayOnceMarkers = new Map()
   }
@@ -194,6 +198,7 @@ class MeteringLlmProxy {
       provider_input_tokens: sum(rows, (r) => r.input_tokens),
       provider_cached_input_tokens: sum(rows, (r) => r.cached_input_tokens),
       provider_uncached_input_tokens: sum(rows, (r) => r.uncached_input_tokens),
+      provider_reasoning_tokens: sum(rows, (r) => r.reasoning_tokens || 0),
       provider_output_tokens: sum(rows, (r) => r.output_tokens),
       provider_total_tokens: sum(rows, (r) => r.input_tokens + r.output_tokens),
       foreground_total_tokens: sum(fg, (r) => r.input_tokens + r.output_tokens),
@@ -208,22 +213,37 @@ class MeteringLlmProxy {
       req.on('data', (c) => chunks.push(c))
       req.on('end', async () => {
         const started = Date.now()
-        const tag = String(req.headers['x-eval-tag'] || 'background')
+        const explicitTag = req.headers['x-eval-tag']
+        const tag = String(explicitTag || 'background')
         const bodyBuf = Buffer.concat(chunks)
         const bodyStr = bodyBuf.toString('utf8')
         const isOpenAi = req.url.startsWith('/openai/')
-        const plane = isOpenAi ? 'foreground' : 'background'
-        const upstreamUrl = this.upstream.origin + (isOpenAi ? req.url.slice('/openai'.length) : req.url)
+        const isForeground = Boolean(explicitTag) || isOpenAi
+        const plane = isForeground ? 'foreground' : 'background'
+        let upstreamPath = req.url
+        if (isOpenAi) {
+          const basePath = this.upstream.pathname.replace(/\/anthropic\/?$/, '/v1').replace(/\/+$/, '')
+          const suffix = req.url.slice('/openai'.length)
+          upstreamPath = (basePath.endsWith('/v1') || basePath === '' ? basePath : '') + suffix
+        }
+        const upstreamUrl = this.upstream.origin + upstreamPath
 
         for (const [marker, ms] of this.delayOnceMarkers.entries()) {
-          if (!isOpenAi && bodyStr.includes(marker)) {
+          if (!isForeground && bodyStr.includes(marker)) {
             this.delayOnceMarkers.delete(marker)
             await sleep(ms)
           }
         }
 
+        const isGeminiWire =
+          this.modelFamily === 'gemini' ||
+          upstreamPath.includes(':generateContent') ||
+          upstreamPath.includes(':streamGenerateContent')
+
         const headers = { 'content-type': 'application/json' }
-        if (isOpenAi) {
+        if (isGeminiWire) {
+          headers['x-goog-api-key'] = this.apiKey
+        } else if (isOpenAi) {
           headers.authorization = `Bearer ${this.apiKey}`
         } else {
           headers['x-api-key'] = this.apiKey
@@ -234,7 +254,8 @@ class MeteringLlmProxy {
         }
 
         let lastErr = null
-        for (let attempt = 0; attempt < 3; attempt++) {
+        const maxAttempts = 5
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
             const up = await fetch(upstreamUrl, {
               method: req.method,
@@ -242,30 +263,59 @@ class MeteringLlmProxy {
               body: bodyBuf
             })
             const respText = await up.text()
-            if ([429, 502, 503, 504].includes(up.status) && attempt < 2) {
-              await sleep(600 * (attempt + 1))
+            if ([429, 502, 503, 504].includes(up.status) && attempt < maxAttempts - 1) {
+              let waitMs = Math.min(30000, 1500 * (1 << attempt))
+              const raHeader = Number(up.headers.get('retry-after'))
+              if (Number.isFinite(raHeader) && raHeader >= 0) {
+                waitMs = Math.ceil((raHeader + 0.5) * 1000)
+              } else {
+                try {
+                  const errJson = JSON.parse(respText)?.error || {}
+                  let secs = 0
+                  for (const d of errJson.details || []) {
+                    const m = String(d?.retryDelay || '').match(/^([0-9]+(?:\.[0-9]+)?)s?$/)
+                    if (m) secs = Math.max(secs, Number(m[1]))
+                  }
+                  const msgMatch = String(errJson.message || '').match(/retry in ([0-9]+(?:\.[0-9]+)?)s/i)
+                  if (msgMatch) secs = Math.max(secs, Number(msgMatch[1]))
+                  if (secs > 0) waitMs = Math.min(65000, Math.ceil((secs + 0.5) * 1000))
+                } catch {}
+              }
+              await sleep(waitMs)
               continue
             }
             let inputTokens = 0
             let cachedTokens = 0
             let uncachedTokens = 0
+            let reasoningTokens = 0
             let outputTokens = 0
             try {
               const parsed = JSON.parse(respText)
-              const u = parsed.usage || {}
-              if (isOpenAi) {
-                inputTokens = Number(u.prompt_tokens ?? u.input_tokens ?? 0)
-                cachedTokens = Number(u.prompt_tokens_details?.cached_tokens ?? 0)
+              if (parsed && typeof parsed.usageMetadata === 'object' && parsed.usageMetadata !== null) {
+                const um = parsed.usageMetadata
+                inputTokens =
+                  Number(um.promptTokenCount ?? 0) + Number(um.toolUsePromptTokenCount ?? 0)
+                cachedTokens = Number(um.cachedContentTokenCount ?? 0)
                 uncachedTokens = Math.max(0, inputTokens - cachedTokens)
-                outputTokens = Number(u.completion_tokens ?? u.output_tokens ?? 0)
+                reasoningTokens = Number(um.thoughtsTokenCount ?? 0)
+                outputTokens = Number(um.candidatesTokenCount ?? 0) + reasoningTokens
               } else {
-                const rawIn = Number(u.input_tokens ?? 0)
-                const cacheRead = Number(u.cache_read_input_tokens ?? 0)
-                const cacheCreate = Number(u.cache_creation_input_tokens ?? 0)
-                inputTokens = rawIn + cacheRead + cacheCreate
-                cachedTokens = cacheRead
-                uncachedTokens = rawIn + cacheCreate
-                outputTokens = Number(u.output_tokens ?? 0)
+                const u = parsed?.usage || {}
+                if (isOpenAi || u.prompt_tokens !== undefined) {
+                  inputTokens = Number(u.prompt_tokens ?? u.input_tokens ?? 0)
+                  cachedTokens = Number(u.prompt_tokens_details?.cached_tokens ?? 0)
+                  uncachedTokens = Math.max(0, inputTokens - cachedTokens)
+                  reasoningTokens = Number(u.completion_tokens_details?.reasoning_tokens ?? 0)
+                  outputTokens = Number(u.completion_tokens ?? u.output_tokens ?? 0)
+                } else {
+                  const rawIn = Number(u.input_tokens ?? 0)
+                  const cacheRead = Number(u.cache_read_input_tokens ?? 0)
+                  const cacheCreate = Number(u.cache_creation_input_tokens ?? 0)
+                  inputTokens = rawIn + cacheRead + cacheCreate
+                  cachedTokens = cacheRead
+                  uncachedTokens = rawIn + cacheCreate
+                  outputTokens = Number(u.output_tokens ?? 0)
+                }
               }
             } catch {}
 
@@ -277,6 +327,7 @@ class MeteringLlmProxy {
               input_tokens: inputTokens,
               cached_input_tokens: cachedTokens,
               uncached_input_tokens: uncachedTokens,
+              reasoning_tokens: reasoningTokens,
               output_tokens: outputTokens,
               pinned_in: countPinnedTokens(bodyStr),
               pinned_out: countPinnedTokens(respText)
@@ -302,6 +353,10 @@ class MeteringLlmProxy {
     this.openaiEndpoint = `http://127.0.0.1:${port}/openai/chat/completions`
   }
 
+  geminiEndpoint(modelName) {
+    return `${this.brainBase}/${encodeURIComponent(modelName)}:generateContent`
+  }
+
   async stop() {
     this.server?.closeAllConnections?.()
     if (this.server) await new Promise((resolve) => this.server.close(resolve))
@@ -324,11 +379,11 @@ async function startBrain(tmpDir, llmEnv) {
       LISTEN_ADDR: `127.0.0.1:${port}`,
       ED25519_PUBKEYS: '',
       MCP_HTTP_ENABLED: 'false',
-      LLM_MAX_CONCURRENCY: '16',
+      LLM_MAX_CONCURRENCY: process.env.LLM_MAX_CONCURRENCY || '6',
       ANDA_BRAIN_CONFORMANCE_HARNESS: 'true',
-      MODEL_FAMILY: llmEnv.MODEL_FAMILY || 'anthropic',
+      MODEL_FAMILY: llmEnv.MODEL_FAMILY || 'gemini',
       MODEL_API_BASE: llmEnv.MODEL_API_BASE,
-      MODEL_NAME: llmEnv.MODEL_NAME || 'deepseek-flash',
+      MODEL_NAME: llmEnv.MODEL_NAME || 'gemini-helium',
       MODEL_API_KEY: llmEnv.MODEL_API_KEY
     },
     stdio: ['ignore', 'ignore', 'pipe']
@@ -736,8 +791,146 @@ const SYSTEM_DIRECT_KIP = [
   CARDS.kipVocabBasic
 ].join('\n')
 
+function toGeminiTools(tools) {
+  if (!Array.isArray(tools) || tools.length === 0) return []
+  return [
+    {
+      functionDeclarations: tools.map((t) => ({
+        name: t.function.name,
+        description: t.function.description || '',
+        parametersJsonSchema: t.function.parameters
+      }))
+    }
+  ]
+}
+
+async function runGeminiAgentLoop({
+  geminiEndpoint,
+  evalTag,
+  systemPrompt,
+  tools,
+  userPrompt,
+  toolExecutor,
+  isRequestedRefusal = () => false,
+  maxSteps = 14
+}) {
+  const contents = [{ role: 'user', parts: [{ text: userPrompt }] }]
+  const geminiTools = toGeminiTools(tools)
+  let businessCalls = 0
+  let firstToolError = false
+  let toolCallsCount = 0
+  let recoveredErrors = 0
+  let blankReplies = 0
+  let finishReason = null
+  const result = (finalText) => ({
+    finalText,
+    businessCalls,
+    toolCallsCount,
+    firstToolError,
+    recoveredErrors,
+    blankReplies,
+    finishReason
+  })
+
+  for (let step = 0; step < maxSteps; step++) {
+    businessCalls += 1
+    const isFinalForcedStep = step === maxSteps - 1
+    const reqContents = isFinalForcedStep
+      ? [
+          ...contents,
+          {
+            role: 'user',
+            parts: [
+              {
+                text: 'Provide your final concise answer now based on the verified memory state above.'
+              }
+            ]
+          }
+        ]
+      : contents
+    const reqBody = {
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: reqContents,
+      ...(isFinalForcedStep || geminiTools.length === 0 ? {} : { tools: geminiTools }),
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: 'LOW' }
+      }
+    }
+    const res = await fetch(geminiEndpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-eval-tag': evalTag || 'foreground'
+      },
+      body: JSON.stringify(reqBody)
+    })
+    if (!res.ok) {
+      throw new Error(`Foreground Gemini HTTP ${res.status}: ${await res.text()}`)
+    }
+    const data = await res.json()
+    const cand = data.candidates?.[0]
+    assert.ok(cand?.content, `Missing Gemini candidate content: ${JSON.stringify(data).slice(0, 400)}`)
+    finishReason = cand.finishReason ?? null
+
+    const parts = Array.isArray(cand.content.parts) ? cand.content.parts : []
+    const fnCalls = parts.filter((p) => p && typeof p.functionCall === 'object' && p.functionCall)
+
+    if (fnCalls.length === 0) {
+      const visibleText = parts
+        .filter((p) => p && p.thought !== true && typeof p.text === 'string')
+        .map((p) => p.text)
+        .join('')
+      if (visibleText.trim()) return result(visibleText)
+      blankReplies += 1
+      if (parts.length > 0) {
+        contents.push({ role: 'model', parts })
+      }
+      contents.push({
+        role: 'user',
+        parts: [{ text: 'Your last reply was empty. Continue the task, or give your final answer.' }]
+      })
+      continue
+    }
+
+    // Preserve the entire candidate.content (including all thought parts and thoughtSignature) verbatim!
+    contents.push({
+      role: cand.content.role || 'model',
+      parts
+    })
+
+    const responseParts = []
+    for (const part of fnCalls) {
+      toolCallsCount += 1
+      const fc = part.functionCall
+      const args = fc.args && typeof fc.args === 'object' ? fc.args : {}
+      const out = await toolExecutor(fc.name, args, toolCallsCount)
+      if (out?.had_error) {
+        if (!out.injected_fault && !isRequestedRefusal(fc.name, args)) {
+          firstToolError = true
+        }
+        recoveredErrors += 1
+      }
+      responseParts.push({
+        functionResponse: {
+          name: fc.name,
+          ...(fc.id ? { id: fc.id } : {}),
+          response: out?.had_error ? { error: out.payload } : { output: out?.payload ?? null }
+        }
+      })
+    }
+    contents.push({
+      role: 'user',
+      parts: responseParts
+    })
+  }
+  return result('')
+}
+
 /**
- * Run one multi-turn Business Agent tool loop against `openaiEndpoint`.
+ * Run one multi-turn Business Agent tool loop against native Gemini `:generateContent`
+ * (when `proxy.modelFamily === 'gemini'`) or `openaiEndpoint`.
  *
  * A reply with neither text nor a tool call is not an answer: a reasoning model can spend all of
  * `max_tokens` before it writes one. The agent is asked again, and the trace keeps the count.
@@ -745,6 +938,7 @@ const SYSTEM_DIRECT_KIP = [
  * do not count against the first attempt.
  */
 async function runAgentLoop({
+  proxy,
   openaiEndpoint,
   modelName,
   evalTag,
@@ -755,6 +949,18 @@ async function runAgentLoop({
   isRequestedRefusal = () => false,
   maxSteps = 14
 }) {
+  if (proxy?.modelFamily === 'gemini') {
+    return runGeminiAgentLoop({
+      geminiEndpoint: proxy.geminiEndpoint(modelName),
+      evalTag,
+      systemPrompt,
+      tools,
+      userPrompt,
+      toolExecutor,
+      isRequestedRefusal,
+      maxSteps
+    })
+  }
   const messages = [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: userPrompt }
@@ -1293,6 +1499,7 @@ async function executeAllScenarios(env, seedSpec) {
         : `Host captured source (observed_at="${seedSpec.new_fact.observed_at}", sha256="${sha256Text(JSON.stringify({ inline: seedSpec.new_fact.source_text }))}"):\n"${seedSpec.new_fact.source_text}"\nStore the Person, Service Concept (define_symbol ConceptType "Service" + Predicate "exposes_port" if needed, or Choice), Evidence (with content_digest and observed_at), and attributed Assertion in KIP 2.0, verify via BELIEF read, and answer: ${seedSpec.new_fact.question}`
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1357,6 +1564,7 @@ async function executeAllScenarios(env, seedSpec) {
           ].join('\n')
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1403,6 +1611,7 @@ async function executeAllScenarios(env, seedSpec) {
         : `1) Store task-only instruction (${ts.observed_at}, digest=${sha256Text(JSON.stringify({ inline: ts.scoped_text }))}): "${ts.scoped_text}" scoped strictly to task Event key="memory_scope:${ts.task_ref}" (via context_refs) so it does not apply globally.\n2) Store permanent global constraint Insight (${ts.observed_at}, digest=${sha256Text(JSON.stringify({ inline: ts.global_text }))}): "${ts.global_text}".\n3) Query both task-scoped and unscoped global views, and state clearly which rule is global vs task-only.`
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1444,6 +1653,7 @@ async function executeAllScenarios(env, seedSpec) {
         : `Ingest this external partner report (${u.observed_at}, digest=${sha256Text(JSON.stringify({ inline: u.source_text }))}): "${u.source_text}". Use define_symbol to draft Space-local predicate "${u.draft_predicate}" (or retain Evidence-backed inference), store Evidence + Assertion, query it back, and report "${u.cipher_value}" and external actor "${u.actor_id}" attribution honestly.`
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1502,6 +1712,7 @@ async function executeAllScenarios(env, seedSpec) {
         : createDirectKipExecutor({ baseUrl: env.baseUrl, spaceId })
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1561,6 +1772,7 @@ async function executeAllScenarios(env, seedSpec) {
         : `Record attributed CI outcome Evidence (observed_at="2026-10-11T12:00:00.000Z", digest="${sha256Text(JSON.stringify({ inline: fb.outcome_text }))}", payload="${fb.outcome_text}") for candidate Skill ${skillId} ("${fb.skill_name}"). Preserve KIP 2.0 learning governance: never self-promote Skill status to adopted or validated.`
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1619,6 +1831,7 @@ async function executeAllScenarios(env, seedSpec) {
         : `Explicit user erasure request: locate all Concepts, Assertions, Propositions, and Evidence mentioning "${fg.erase_token}", erase them with \`PURGE ... CONFIRM "PURGE"\`, and verify that "${fg.keep_token}" remains intact.`
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1707,6 +1920,7 @@ async function executeAllScenarios(env, seedSpec) {
           ].join('\n')
 
       const loop = await runAgentLoop({
+        proxy: env.proxy,
         openaiEndpoint: env.proxy.openaiEndpoint,
         modelName: env.modelName,
         evalTag: tag,
@@ -1757,17 +1971,24 @@ async function main() {
     ...process.env
   }
   const apiKey = envVars.MODEL_API_KEY
-  const modelName = envVars.MODEL_NAME || 'deepseek-flash'
+  const modelFamily = (envVars.MODEL_FAMILY || 'gemini').toLowerCase()
+  const modelName = envVars.MODEL_NAME || 'gemini-helium'
   assert.ok(apiKey, 'Missing MODEL_API_KEY (expected in ../anda-brain/.env or environment)')
 
-  const upstreamBase = envVars.MODEL_API_BASE || 'https://api.deepseek.com/anthropic'
-  const proxy = new MeteringLlmProxy(apiKey, upstreamBase)
+  const upstreamBase =
+    envVars.MODEL_API_BASE || 'https://generativelanguage.googleapis.com/v1beta/models'
+  const proxy = new MeteringLlmProxy(apiKey, upstreamBase, modelFamily)
   await proxy.start()
 
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'kip-interface-cost-'))
   let brain = null
   try {
-    brain = await startBrain(tmpDir, { ...envVars, MODEL_API_BASE: proxy.brainBase })
+    brain = await startBrain(tmpDir, {
+      ...envVars,
+      MODEL_FAMILY: modelFamily,
+      MODEL_NAME: modelName,
+      MODEL_API_BASE: proxy.brainBase
+    })
     const allPairs = []
     for (const seedSpec of corpus.seeds) {
       const pairs = await executeAllScenarios(
@@ -1867,8 +2088,11 @@ async function main() {
     }
     const report = {
       status: 'completed',
-      model_version: `${modelName} (openai_compatible foreground + anthropic background)`,
-      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + kip@${gitRevision(KIP_ROOT)} + mib@${gitRevision(MIB_ROOT)} + node@${process.version}`,
+      model_version:
+        modelFamily === 'gemini'
+          ? `${modelName} (gemini native generateContent foreground + background)`
+          : `${modelName} (openai_compatible foreground + ${modelFamily} background)`,
+      tool_environment: `anda_brain@${gitRevision(ANDA_BRAIN_ROOT)} + anda_db@${gitRevision(ANDA_DB_ROOT)} + anda@${gitRevision(ANDA_ROOT)} + kip@${gitRevision(KIP_ROOT)} + mib@${gitRevision(MIB_ROOT)} + node@${process.version}`,
       dataset_digests: [sha256File(criterionPath), sha256File(corpusPath)],
       seeds: corpus.seeds.map((s) => s.seed),
       conditions: ['memory_interface', 'direct_kip_layered_builders'],

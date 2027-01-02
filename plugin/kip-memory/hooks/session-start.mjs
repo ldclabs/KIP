@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import http from 'node:http'
+import https from 'node:https'
 import {
   deriveSpaceId,
   ensureSpaceAvailable,
@@ -7,7 +9,6 @@ import {
   isChildSubagentSession,
   loadMemorySession,
   loadSession,
-  postMemory,
   readScopeFromEnv,
   readStdinJson,
   reconcileRecallResponse,
@@ -17,6 +18,43 @@ import {
   saveSessionDelta,
   sessionFilePath
 } from './lib.mjs'
+
+const HTTP_AGENT = new http.Agent({ keepAlive: true })
+const HTTPS_AGENT = new https.Agent({ keepAlive: true })
+
+function fastJsonRequest(urlStr, { method = 'GET', body, apiKey, timeoutMs = 5000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(urlStr)
+    const isHttps = u.protocol === 'https:'
+    const payload = body !== undefined ? Buffer.from(JSON.stringify(body), 'utf8') : null
+    const headers = { accept: 'application/json' }
+    if (apiKey) headers.authorization = `Bearer ${apiKey}`
+    if (payload) {
+      headers['content-type'] = 'application/json'
+      headers['content-length'] = String(payload.length)
+    }
+    const req = (isHttps ? https : http).request(
+      u,
+      { method, headers, agent: isHttps ? HTTPS_AGENT : HTTP_AGENT, timeout: timeoutMs },
+      (res) => {
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8')
+          try {
+            resolve({ status: res.statusCode ?? 0, ok: (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300, json: JSON.parse(text), text })
+          } catch (err) {
+            reject(err)
+          }
+        })
+      }
+    )
+    req.on('timeout', () => req.destroy(new Error(`HTTP timeout after ${timeoutMs}ms`)))
+    req.on('error', reject)
+    if (payload) req.write(payload)
+    req.end()
+  })
+}
 
 async function main() {
   if (process.env.KIP_HOOK_DISABLED === '1') {
@@ -41,14 +79,37 @@ async function main() {
   const beforeSnap = session.snapshot()
 
   let deadReceipts = []
+  let probedReachable = false
   if (beforeSnap.outstanding.length > 0) {
-    const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
-    if (!probe.reachable) {
-      process.stdout.write('{}\n')
-      return
+    // Fast path: check receipt statuses over keep-alive node:http without booting undici or GET /info;
+    // fall back to ensureSpaceAvailable only when the Brain endpoint is not reachable yet.
+    const checked = await Promise.all(
+      beforeSnap.outstanding.map(async (ref) => {
+        try {
+          const res = await fastJsonRequest(`${receiptsUrl}/${encodeURIComponent(ref)}`, {
+            apiKey,
+            timeoutMs: 1000
+          })
+          const body = res.json
+          if (body?.error?.data?.code === 'NotFoundOrNotVisible') return 'dead'
+          if (!res.ok) return 'unreachable'
+          return body?.result?.progress?.phase === 'failed' ? 'dead' : 'alive'
+        } catch {
+          return 'unreachable'
+        }
+      })
+    )
+    if (checked.every((s) => s === 'unreachable')) {
+      const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
+      if (!probe.reachable) {
+        process.stdout.write('{}\n')
+        return
+      }
+      probedReachable = true
+      deadReceipts = await findDeadReceipts(receiptsUrl, beforeSnap.outstanding, apiKey)
+    } else {
+      deadReceipts = beforeSnap.outstanding.filter((_, idx) => checked[idx] === 'dead')
     }
-    // Say once that these writes are missing, then stop waiting for them.
-    deadReceipts = await findDeadReceipts(receiptsUrl, beforeSnap.outstanding, apiKey)
     if (deadReceipts.length > 0) {
       session.acknowledgeRecall(deadReceipts)
     }
@@ -70,16 +131,28 @@ async function main() {
     { mode: 'resume', detail: 'brief' },
     { budget: { max_output_tokens: 32768, deadline_ms: 2500 } }
   )
+  const postResume = async () => {
+    const res = await fastJsonRequest(memoryUrl, {
+      method: 'POST',
+      body: resumeReq,
+      apiKey,
+      timeoutMs: 5000
+    })
+    if (!res.ok) throw new Error(`Memory Interface HTTP ${res.status}: ${res.text.slice(0, 300)}`)
+    return res.json
+  }
   try {
-    resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 5000)
+    resumeRes = await postResume()
   } catch {
-    const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
-    if (!probe.reachable) {
-      process.stdout.write('{}\n')
-      return
+    if (!probedReachable) {
+      const probe = await ensureSpaceAvailable(baseUrl, spaceId, apiKey, 1000)
+      if (!probe.reachable) {
+        process.stdout.write('{}\n')
+        return
+      }
     }
     try {
-      resumeRes = await postMemory(memoryUrl, resumeReq, apiKey, 5000)
+      resumeRes = await postResume()
     } catch {
       resumeRes = null
     }

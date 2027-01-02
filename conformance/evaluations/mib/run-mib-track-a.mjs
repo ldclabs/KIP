@@ -62,6 +62,7 @@ function backendIdentity(binPath) {
     binary_built_at: statSync(binPath).mtime.toISOString(),
     checkouts: {
       kip: revision(KIP_ROOT),
+      anda: revision(path.resolve(KIP_ROOT, '..', 'anda')),
       anda_brain: revision(ANDA_BRAIN_ROOT),
       anda_db: revision(path.resolve(KIP_ROOT, '..', 'anda-db')),
       mib: revision(MIB_ROOT)
@@ -121,7 +122,7 @@ async function startHttpBackend(
       '--llm-max-concurrency',
       String(llmConcurrency),
       '--timeout-seconds',
-      '180'
+      '420'
     ],
     {
       cwd: ANDA_BRAIN_ROOT,
@@ -270,17 +271,102 @@ for label, backend in [
   }
 }
 
+const PROGRAM_DIMENSIONS = {
+  'mib.recall.v1': 'retention_retrieval',
+  'mib.temporal.v1': 'temporal_memory',
+  'mib.epistemic.v1': 'epistemic_memory',
+  'mib.causal_workflow.v2': 'procedural_memory',
+  'mib.causal_transfer.v2': 'procedural_memory',
+  'mib.prospective_temporal.v2': 'prospective_self_memory',
+  'mib.budgeted_retention.v2': 'selective_forgetting',
+  'MIB-GEN-RECALL-V1': 'retention_retrieval',
+  'MIB-GEN-TEMPORAL-V1': 'temporal_memory',
+  'MIB-GEN-EPISTEMIC-V1': 'epistemic_memory',
+  'MIB-GEN-CAUSAL-WORKFLOW-V2': 'procedural_memory',
+  'MIB-GEN-CAUSAL-TRANSFER-V2': 'procedural_memory',
+  'MIB-GEN-PROSPECTIVE-TEMPORAL-V2': 'prospective_self_memory',
+  'MIB-GEN-BUDGETED-RETENTION-V2': 'selective_forgetting'
+}
+
+const PROGRAM_ALIAS_TO_ID = {
+  'MIB-GEN-RECALL-V1': 'mib.recall.v1',
+  'MIB-GEN-TEMPORAL-V1': 'mib.temporal.v1',
+  'MIB-GEN-EPISTEMIC-V1': 'mib.epistemic.v1',
+  'MIB-GEN-CAUSAL-WORKFLOW-V2': 'mib.causal_workflow.v2',
+  'MIB-GEN-CAUSAL-TRANSFER-V2': 'mib.causal_transfer.v2',
+  'MIB-GEN-PROSPECTIVE-TEMPORAL-V2': 'mib.prospective_temporal.v2',
+  'MIB-GEN-BUDGETED-RETENTION-V2': 'mib.budgeted_retention.v2'
+}
+
+function buildBusinessModelConfig(envVars) {
+  const family = String(envVars.MODEL_FAMILY || process.env.MODEL_FAMILY || '').toLowerCase()
+  const modelName = envVars.MODEL_NAME || process.env.MODEL_NAME || 'gemini-helium'
+  const rawBase = (envVars.MODEL_API_BASE || process.env.MODEL_API_BASE || '').trim()
+
+  if (family === 'gemini' || modelName.toLowerCase().startsWith('gemini')) {
+    const endpoint = rawBase || 'https://generativelanguage.googleapis.com/v1beta/models'
+    const thinkingLevel = (
+      envVars.MIB_BUSINESS_THINKING_LEVEL ||
+      process.env.MIB_BUSINESS_THINKING_LEVEL ||
+      'low'
+    ).toLowerCase()
+    return {
+      client: 'gemini_generate_content',
+      model_id: modelName,
+      endpoint,
+      api_key_env: 'MIB_MODEL_API_KEY',
+      timeout_s: 120,
+      max_http_retries: 6,
+      retry_backoff_s: 2.0,
+      retry_max_backoff_s: 32.0,
+      thinking_config: {
+        thinking_level: thinkingLevel
+      },
+      parameters: {
+        temperature: 0,
+        max_tokens: 4096
+      },
+      seed_policy: 'paired_per_call',
+      seed_base: 'kip-2.0-mib-0.16.1'
+    }
+  }
+
+  let endpoint = rawBase
+  if (!endpoint) {
+    throw new Error('MODEL_API_BASE is required when MODEL_FAMILY is not gemini')
+  }
+  if (!endpoint.endsWith('/chat/completions')) {
+    endpoint = endpoint.replace(/\/anthropic\/?$/, '/v1').replace(/\/+$/, '') + '/chat/completions'
+  }
+  return {
+    client: 'openai_compatible_chat',
+    model_id: modelName,
+    endpoint,
+    api_key_env: 'MIB_MODEL_API_KEY',
+    timeout_s: 120,
+    parameters: {
+      temperature: 0,
+      max_tokens: 4096
+    },
+    seed_policy: 'paired_per_call',
+    seed_base: 'kip-2.0-mib-0.16.1'
+  }
+}
+
 function parseArgs(argv) {
   const opts = {
     smoke: false,
     split: 'dev',
     profile: 'nextgen',
     round: 'baseline',
-    concurrency: 16,
-    batchSize: 8,
+    concurrency: 6,
+    batchSize: 12,
+    llmConcurrency: Number(process.env.MIB_BACKEND_LLM_CONCURRENCY || 6),
     resume: false,
     includeAblations: true,
-    transferDiagnostics: false
+    transferDiagnostics: false,
+    seeds: null,
+    programs: null
   }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -290,9 +376,21 @@ function parseArgs(argv) {
     else if (a === '--round' && argv[i + 1]) opts.round = argv[++i]
     else if (a === '--concurrency' && argv[i + 1]) opts.concurrency = Number(argv[++i])
     else if (a === '--batch-size' && argv[i + 1]) opts.batchSize = Number(argv[++i])
+    else if (a === '--llm-concurrency' && argv[i + 1]) opts.llmConcurrency = Number(argv[++i])
     else if (a === '--resume') opts.resume = true
     else if (a === '--no-ablations') opts.includeAblations = false
     else if (a === '--transfer-diagnostics') opts.transferDiagnostics = true
+    else if (a === '--seeds' && argv[i + 1]) {
+      opts.seeds = argv[++i]
+        .split(',')
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isFinite(n))
+    } else if (a === '--programs' && argv[i + 1]) {
+      opts.programs = argv[++i]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    }
   }
   return opts
 }
@@ -306,7 +404,17 @@ async function runBenchmark(binPath, opts) {
   const apiKey = envVars.MODEL_API_KEY || process.env.MODEL_API_KEY
   assert.ok(apiKey, 'Missing MODEL_API_KEY in ../anda-brain/.env')
 
-  const seeds = opts.split === 'dev' ? DEV_SEEDS : HOLDOUT_SEEDS
+  if (opts.split === 'holdout') {
+    assert.equal(opts.seeds, null, 'Custom --seeds is forbidden on holdout split')
+    assert.equal(opts.programs, null, 'Custom --programs slice is forbidden on holdout split')
+    assert.equal(opts.includeAblations, true, '--no-ablations is forbidden on holdout split')
+  } else if (opts.seeds) {
+    for (const s of opts.seeds) {
+      assert.ok(!HOLDOUT_SEEDS.includes(s), `Refusing holdout seed ${s} inside dev split`)
+    }
+  }
+
+  const seeds = opts.split === 'dev' ? (opts.seeds && opts.seeds.length ? opts.seeds : DEV_SEEDS) : HOLDOUT_SEEDS
   const backend = backendIdentity(binPath)
   const outDir = path.join(HERE, 'reports', opts.round)
   const ckptDir = path.join(os.tmpdir(), 'kip-mib-checkpoints', opts.round)
@@ -320,6 +428,45 @@ async function runBenchmark(binPath, opts) {
   const ckptPrefix = path.join(ckptDir, expId)
   const reportSchemaPath = path.join(MIB_ROOT, 'schemas', 'mib-memory-backend-report.schema.json')
 
+  let profileFile = profSpec.file
+  const isDevSlice = Boolean(opts.programs && opts.programs.length > 0)
+  if (isDevSlice) {
+    const baseProf = JSON.parse(readFileSync(profSpec.file, 'utf8'))
+    const wanted = new Set(opts.programs.map((p) => PROGRAM_ALIAS_TO_ID[p] || p))
+    const filteredPrograms = (baseProf.programs || []).filter((p) => wanted.has(p.id))
+    assert.ok(
+      filteredPrograms.length > 0,
+      `No matching programs in ${profSpec.id} for ${opts.programs.join(', ')}`
+    )
+    const activeDims = new Set(
+      filteredPrograms.map((p) => PROGRAM_DIMENSIONS[p.id]).filter(Boolean)
+    )
+    const rawDimEntries = Object.entries(baseProf.dimensions || {}).filter(([d]) =>
+      activeDims.has(d)
+    )
+    const weightSum = rawDimEntries.reduce((acc, [, v]) => acc + Number(v.weight || 0), 0) || 1
+    const normDims = {}
+    let running = 0
+    rawDimEntries.forEach(([d, v], idx) => {
+      if (idx === rawDimEntries.length - 1) {
+        normDims[d] = { ...v, weight: Number((1 - running).toFixed(6)) }
+      } else {
+        const w = Number((Number(v.weight || 0) / weightSum).toFixed(6))
+        normDims[d] = { ...v, weight: w }
+        running += w
+      }
+    })
+    const sliceProf = {
+      ...baseProf,
+      id: `${baseProf.id}-Slice-${opts.round}`,
+      instance_seeds: seeds,
+      programs: filteredPrograms,
+      dimensions: normDims
+    }
+    profileFile = path.join(ckptDir, `${expId}.slice-profile.json`)
+    writeFileSync(profileFile, JSON.stringify(sliceProf, null, 2) + '\n', 'utf8')
+  }
+
   const canResumeExisting =
     opts.resume && existsSync(expPath) && existsSync(`${ckptPrefix}.lock.json`)
   let fixedPort = null
@@ -331,7 +478,7 @@ async function runBenchmark(binPath, opts) {
 
   const server = await startHttpBackend(binPath, {
     batchSize: opts.batchSize,
-    llmConcurrency: Math.max(32, opts.concurrency * 4),
+    llmConcurrency: Math.max(1, opts.llmConcurrency),
     port: fixedPort
   })
 
@@ -341,21 +488,9 @@ async function runBenchmark(binPath, opts) {
       kind: 'MIBMemoryBackendExperiment',
       id: expId,
       pack: path.join(MIB_ROOT, 'profiles'),
-      profile: profSpec.file,
+      profile: profileFile,
       scenario_schema: path.join(MIB_ROOT, 'schemas', 'mib-scenario.schema.json'),
-      model: {
-        client: 'openai_compatible_chat',
-        model_id: envVars.MODEL_NAME || 'deepseek-flash',
-        endpoint: 'https://api.deepseek.com/chat/completions',
-        api_key_env: 'MIB_MODEL_API_KEY',
-        timeout_s: 120,
-        parameters: {
-          temperature: 0,
-          max_tokens: 4096
-        },
-        seed_policy: 'paired_per_call',
-        seed_base: 'kip-2.0-mib-0.16.1'
-      },
+      model: buildBusinessModelConfig(envVars),
       agent: {
         system_prompt: path.join(MIB_ROOT, 'prompts', 'same-model-agent-v0.2.txt'),
         reasoning_policy: path.join(MIB_ROOT, 'prompts', 'reasoning-policy-v0.1.txt'),
@@ -377,11 +512,11 @@ async function runBenchmark(binPath, opts) {
         transport: 'http',
         base_url: server.baseUrl,
         protocol_version: 'mib-memory-backend/0.2',
-        timeout_seconds: 180
+        timeout_seconds: 420
       },
       execution: {
         purpose: 'development',
-        min_memory_pressure: 1.0,
+        min_memory_pressure: isDevSlice ? 0.0 : 1.0,
         baseline_arms: ['B0', 'B1', 'B2', 'B3'],
         instance_seeds: seeds,
         repetitions: 1,

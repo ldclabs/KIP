@@ -403,6 +403,35 @@ test('SessionStart reports failed writes once and stops waiting for them', async
   await brain.close()
 })
 
+test('SessionStart recovers stale receipts when a reset Brain has not created the Space yet', async () => {
+  let spaceCreated = false
+  const brain = await mockBrain({
+    '': (_, { space }) => {
+      if (space === 'create_space') {
+        spaceCreated = true
+        return { body: { result: { space_id: 'agy_app' } } }
+      }
+      return undefined
+    },
+    info: () =>
+      spaceCreated ? { body: { result: { concepts: 0 } } } : { http: 404, body: { error: { message: 'space not found' } } },
+    'memory/receipts': () =>
+      spaceCreated
+        ? refusal(404, 'NotFoundOrNotVisible')
+        : { http: 404, body: { error: { message: 'space not found' } } }
+  })
+  const dir = tmp('reset-space')
+  const file = path.join(dir, 'sessions', 'agy_app.json')
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, JSON.stringify({ space_id: 'agy_app', scope: { context_refs: [] }, outstanding: ['rcpt-stale'] }))
+  const env = { PLUGIN_DATA: dir, KIP_BRAIN_BASE_URL: brain.url }
+  assert.match(await sessionStart(env), /Note: 1 earlier write\(s\) could not be processed/)
+  assert.equal(spaceCreated, true)
+  assert.deepEqual(brain.seen.recalls[0].input.after ?? [], [])
+  assert.deepEqual(readJson(file).outstanding, [])
+  await brain.close()
+})
+
 test('concurrent writers keep every receipt and never move the attention cursor back', async () => {
   const file = path.join(tmp('race'), 's.json')
   const code = `

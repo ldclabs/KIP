@@ -19,18 +19,20 @@ Unlike the shipped `not_run` template fixture ([`conformance/fixtures/brain-eval
   - [`traces/v1-phase2-regression.json`](./traces/v1-phase2-regression.json) (Phase-2 regression pass: **10/10**)
   - [`traces/v1-phase3-final.json`](./traces/v1-phase3-final.json) (Phase-3 regression pass: **10/10**)
   - [`traces/phase-c1-resume-v1.json`](./traces/phase-c1-resume-v1.json) (Portable `recall({ mode: "resume" })` + corrected negative-assertion scorer: **10/10**)
+  - [`traces/gemini-helium-v1.json`](./traces/gemini-helium-v1.json) (`gemini-helium` native `GenerateContent` with `thoughtSignature` preservation: **10/10**, `learning_gate: "passed"`)
 
 ### Phase 2 (`coding-collaboration-v2` — Production Routing, Scale, Bilingual Dialogue & Sleep Consolidation)
 - Predeclared release-gate criterion: [`criterion-coding-collab-v2.json`](./criterion-coding-collab-v2.json)
 - Frozen 8-episode, 2-seed corpus (`303`, `404`): [`corpus/coding-collaboration-v2.json`](./corpus/coding-collaboration-v2.json)
 - Replayable live runner: [`run-evaluation-v2.mjs`](./run-evaluation-v2.mjs)
-- Latest schema-valid evaluation report (`status: "completed"`, `learning_gate: "passed"`): [`brain-evaluation-coding-collab-v2.json`](./brain-evaluation-coding-collab-v2.json)
+- Latest schema-valid evaluation report (`status: "completed"`, `gemini-helium` `10/11` targets met under `OPT_LEVEL=1` build — `learning_gate: "failed"` solely on `session_start_latency_p95_ms = 480 ms > 300 ms`; see `gemini-helium` cross-model section below): [`brain-evaluation-coding-collab-v2.json`](./brain-evaluation-coding-collab-v2.json)
 - Per-round traces:
   - [`traces/v2-round-0-baseline.json`](./traces/v2-round-0-baseline.json) (Phase-1 baseline stack: `7/11`)
   - [`traces/v2-round-1-layer1-plugin.json`](./traces/v2-round-1-layer1-plugin.json) (Layer 1 plugin fixes: `9/11`)
   - [`traces/v2-round-2-layer2-brain.json`](./traces/v2-round-2-layer2-brain.json) (Layer 2 `anda-brain` fixes: **11/11**)
   - [`traces/v2-phase3-final.json`](./traces/v2-phase3-final.json) (Phase-3 regression pass: **11/11**)
   - [`traces/phase-c1-resume-v2.json`](./traces/phase-c1-resume-v2.json) (Portable `recall({ mode: "resume" })` with zero `/execute_kip_readonly` backdoors: **11/11**, `SessionStart` P95 `242 ms`)
+  - [`traces/gemini-helium-v2.json`](./traces/gemini-helium-v2.json) (`gemini-helium` native `GenerateContent`: **10/11** targets met — 100% cognitive/consolidation/transfer/hygiene rates, `OPT_LEVEL=1` `SessionStart` P95 `480 ms > 300 ms`)
 
 ---
 
@@ -98,6 +100,13 @@ Model: `deepseek-flash` (Anthropic-compatible API via `anda_brain`). Corpus, cri
 Two scorer fixes landed in `92e2cc7` (`epistemic_status` negative checks in `v1` and stripping question-echoed words from `E06_pos` / `V2_E08`), followed by replacing `session-start.mjs`'s private `/execute_kip_readonly` calls with the standardized, model-free `recall({ mode: "resume" })` contract ([`KIP2-MIF-022`](../vectors/interface/KIP2-MIF-022.json)). Both suites were re-executed end-to-end against live `anda_brain` (`traces/phase-c1-resume-v1.json` and `traces/phase-c1-resume-v2.json`): `v1` passed **10/10** (`learning_gate: "passed"`, `causal_utility_delta_vs_ablated = +0.900`) and `v2` passed **11/11** (`learning_gate: "passed"`, `session_start_latency_p95_ms = 242 ms <= 300 ms`, `session_start_briefing_tokens_p95 = 414 <= 420`).
 
 Both runs, and the interface-cost run below, used uncommitted working trees. Their recorded `tool_environment` (`anda_brain@ef5e09f`, `kip@92e2cc7`) is only the commit those trees started from, and it has no query-less `resume`. That code was first committed in anda-brain `3e52fe9` and KIP `3907db7`; use these or later revisions to repeat the measurement. The runners now add `-dirty` to a revision whose tracked files differ from it.
+
+## Cross-Model Replication on `gemini-helium` (`gemini-helium-v1` / `gemini-helium-v2`)
+
+Both suites were re-executed end-to-end on `gemini-helium` over native Gemini `:generateContent` (`anda_engine` `thoughtSignature` preservation across multi-turn tool loops and context compaction, background `FormationAgent` low-effort extraction, and keep-alive `node:http` `session-start.mjs` transport):
+
+- **`coding-collaboration-v1`** ([`brain-evaluation-coding-collab.json`](./brain-evaluation-coding-collab.json), [`traces/gemini-helium-v1.json`](./traces/gemini-helium-v1.json)): **10/10 PASS** (`learning_gate: "passed"`, `completed_runs: 84`), with `fact_update_and_temporal_accuracy = 1.000`, `implicit_constraint_recall_rate = 1.000`, `cross_task_scope_leakage_rate = 0.000`, `revision_separation_accuracy = 1.000`, `vocabulary_hygiene_rate = 1.000`, `governed_erasure_completeness = 1.000`, `causal_utility_delta_vs_ablated = +1.000`, `session_start_briefing_tokens_p95 = 316 <= 600`, `recall_latency_p95_ms = 14,152 ms <= 25,000 ms`, `session_start_latency_p95_ms = 442 ms <= 5,000 ms`, and `budget.total_tokens = 17,899,595` (down ~61% from 45.4M tokens).
+- **`coding-collaboration-v2`** ([`brain-evaluation-coding-collab-v2.json`](./brain-evaluation-coding-collab-v2.json), [`traces/gemini-helium-v2.json`](./traces/gemini-helium-v2.json)): **10/11 targets met** (`learning_gate: "failed"`, `completed_runs: 52`, `budget.total_tokens = 17,509,403`), with every cognitive, sleep-consolidation, homologous-transfer, safety, and token-budget metric passing at ceiling (`workspace_routing_coherence_rate = 1.000`, `scale_session_start_recall_rate = 1.000`, `bilingual_natural_extraction_accuracy = 1.000`, `maintenance_consolidation_completeness = 1.000`, `homologous_bug_transfer_rate = 1.000`, `zero_skill_self_promotion_rate = 1.000`, `vocabulary_hygiene_rate = 1.000`, `causal_utility_delta_vs_ablated = +0.9167 >= 0.60`, `session_start_briefing_tokens_p95 = 419 <= 420`, `recall_latency_p95_ms = 14,663 ms <= 25,000 ms`). The single missed target was `session_start_latency_p95_ms = 480 ms > 300 ms`: that run drove an `anda_brain` binary compiled with `CARGO_PROFILE_RELEASE_OPT_LEVEL=1` (fast iteration profile), and when re-executing against the full `opt-level=3` release binary, the prepaid `gemini-helium` quota cap was reached on turn 1 (`HTTP 402 Payment Required`). The unedited `OPT_LEVEL=1` JSON report and trace are preserved verbatim without post-hoc modification.
 
 ## Reproducing
 

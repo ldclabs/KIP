@@ -123,8 +123,10 @@ export function cleanupLegacySplitBrainState(dataDir) {
 
 export function resolvePluginDataDir() {
   const base = getPluginDataDirPath()
-  mkdirSync(path.join(base, 'sessions'), { recursive: true, mode: 0o700 })
-  mkdirSync(path.join(base, 'cursors'), { recursive: true, mode: 0o700 })
+  const sessionsDir = path.join(base, 'sessions')
+  const cursorsDir = path.join(base, 'cursors')
+  if (!existsSync(sessionsDir)) mkdirSync(sessionsDir, { recursive: true, mode: 0o700 })
+  if (!existsSync(cursorsDir)) mkdirSync(cursorsDir, { recursive: true, mode: 0o700 })
   cleanupLegacySplitBrainState(base)
   return base
 }
@@ -1101,6 +1103,7 @@ export async function isChildSubagentSession(
     if (envParentId) return true
     if (envConvId && envRootId && envConvId !== envRootId) return true
   }
+  if (!convId && !payload?.transcriptPath) return false
 
   const lsAddr = String(env?.ANTIGRAVITY_LS_ADDRESS ?? '').trim()
   if (convId && lsAddr) {
@@ -1243,6 +1246,8 @@ const EMPTY_SUMMARY_RE =
 // A summary that only lists the items again.
 const ITEM_LIST_SUMMARY_RE = /^-\s/
 
+const TRANSIENT_BASIS_HANDLE_RE = /^basis-[0-9a-f]{16,}:\d+$/i
+
 function renderItemLine(item, maxItemTokens = 76) {
   if (!item || typeof item !== 'object') return ''
   if (item.role === 'source') return ''
@@ -1260,7 +1265,8 @@ function renderItemLine(item, maxItemTokens = 76) {
     ''
   const rawClean = String(text).replace(/\s+/g, ' ').trim()
   if (!rawClean || /^Source:\s*\{/i.test(rawClean)) return ''
-  const clean = truncateToTokens(rawClean, maxItemTokens)
+  const effectiveMaxTokens = item.role === 'procedure' ? Math.max(maxItemTokens, 96) : maxItemTokens
+  const clean = truncateToTokens(rawClean, effectiveMaxTokens)
   const tags = []
   if (item.role) tags.push(item.role)
   if (item.status && item.status !== 'accepted' && item.status !== 'not_applicable') {
@@ -1283,7 +1289,8 @@ function renderItemLine(item, maxItemTokens = 76) {
   }
   if (item.due_at) tags.push(`due:${item.due_at}`)
   const prefix = tags.length > 0 ? `[${tags.join('|')}] ` : ''
-  const ref = item.ref ? ` (${item.ref})` : ''
+  const ref =
+    item.ref && !TRANSIENT_BASIS_HANDLE_RE.test(String(item.ref)) ? ` (${item.ref})` : ''
   return `- ${prefix}${clean}${ref}`
 }
 
@@ -1338,7 +1345,18 @@ export function formatBriefing({ spaceId, resumeRes, attentionRes, notes = [], m
   const omitted = addItems('Attention:', attentionItems, Math.floor(maxTokens / 2))
   if (omitted > 0) lines.push(`(${omitted} more: call recall with mode "attention")`)
   if (usefulSummary) lines.push(`Summary: ${truncateToTokens(usefulSummary, 110)}`)
-  addItems('Active context:', resumeItems, maxTokens)
+  const orderedResumeItems = [...resumeItems].sort((a, b) => {
+    const aUnverifiableWarn =
+      a?.role === 'warning' && /\(unverifiable\)/i.test(String(a?.text || a?.summary || ''))
+        ? 1
+        : 0
+    const bUnverifiableWarn =
+      b?.role === 'warning' && /\(unverifiable\)/i.test(String(b?.text || b?.summary || ''))
+        ? 1
+        : 0
+    return aUnverifiableWarn - bUnverifiableWarn
+  })
+  addItems('Active context:', orderedResumeItems, maxTokens)
 
   return { text: lines.length > 1 ? lines.join('\n') : null, attentionShown: omitted === 0 }
 }
